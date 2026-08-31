@@ -1,0 +1,378 @@
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { TimelineEvent, UserSession, StageCategory, StageVenueId } from '../types';
+import { matchFuzzyText } from '../utils/searchFuzzy';
+import {
+  Calendar,
+  Clock,
+  MapPin,
+  Sparkles,
+  Bookmark,
+  BookmarkCheck,
+  Search,
+  Sliders,
+  AlertTriangle,
+  ChevronDown,
+  ChevronUp,
+  Info,
+  Radio,
+  BookOpen
+} from 'lucide-react';
+import { soundManager } from '../utils/soundEffects';
+import { FESTIVAL_OFFICIAL_GUIDE } from '../data/initialData';
+
+interface TimelineScheduleProps {
+  timeline: TimelineEvent[];
+  myScheduleIds: string[];
+  currentUser?: UserSession | null;
+  onToggleMySchedule: (eventId: string) => void;
+  onOpenStaffConsole?: (tab: 'booth' | 'schedule' | 'lost_item' | 'bulletin' | 'emergency' | 'stamp' | 'settings', targetId?: string) => void;
+}
+
+export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
+  timeline,
+  myScheduleIds,
+  currentUser,
+  onToggleMySchedule,
+  onOpenStaffConsole
+}) => {
+  const [selectedDay, setSelectedDay] = useState<1 | 2>(1);
+  const [selectedVenue, setSelectedVenue] = useState<'all' | 'gym1' | 'hall'>('all');
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [onlyMySchedule, setOnlyMySchedule] = useState<boolean>(false);
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [showRulesBanner, setShowRulesBanner] = useState<boolean>(false);
+
+  const activeEventRef = useRef<HTMLDivElement | null>(null);
+
+  const categories: { id: string; label: string }[] = [
+    { id: 'all', label: '全ジャンル' },
+    { id: '吹奏楽', label: '🎺 吹奏楽' },
+    { id: 'バンド', label: '🎸 バンド' },
+    { id: 'ダンス', label: '💃 ダンス' },
+    { id: 'ダンスと歌', label: '🎤 ダンスと歌' },
+    { id: 'ボイパ', label: '🎙️ ボイパ' },
+    { id: '漫才', label: '🎭 漫才' }
+  ];
+
+  // Currently in-progress event
+  const currentInProgressEvent = useMemo(() => {
+    return timeline.find((e) => e.day === selectedDay && e.status === 'in_progress');
+  }, [timeline, selectedDay]);
+
+  const filteredEvents = useMemo(() => {
+    return timeline.filter((event) => {
+      if (event.day !== selectedDay) return false;
+      if (selectedVenue !== 'all' && event.stageId !== selectedVenue) return false;
+      if (selectedCategory !== 'all' && event.category !== selectedCategory) return false;
+      if (onlyMySchedule && !myScheduleIds.includes(event.id)) return false;
+
+      if (searchQuery.trim()) {
+        const query = searchQuery.trim();
+        const targets = [
+          event.title,
+          event.performer,
+          event.stageLocation,
+          event.description,
+          event.category,
+          ...event.highlights
+        ].join(' ');
+
+        if (!matchFuzzyText(targets, query)) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+  }, [timeline, selectedDay, selectedVenue, selectedCategory, onlyMySchedule, myScheduleIds, searchQuery]);
+
+  return (
+    <div className="space-y-5 animate-fade-in">
+      {/* 1. DAY SWITCHER & CURRENTLY IN-PROGRESS QUICK JUMP */}
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div className="inline-flex p-1 rounded-2xl bg-slate-200/80 border border-slate-300 shadow-xs">
+          <button
+            onClick={() => setSelectedDay(1)}
+            className={`px-5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all ${
+              selectedDay === 1
+                ? 'bg-slate-900 text-white shadow-md'
+                : 'text-slate-700 hover:text-slate-900'
+            }`}
+          >
+            1日目（9/5 土）
+          </button>
+          <button
+            onClick={() => setSelectedDay(2)}
+            className={`px-5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all ${
+              selectedDay === 2
+                ? 'bg-slate-900 text-white shadow-md'
+                : 'text-slate-700 hover:text-slate-900'
+            }`}
+          >
+            2日目（9/6 日）
+          </button>
+        </div>
+
+        {/* Live Broadcast Indicator */}
+        {currentInProgressEvent && (
+          <div className="flex items-center gap-2 bg-red-50 border border-red-200 px-3.5 py-1.5 rounded-xl text-xs font-black text-red-700">
+            <span className="flex h-2.5 w-2.5 relative">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-600"></span>
+            </span>
+            <span>現在開演中：{currentInProgressEvent.title}</span>
+          </div>
+        )}
+      </div>
+
+      {/* 2. RECTANGULAR VENUE SEGMENTED CONTROL (第1体育館 ↔ 視聴覚ホール) */}
+      <div className="w-full bg-white rounded-2xl p-2 border-2 border-slate-300 shadow-xs">
+        <div className="grid grid-cols-3 gap-1">
+          <button
+            onClick={() => setSelectedVenue('all')}
+            className={`py-3 rounded-xl text-xs sm:text-sm font-black transition-all ${
+              selectedVenue === 'all'
+                ? 'bg-[#FF6B6B] text-white shadow-md'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            全会場
+          </button>
+          <button
+            onClick={() => setSelectedVenue('gym1')}
+            className={`py-3 rounded-xl text-xs sm:text-sm font-black transition-all ${
+              selectedVenue === 'gym1'
+                ? 'bg-[#E11D48] text-white shadow-md'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            🏟️ 第1体育館
+          </button>
+          <button
+            onClick={() => setSelectedVenue('hall')}
+            className={`py-3 rounded-xl text-xs sm:text-sm font-black transition-all ${
+              selectedVenue === 'hall'
+                ? 'bg-[#E11D48] text-white shadow-md'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            🎬 視聴覚ホール
+          </button>
+        </div>
+      </div>
+
+      {/* 3. SEARCH & CATEGORY PILLS */}
+      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4">
+        {/* Fuzzy Search Input */}
+        <div className="relative">
+          <Search className="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="演目名・出演者・ジャンル・演奏曲目（例: 吹奏楽, バンド, ダンス, 漫才）"
+            className="w-full pl-11 pr-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-hidden focus:ring-2 focus:ring-[#FF6B6B]"
+          />
+          {searchQuery && (
+            <button
+              onClick={() => setSearchQuery('')}
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 hover:text-slate-600 bg-slate-200 px-2 py-0.5 rounded-md"
+            >
+              クリア
+            </button>
+          )}
+        </div>
+
+        {/* Category Horizontal Pills */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+          {categories.map((cat) => (
+            <button
+              key={cat.id}
+              onClick={() => setSelectedCategory(cat.id)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+                selectedCategory === cat.id
+                  ? 'bg-[#FF6B6B] text-white shadow-xs scale-105'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }`}
+            >
+              {cat.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Action Toggle (My Schedule / Rules) */}
+        <div className="flex items-center justify-between pt-2 border-t border-slate-100 flex-wrap gap-2">
+          <button
+            onClick={() => setOnlyMySchedule(!onlyMySchedule)}
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
+              onlyMySchedule
+                ? 'bg-amber-100 text-amber-900 border border-amber-300 shadow-xs'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
+          >
+            <Bookmark className={`w-4 h-4 ${onlyMySchedule ? 'fill-amber-500 text-amber-500' : ''}`} />
+            <span>見たい公演のみ ({myScheduleIds.length})</span>
+          </button>
+
+          <button
+            onClick={() => setShowRulesBanner(!showRulesBanner)}
+            className="text-xs font-bold text-slate-500 hover:text-slate-800 flex items-center gap-1"
+          >
+            <BookOpen className="w-4 h-4 text-indigo-500" />
+            <span>観覧マナー・撮影ルール</span>
+            {showRulesBanner ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          </button>
+        </div>
+
+        {showRulesBanner && (
+          <div className="p-4 rounded-xl bg-indigo-50/60 border border-indigo-100 space-y-2 text-xs text-indigo-900">
+            <div className="font-extrabold flex items-center gap-1.5">
+              <Info className="w-4 h-4 text-indigo-600" />
+              <span>ステージ観覧マナーのお願い（第74回南高祭運営委員会）</span>
+            </div>
+            <ul className="list-disc list-inside space-y-1 text-indigo-800">
+              {FESTIVAL_OFFICIAL_GUIDE.stageRules.map((rule, idx) => (
+                <li key={idx}>
+                  <strong>{rule.title}:</strong> {rule.desc}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+
+      {/* 4. TIMELINE CARDS LIST */}
+      {filteredEvents.length === 0 ? (
+        <div className="p-12 text-center bg-white rounded-2xl border border-slate-200 space-y-2">
+          <Clock className="w-10 h-10 text-slate-300 mx-auto" />
+          <div className="text-base font-bold text-slate-700">公演が見つかりませんでした</div>
+          <p className="text-xs text-slate-400">検索条件やステージ会場の絞り込みを変更してお試しください。</p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {filteredEvents.map((event) => {
+            const isBookmarked = myScheduleIds.includes(event.id);
+            const isInProgress = event.status === 'in_progress';
+            const isEnded = event.status === 'ended';
+            const canStaffEdit =
+              currentUser &&
+              (currentUser.role === 'admin' ||
+                (currentUser.role === 'stage_staff' && currentUser.assignedStageEventId === event.id));
+
+            return (
+              <div
+                key={event.id}
+                ref={isInProgress ? activeEventRef : null}
+                className={`bg-white rounded-2xl border transition-all overflow-hidden p-4 sm:p-5 shadow-xs hover:shadow-md ${
+                  isInProgress
+                    ? 'border-2 border-red-500 ring-2 ring-red-100'
+                    : isEnded
+                    ? 'border-slate-200 opacity-70 bg-slate-50/50'
+                    : 'border-slate-200'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  {/* Time & Venue Column */}
+                  <div className="shrink-0 space-y-1">
+                    <div className="flex items-center gap-1.5 font-mono text-base sm:text-lg font-black text-slate-900">
+                      <Clock className="w-4 h-4 text-[#FF6B6B]" />
+                      <span>{event.startTime}</span>
+                      <span className="text-slate-400 text-xs">〜</span>
+                      <span className="text-slate-600 text-sm">{event.endTime}</span>
+                    </div>
+                    <div className="flex items-center gap-1 text-xs font-bold text-slate-600">
+                      <MapPin className="w-3.5 h-3.5 text-indigo-500" />
+                      <span>{event.stageLocation}</span>
+                    </div>
+                  </div>
+
+                  {/* Status Badge & Bookmark Button */}
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span
+                      className={`text-xs font-black px-3 py-1 rounded-full ${
+                        isInProgress
+                          ? 'bg-red-500 text-white animate-pulse'
+                          : isEnded
+                          ? 'bg-slate-200 text-slate-600'
+                          : 'bg-emerald-100 text-emerald-800'
+                      }`}
+                    >
+                      {isInProgress ? '● 開演中' : isEnded ? '終演' : '開演予定'}
+                    </span>
+
+                    <button
+                      onClick={() => onToggleMySchedule(event.id)}
+                      className={`p-2 rounded-xl border transition-all ${
+                        isBookmarked
+                          ? 'bg-amber-50 text-amber-600 border-amber-200'
+                          : 'bg-slate-50 hover:bg-slate-100 text-slate-400 border-slate-200'
+                      }`}
+                      title={isBookmarked ? 'マイスケジュールから解除' : 'マイスケジュールに追加'}
+                    >
+                      <Bookmark className={`w-4 h-4 ${isBookmarked ? 'fill-amber-500 text-amber-500' : ''}`} />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Event Details */}
+                <div className="mt-3 space-y-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[11px] font-black px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                      {event.category}
+                    </span>
+                    <span className="text-xs font-bold text-slate-500">
+                      出演: {event.performer}
+                    </span>
+                  </div>
+
+                  <h3 className="text-base sm:text-lg font-extrabold text-slate-900">
+                    {event.title}
+                  </h3>
+
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    {event.description}
+                  </p>
+
+                  {/* Highlights */}
+                  {event.highlights && event.highlights.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {event.highlights.map((h, i) => (
+                        <span
+                          key={i}
+                          className="text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-100"
+                        >
+                          🎵 {h}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Status Message / Delay Notice */}
+                  {event.statusMessage && (
+                    <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200/80 text-xs font-bold text-amber-900 flex items-center gap-2">
+                      <span>📢</span>
+                      <span>{event.statusMessage}</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Staff Quick Edit */}
+                {canStaffEdit && onOpenStaffConsole && (
+                  <div className="mt-4 pt-3 border-t border-slate-100 flex justify-end">
+                    <button
+                      onClick={() => onOpenStaffConsole('schedule', event.id)}
+                      className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1 shadow-xs"
+                    >
+                      <Sliders className="w-3.5 h-3.5" />
+                      <span>進行状況・遅延メッセージを編集</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};

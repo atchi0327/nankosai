@@ -1,0 +1,889 @@
+import React, { useState, useEffect } from 'react';
+import {
+  INITIAL_BOOTHS,
+  INITIAL_BUILDINGS,
+  INITIAL_FACILITIES,
+  INITIAL_TIMELINE,
+  INITIAL_BULLETIN,
+  INITIAL_ANNOUNCEMENTS,
+  INITIAL_STAMP_SPOTS,
+  INITIAL_LOST_ITEMS,
+  INITIAL_FESTIVAL_SETTINGS
+} from './data/initialData';
+import {
+  Booth,
+  Building,
+  FacilityMarker,
+  TimelineEvent,
+  BulletinPost,
+  Announcement,
+  StampSpot,
+  StampRallyStats,
+  LostItem,
+  LostItemStatus,
+  CongestionLevel,
+  UserSession,
+  MenuItem,
+  FestivalSettings
+} from './types';
+import {
+  isSupabaseConfigured,
+  loadBoothsFromSupabase,
+  saveBoothToSupabase,
+  deleteBoothFromSupabase,
+  loadTimelineFromSupabase,
+  saveTimelineEventToSupabase,
+  deleteTimelineEventFromSupabase,
+  loadBulletinPostsFromSupabase,
+  saveBulletinPostToSupabase,
+  deleteBulletinPostFromSupabase,
+  loadLostItemsFromSupabase,
+  saveLostItemToSupabase,
+  loadAnnouncementsFromSupabase,
+  saveAnnouncementToSupabase,
+  loadStampStatsFromSupabase,
+  saveStampStatsToSupabase,
+  loadSettingsFromSupabase,
+  saveSettingsToSupabase,
+  subscribeToFestivalRealtime,
+  formatTimestampDisplay
+} from './lib/supabase';
+import { Sidebar, NavTabId } from './components/Sidebar';
+import { HeaderMobile } from './components/HeaderMobile';
+import { EmergencyBanner } from './components/EmergencyBanner';
+import { HomeView } from './components/HomeView';
+import { BoothList } from './components/BoothList';
+import { CampusMap } from './components/CampusMap';
+import { TimelineSchedule } from './components/TimelineSchedule';
+import { BulletinBoard } from './components/BulletinBoard';
+import { StampRally } from './components/StampRally';
+import { LostAndFound } from './components/LostAndFound';
+import { NotificationCenterModal } from './components/NotificationCenterModal';
+import { LoginModal } from './components/LoginModal';
+import { BoothDetailModal } from './components/BoothDetailModal';
+import { StaffConsoleModal, StaffConsoleTab } from './components/StaffConsoleModal';
+import { soundManager } from './utils/soundEffects';
+import { Database, Wifi, Construction, ArrowLeft } from 'lucide-react';
+
+export default function App() {
+  // 1. Persistent State Initialization with localStorage
+  const [settings, setSettings] = useState<FestivalSettings>(() => {
+    try {
+      const saved = localStorage.getItem('matsuri_festival_settings');
+      return saved ? JSON.parse(saved) : INITIAL_FESTIVAL_SETTINGS;
+    } catch {
+      return INITIAL_FESTIVAL_SETTINGS;
+    }
+  });
+
+  const [booths, setBooths] = useState<Booth[]>(() => {
+    try {
+      const saved = localStorage.getItem('matsuri_booths');
+      return saved ? JSON.parse(saved) : INITIAL_BOOTHS;
+    } catch {
+      return INITIAL_BOOTHS;
+    }
+  });
+
+  const [timeline, setTimeline] = useState<TimelineEvent[]>(() => {
+    try {
+      const saved = localStorage.getItem('matsuri_timeline');
+      return saved ? JSON.parse(saved) : INITIAL_TIMELINE;
+    } catch {
+      return INITIAL_TIMELINE;
+    }
+  });
+
+  const [bulletinPosts, setBulletinPosts] = useState<BulletinPost[]>(() => {
+    try {
+      const saved = localStorage.getItem('matsuri_bulletin');
+      return saved ? JSON.parse(saved) : INITIAL_BULLETIN;
+    } catch {
+      return INITIAL_BULLETIN;
+    }
+  });
+
+  const [announcements, setAnnouncements] = useState<Announcement[]>(() => {
+    try {
+      const saved = localStorage.getItem('matsuri_announcements');
+      return saved ? JSON.parse(saved) : INITIAL_ANNOUNCEMENTS;
+    } catch {
+      return INITIAL_ANNOUNCEMENTS;
+    }
+  });
+
+  const [readNotificationIds, setReadNotificationIds] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('matsuri_read_notifications');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [stampSpots, setStampSpots] = useState<StampSpot[]>(() => {
+    try {
+      const saved = localStorage.getItem('matsuri_stamps');
+      return saved ? JSON.parse(saved) : INITIAL_STAMP_SPOTS;
+    } catch {
+      return INITIAL_STAMP_SPOTS;
+    }
+  });
+
+  const [stampStats, setStampStats] = useState<StampRallyStats>(() => {
+    try {
+      const saved = localStorage.getItem('matsuri_stamp_stats');
+      return saved
+        ? JSON.parse(saved)
+        : {
+            totalParticipants: 348,
+            totalCompletions: 124,
+            prizesRemaining: 76,
+            totalPrizes: 200,
+            lastUpdated: 'たった今 更新'
+          };
+    } catch {
+      return {
+        totalParticipants: 348,
+        totalCompletions: 124,
+        prizesRemaining: 76,
+        totalPrizes: 200,
+        lastUpdated: 'たった今 更新'
+      };
+    }
+  });
+
+  const [lostItems, setLostItems] = useState<LostItem[]>(() => {
+    try {
+      const saved = localStorage.getItem('matsuri_lost_items');
+      return saved ? JSON.parse(saved) : INITIAL_LOST_ITEMS;
+    } catch {
+      return INITIAL_LOST_ITEMS;
+    }
+  });
+
+  const [favorites, setFavorites] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('matsuri_favorites');
+      return saved ? JSON.parse(saved) : ['booth-1', 'booth-2'];
+    } catch {
+      return ['booth-1', 'booth-2'];
+    }
+  });
+
+  const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('matsuri_my_schedule');
+      return saved ? JSON.parse(saved) : ['time-2', 'time-4'];
+    } catch {
+      return ['time-2', 'time-4'];
+    }
+  });
+
+  // 2. Persistent Authentication State
+  const [currentUser, setCurrentUser] = useState<UserSession | null>(() => {
+    try {
+      const saved = localStorage.getItem('matsuri_user_session');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  // 3. Navigation & Modals state
+  const [activeTab, setActiveTab] = useState<NavTabId>(() => {
+    try {
+      const saved = localStorage.getItem('matsuri_active_tab');
+      return (saved as NavTabId) || 'home';
+    } catch {
+      return 'home';
+    }
+  });
+
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
+  const [selectedBoothIdOnMap, setSelectedBoothIdOnMap] = useState<string | null>('booth-1');
+  const [isNotificationOpen, setIsNotificationOpen] = useState<boolean>(false);
+  const [isLoginModalOpen, setIsLoginModalOpen] = useState<boolean>(false);
+  const [selectedBoothForDetail, setSelectedBoothForDetail] = useState<Booth | null>(null);
+
+  // Staff Console Modal State
+  const [isStaffConsoleOpen, setIsStaffConsoleOpen] = useState<boolean>(false);
+  const [staffConsoleInitialTab, setStaffConsoleInitialTab] = useState<StaffConsoleTab>('booth');
+  const [staffConsoleInitialBoothId, setStaffConsoleInitialBoothId] = useState<string>('booth-1');
+  const [staffConsoleInitialStageEventId, setStaffConsoleInitialStageEventId] = useState<string>('time-1');
+
+  // Supabase Initial Hydration & Realtime Synchronization
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+
+    let isMounted = true;
+
+    async function initSupabaseData() {
+      try {
+        const [
+          remoteSettings,
+          remoteBooths,
+          remoteTimeline,
+          remoteBulletin,
+          remoteLost,
+          remoteAnnouncements,
+          remoteStampStats
+        ] = await Promise.all([
+          loadSettingsFromSupabase(),
+          loadBoothsFromSupabase(),
+          loadTimelineFromSupabase(),
+          loadBulletinPostsFromSupabase(),
+          loadLostItemsFromSupabase(),
+          loadAnnouncementsFromSupabase(),
+          loadStampStatsFromSupabase()
+        ]);
+
+        if (!isMounted) return;
+
+        if (remoteSettings) {
+          setSettings(remoteSettings);
+        }
+        if (remoteBooths && remoteBooths.length > 0) {
+          setBooths(remoteBooths);
+        }
+        if (remoteTimeline && remoteTimeline.length > 0) {
+          setTimeline(remoteTimeline);
+        }
+        if (remoteBulletin && remoteBulletin.length > 0) {
+          setBulletinPosts(remoteBulletin);
+        }
+        if (remoteLost && remoteLost.length > 0) {
+          setLostItems(remoteLost);
+        }
+        if (remoteAnnouncements && remoteAnnouncements.length > 0) {
+          setAnnouncements(remoteAnnouncements);
+        }
+        if (remoteStampStats) {
+          setStampStats(remoteStampStats);
+        }
+      } catch (err) {
+        console.warn('Supabase data load notice:', err);
+      }
+    }
+
+    initSupabaseData();
+
+    // Subscribe to realtime multi-device sync
+    const unsubscribe = subscribeToFestivalRealtime({
+      onBoothsChange: (newBooths) => setBooths(newBooths),
+      onTimelineChange: (newTimeline) => setTimeline(newTimeline),
+      onBulletinChange: (newPosts) => setBulletinPosts(newPosts),
+      onAnnouncementsChange: (newAnnouncements) => {
+        setAnnouncements(newAnnouncements);
+        // Trigger browser notification for urgent news
+        if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+          const latest = newAnnouncements[0];
+          if (latest && latest.priority === 'urgent') {
+            new Notification(`🚨 ${latest.title}`, { body: latest.content, icon: '/favicon.ico' });
+          }
+        }
+      },
+      onLostItemsChange: (newLost) => setLostItems(newLost),
+      onStampStatsChange: (newStats) => setStampStats(newStats),
+      onSettingsChange: (newSettings) => setSettings(newSettings)
+    });
+
+    return () => {
+      isMounted = false;
+      unsubscribe();
+    };
+  }, []);
+
+  // Save changes to localStorage as fallback
+  useEffect(() => {
+    localStorage.setItem('matsuri_festival_settings', JSON.stringify(settings));
+  }, [settings]);
+
+  useEffect(() => {
+    localStorage.setItem('matsuri_booths', JSON.stringify(booths));
+  }, [booths]);
+
+  useEffect(() => {
+    localStorage.setItem('matsuri_timeline', JSON.stringify(timeline));
+  }, [timeline]);
+
+  useEffect(() => {
+    localStorage.setItem('matsuri_bulletin', JSON.stringify(bulletinPosts));
+  }, [bulletinPosts]);
+
+  useEffect(() => {
+    localStorage.setItem('matsuri_announcements', JSON.stringify(announcements));
+  }, [announcements]);
+
+  useEffect(() => {
+    localStorage.setItem('matsuri_read_notifications', JSON.stringify(readNotificationIds));
+  }, [readNotificationIds]);
+
+  useEffect(() => {
+    localStorage.setItem('matsuri_stamps', JSON.stringify(stampSpots));
+  }, [stampSpots]);
+
+  useEffect(() => {
+    localStorage.setItem('matsuri_stamp_stats', JSON.stringify(stampStats));
+  }, [stampStats]);
+
+  useEffect(() => {
+    localStorage.setItem('matsuri_lost_items', JSON.stringify(lostItems));
+  }, [lostItems]);
+
+  useEffect(() => {
+    localStorage.setItem('matsuri_favorites', JSON.stringify(favorites));
+  }, [favorites]);
+
+  useEffect(() => {
+    localStorage.setItem('matsuri_my_schedule', JSON.stringify(myScheduleIds));
+  }, [myScheduleIds]);
+
+  useEffect(() => {
+    localStorage.setItem('matsuri_active_tab', activeTab);
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (currentUser) {
+      localStorage.setItem('matsuri_user_session', JSON.stringify(currentUser));
+    } else {
+      localStorage.removeItem('matsuri_user_session');
+    }
+  }, [currentUser]);
+
+  // Read status enrichment for announcements
+  const enrichedAnnouncements = announcements.map((a) => ({
+    ...a,
+    read: readNotificationIds.includes(a.id)
+  }));
+  const unreadCount = enrichedAnnouncements.filter((a) => !a.read).length;
+
+  // Handlers
+  const handleToggleFavorite = (boothId: string) => {
+    soundManager.playPop();
+    const isFav = favorites.includes(boothId);
+    const newFavs = isFav ? favorites.filter((id) => id !== boothId) : [...favorites, boothId];
+    setFavorites(newFavs);
+
+    // Update booth favoriteCount
+    const targetBooth = booths.find((b) => b.id === boothId);
+    if (targetBooth) {
+      const currentCount = targetBooth.favoriteCount || 0;
+      const updatedCount = isFav ? Math.max(0, currentCount - 1) : currentCount + 1;
+      const updatedBooth = { ...targetBooth, favoriteCount: updatedCount };
+      const newBooths = booths.map((b) => (b.id === boothId ? updatedBooth : b));
+      setBooths(newBooths);
+      saveBoothToSupabase(updatedBooth);
+    }
+  };
+
+  const handleToggleMySchedule = (eventId: string) => {
+    soundManager.playPop();
+    setMyScheduleIds((prev) =>
+      prev.includes(eventId) ? prev.filter((id) => id !== eventId) : [...prev, eventId]
+    );
+  };
+
+  const handleUpdateBooth = (
+    boothId: string,
+    updates: {
+      congestion?: CongestionLevel;
+      waitTimeMinutes?: number;
+      statusMessage?: string;
+      menuItems?: MenuItem[];
+      logoUrl?: string;
+      logoIcon?: string;
+    }
+  ) => {
+    const updated = booths.map((b) => {
+      if (b.id === boothId) {
+        const nb: Booth = {
+          ...b,
+          ...updates,
+          lastUpdated: `${new Date().getHours()}:${String(new Date().getMinutes()).padStart(2, '0')} 更新`
+        };
+        saveBoothToSupabase(nb);
+        return nb;
+      }
+      return b;
+    });
+    setBooths(updated);
+  };
+
+  const handleAddNewBooth = (newBooth: Booth) => {
+    setBooths((prev) => [newBooth, ...prev]);
+    saveBoothToSupabase(newBooth);
+  };
+
+  const handleDeleteBooth = (boothId: string) => {
+    setBooths((prev) => prev.filter((b) => b.id !== boothId));
+    deleteBoothFromSupabase(boothId);
+  };
+
+  const handleUpdateStageEvent = (eventId: string, updates: Partial<TimelineEvent>) => {
+    const updated = timeline.map((t) => {
+      if (t.id === eventId) {
+        const nt: TimelineEvent = { ...t, ...updates };
+        saveTimelineEventToSupabase(nt);
+        return nt;
+      }
+      return t;
+    });
+    setTimeline(updated);
+  };
+
+  const handleAddNewStageEvent = (newEvent: TimelineEvent) => {
+    setTimeline((prev) => [...prev, newEvent]);
+    saveTimelineEventToSupabase(newEvent);
+  };
+
+  const handleDeleteStageEvent = (eventId: string) => {
+    setTimeline((prev) => prev.filter((t) => t.id !== eventId));
+    deleteTimelineEventFromSupabase(eventId);
+  };
+
+  const handleAddBulletinPost = (
+    newPostData: Omit<BulletinPost, 'id' | 'timestamp' | 'likes' | 'likedByMe'>
+  ) => {
+    const newPost: BulletinPost = {
+      ...newPostData,
+      id: `post-${Date.now()}`,
+      timestamp: `${new Date().getHours()}:${String(new Date().getMinutes()).padStart(2, '0')}`,
+      likes: 0,
+      likedByMe: false
+    };
+    setBulletinPosts((prev) => [newPost, ...prev]);
+    saveBulletinPostToSupabase(newPost);
+  };
+
+  const handleDeleteBulletinPost = (postId: string) => {
+    setBulletinPosts((prev) => prev.filter((p) => p.id !== postId));
+    deleteBulletinPostFromSupabase(postId);
+  };
+
+  const handleToggleBulletinLike = (postId: string) => {
+    soundManager.playPop();
+    const updated = bulletinPosts.map((p) => {
+      if (p.id === postId) {
+        const liked = !p.likedByMe;
+        const np: BulletinPost = {
+          ...p,
+          likedByMe: liked,
+          likes: liked ? p.likes + 1 : Math.max(0, p.likes - 1)
+        };
+        saveBulletinPostToSupabase(np);
+        return np;
+      }
+      return p;
+    });
+    setBulletinPosts(updated);
+  };
+
+  const handleAddAnnouncement = (
+    newAnnData: Omit<Announcement, 'id' | 'timestamp' | 'read'>
+  ) => {
+    const newAnn: Announcement = {
+      ...newAnnData,
+      id: `ann-${Date.now()}`,
+      timestamp: `${new Date().getHours()}:${String(new Date().getMinutes()).padStart(2, '0')}`
+    };
+    setAnnouncements((prev) => [newAnn, ...prev]);
+    saveAnnouncementToSupabase(newAnn);
+  };
+
+  const handleMarkAllAnnouncementsRead = () => {
+    const allIds = announcements.map((a) => a.id);
+    setReadNotificationIds(allIds);
+  };
+
+  const handleToggleAnnouncementRead = (id: string) => {
+    setReadNotificationIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
+  const handleCollectStamp = (spotId: string) => {
+    const updated = stampSpots.map((s) => (s.id === spotId ? { ...s, collected: true } : s));
+    setStampSpots(updated);
+
+    // Increment completed counts
+    const collectedCount = updated.filter((s) => s.collected).length;
+    const isCompleted = collectedCount === updated.length;
+    const newStats: StampRallyStats = {
+      ...stampStats,
+      totalParticipants: stampStats.totalParticipants + 1,
+      totalCompletions: isCompleted ? stampStats.totalCompletions + 1 : stampStats.totalCompletions,
+      prizesRemaining: isCompleted ? Math.max(0, stampStats.prizesRemaining - 1) : stampStats.prizesRemaining,
+      lastUpdated: 'たった今 更新'
+    };
+    setStampStats(newStats);
+    saveStampStatsToSupabase(newStats);
+  };
+
+  const handleAddLostItem = (itemData: Omit<LostItem, 'id' | 'registeredAt'>) => {
+    const newItem: LostItem = {
+      ...itemData,
+      id: `lost-${Date.now()}`,
+      registeredAt: `${new Date().getHours()}:${String(new Date().getMinutes()).padStart(2, '0')}`
+    };
+    setLostItems((prev) => [newItem, ...prev]);
+    saveLostItemToSupabase(newItem);
+  };
+
+  const handleUpdateLostItemStatus = (itemId: string, status: LostItemStatus) => {
+    const updated = lostItems.map((item) => {
+      if (item.id === itemId) {
+        const ni = { ...item, status };
+        saveLostItemToSupabase(ni);
+        return ni;
+      }
+      return item;
+    });
+    setLostItems(updated);
+  };
+
+  const handleUpdateSettings = (updates: Partial<FestivalSettings>) => {
+    const newSettings: FestivalSettings = { ...settings, ...updates };
+    setSettings(newSettings);
+    saveSettingsToSupabase(newSettings);
+  };
+
+  const handleDeleteAnnouncement = (id: string) => {
+    setAnnouncements((prev) => prev.filter((a) => a.id !== id));
+    deleteAnnouncementFromSupabase(id);
+  };
+
+  const handleReorderStampSpots = (fromIndex: number, toIndex: number) => {
+    if (fromIndex < 0 || toIndex < 0 || fromIndex >= stampSpots.length || toIndex >= stampSpots.length) return;
+    const newSpots = [...stampSpots];
+    const [moved] = newSpots.splice(fromIndex, 1);
+    newSpots.splice(toIndex, 0, moved);
+    const updated = newSpots.map((s, idx) => ({ ...s, order: idx + 1 }));
+    setStampSpots(updated);
+    updated.forEach((s) => saveStampSpotToSupabase(s));
+  };
+
+  const handleUpdateStampSpot = (spotId: string, updates: Partial<StampSpot>) => {
+    const updated = stampSpots.map((s) => (s.id === spotId ? { ...s, ...updates } : s));
+    setStampSpots(updated);
+    const target = updated.find((s) => s.id === spotId);
+    if (target) saveStampSpotToSupabase(target);
+  };
+
+  const handleToggleBanAuthor = (authorName: string) => {
+    const currentBanned = settings.moderation?.bannedAuthors || [];
+    const isBanned = currentBanned.includes(authorName);
+    const updatedBanned = isBanned
+      ? currentBanned.filter((name) => name !== authorName)
+      : [...currentBanned, authorName];
+    
+    handleUpdateSettings({
+      moderation: {
+        ...settings.moderation,
+        bannedAuthors: updatedBanned
+      }
+    });
+  };
+
+  // View on map handler
+  const handleViewBoothOnMap = (boothId: string) => {
+    setSelectedBoothIdOnMap(boothId);
+    setActiveTab('map');
+  };
+
+  // Open staff console helper
+  const handleOpenStaffConsole = (
+    tab: StaffConsoleTab,
+    targetId?: string
+  ) => {
+    setStaffConsoleInitialTab(tab);
+    if (tab === 'booth' && targetId) setStaffConsoleInitialBoothId(targetId);
+    if (tab === 'schedule' && targetId) setStaffConsoleInitialStageEventId(targetId);
+    setIsStaffConsoleOpen(true);
+  };
+
+  // Check if current active tab is under construction
+  const isTabUnderConstruction = (tab: NavTabId): boolean => {
+    const vis = (settings.moduleVisibility || {}) as any;
+    if (tab === 'booths' && (vis.boothList === false || vis.congestionList === false)) return true;
+    if (tab === 'map' && (vis.campusMap === false || vis.map === false)) return true;
+    if (tab === 'schedule' && (vis.timeline === false || vis.timelineSchedule === false)) return true;
+    if (tab === 'bulletin' && (vis.bulletin === false || vis.bulletinBoard === false)) return true;
+    if (tab === 'stamps' && vis.stampRally === false) return true;
+    if (tab === 'lost' && vis.lostAndFound === false) return true;
+    return false;
+  };
+
+  return (
+    <div className="flex h-screen w-screen overflow-hidden bg-slate-100 text-slate-900 font-sans">
+      {/* 1. SIDEBAR (Desktop & Mobile Drawer) */}
+      <Sidebar
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        isOpenMobile={isMobileMenuOpen}
+        onCloseMobile={() => setIsMobileMenuOpen(false)}
+        isCollapsedDesktop={isSidebarCollapsed}
+        onToggleCollapseDesktop={() => setIsSidebarCollapsed((p) => !p)}
+        unreadNotificationsCount={unreadCount}
+        stampCollectedCount={stampSpots.filter((s) => s.collected).length}
+        totalStampCount={stampSpots.length}
+        storedLostItemsCount={lostItems.filter((i) => i.status === 'stored').length}
+        currentUser={currentUser}
+        onOpenLogin={() => setIsLoginModalOpen(true)}
+        onLogout={() => {
+          setCurrentUser(null);
+          setIsLoginModalOpen(false);
+        }}
+        onOpenStaffConsole={() => handleOpenStaffConsole('booth')}
+        onOpenNotifications={() => setIsNotificationOpen(true)}
+        settings={settings}
+      />
+
+      {/* 2. MAIN VIEW AREA */}
+      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+        {/* Mobile Header */}
+        <HeaderMobile
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          isMobileMenuOpen={isMobileMenuOpen}
+          setIsMobileMenuOpen={setIsMobileMenuOpen}
+          onOpenMenu={() => setIsMobileMenuOpen(true)}
+          unreadCount={unreadCount}
+          unreadNotificationsCount={unreadCount}
+          onOpenNotifications={() => setIsNotificationOpen(true)}
+          currentUser={currentUser}
+          onOpenLogin={() => setIsLoginModalOpen(true)}
+          onOpenStaffConsole={() => handleOpenStaffConsole('booth')}
+          settings={settings}
+        />
+
+        {/* Emergency Banner (Top Alert) */}
+        <EmergencyBanner
+          announcements={enrichedAnnouncements}
+          onOpenAllAnnouncements={() => setIsNotificationOpen(true)}
+        />
+
+        {/* Main Content Container */}
+        <main className="flex-1 overflow-y-auto p-3 sm:p-5 md:p-6 lg:p-8">
+          <div className="max-w-6xl mx-auto pb-16 md:pb-8">
+            {/* UNDER CONSTRUCTION SCREEN (If module disabled by Admin) */}
+            {isTabUnderConstruction(activeTab) ? (
+              <div className="bg-white rounded-3xl p-8 sm:p-12 text-center border border-slate-200 shadow-sm space-y-4 max-w-lg mx-auto mt-10">
+                <div className="w-16 h-16 rounded-3xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto text-3xl">
+                  <Construction className="w-8 h-8" />
+                </div>
+                <div>
+                  <h2 className="text-xl font-extrabold text-slate-900">
+                    現在、公開準備中です
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-500 mt-2 leading-relaxed">
+                    この機能は南高祭運営委員会による公開準備中のため、一時的に制限されています。公開開始まで今しばらくお待ちください。
+                  </p>
+                </div>
+                <button
+                  onClick={() => setActiveTab('home')}
+                  className="px-5 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 shadow-sm hover:bg-slate-800"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>トップページに戻る</span>
+                </button>
+              </div>
+            ) : (
+              <>
+                {/* 1. HOME TAB */}
+                {activeTab === 'home' && (
+                  <HomeView
+                    settings={settings}
+                    announcements={enrichedAnnouncements}
+                    booths={booths}
+                    timeline={timeline}
+                    bulletinPosts={bulletinPosts}
+                    onNavigate={(tab) => setActiveTab(tab)}
+                    onOpenDetailModal={(booth) => setSelectedBoothForDetail(booth)}
+                    onOpenNotifications={() => setIsNotificationOpen(true)}
+                  />
+                )}
+
+                {/* 2. BOOTHS TAB */}
+                {activeTab === 'booths' && (
+                  <BoothList
+                    booths={booths}
+                    favorites={favorites}
+                    onToggleFavorite={handleToggleFavorite}
+                    onViewBoothOnMap={handleViewBoothOnMap}
+                    onSelectBoothForDetail={(b) => setSelectedBoothForDetail(b)}
+                    onOpenStaffConsole={(boothId) => handleOpenStaffConsole('booth', boothId)}
+                    currentUser={currentUser}
+                  />
+                )}
+
+                {/* 3. CAMPUS MAP TAB */}
+                {activeTab === 'map' && (
+                  <CampusMap
+                    booths={booths}
+                    buildings={INITIAL_BUILDINGS}
+                    facilities={INITIAL_FACILITIES}
+                    selectedBoothId={selectedBoothIdOnMap}
+                    onSelectBooth={(id) => setSelectedBoothIdOnMap(id)}
+                    onOpenBoothManager={(id) => handleOpenStaffConsole('booth', id)}
+                    favorites={favorites}
+                    onToggleFavorite={handleToggleFavorite}
+                  />
+                )}
+
+                {/* 4. TIMELINE TAB */}
+                {activeTab === 'schedule' && (
+                  <TimelineSchedule
+                    timeline={timeline}
+                    myScheduleIds={myScheduleIds}
+                    currentUser={currentUser}
+                    onToggleMySchedule={handleToggleMySchedule}
+                    onOpenStaffConsole={(tab, targetId) => handleOpenStaffConsole(tab as StaffConsoleTab, targetId)}
+                  />
+                )}
+
+                {/* 5. BULLETIN TAB */}
+                {activeTab === 'bulletin' && (
+                  <BulletinBoard
+                    posts={bulletinPosts}
+                    booths={booths}
+                    timeline={timeline}
+                    currentUser={currentUser}
+                    settings={settings}
+                    onAddPost={handleAddBulletinPost}
+                    onDeletePost={handleDeleteBulletinPost}
+                    onToggleLike={handleToggleBulletinLike}
+                    onViewBoothOnMap={handleViewBoothOnMap}
+                    onOpenLogin={() => setIsLoginModalOpen(true)}
+                    onUpdateSettings={handleUpdateSettings}
+                  />
+                )}
+
+                {/* 6. STAMP RALLY TAB */}
+                {activeTab === 'stamps' && (
+                  <StampRally
+                    stampSpots={stampSpots}
+                    booths={booths}
+                    stats={stampStats}
+                    currentUser={currentUser}
+                    onCollectStamp={handleCollectStamp}
+                    onOpenStaffConsole={(tab) => handleOpenStaffConsole(tab as StaffConsoleTab)}
+                  />
+                )}
+
+                {/* 7. LOST AND FOUND TAB */}
+                {activeTab === 'lost' && (
+                  <LostAndFound
+                    lostItems={lostItems}
+                    currentUser={currentUser}
+                    onAddLostItem={handleAddLostItem}
+                    onUpdateStatus={handleUpdateLostItemStatus}
+                    onOpenLogin={() => setIsLoginModalOpen(true)}
+                  />
+                )}
+              </>
+            )}
+          </div>
+        </main>
+      </div>
+
+      {/* 3. MODALS & POPUPS */}
+      {/* Booth Detail Modal (Menu / Highlights / Allergens / SNS) */}
+      <BoothDetailModal
+        isOpen={selectedBoothForDetail !== null}
+        onClose={() => setSelectedBoothForDetail(null)}
+        booth={selectedBoothForDetail}
+        isFavorite={selectedBoothForDetail ? favorites.includes(selectedBoothForDetail.id) : false}
+        onToggleFavorite={handleToggleFavorite}
+        onViewOnMap={handleViewBoothOnMap}
+        onOpenStaffTool={(id) => handleOpenStaffConsole('booth', id)}
+        canEdit={
+          currentUser?.role === 'admin' ||
+          (currentUser?.role === 'booth_staff' &&
+            currentUser?.assignedBoothId === selectedBoothForDetail?.id)
+        }
+      />
+
+      {/* Notification Center Modal */}
+      <NotificationCenterModal
+        isOpen={isNotificationOpen}
+        onClose={() => setIsNotificationOpen(false)}
+        announcements={enrichedAnnouncements}
+        onMarkAllAsRead={handleMarkAllAnnouncementsRead}
+        onToggleRead={handleToggleAnnouncementRead}
+      />
+
+      {/* Login Modal */}
+      <LoginModal
+        isOpen={isLoginModalOpen}
+        onClose={() => setIsLoginModalOpen(false)}
+        booths={booths}
+        timeline={timeline}
+        currentUser={currentUser}
+        onLogin={(session) => {
+          setCurrentUser(session);
+          setIsLoginModalOpen(false);
+          soundManager.playLoginSuccess();
+        }}
+        onLoginSuccess={(session) => {
+          setCurrentUser(session);
+          setIsLoginModalOpen(false);
+          soundManager.playLoginSuccess();
+        }}
+        onLogout={() => {
+          setCurrentUser(null);
+          setIsLoginModalOpen(false);
+        }}
+      />
+
+      {/* Staff Console Modal */}
+      <StaffConsoleModal
+        isOpen={isStaffConsoleOpen}
+        onClose={() => setIsStaffConsoleOpen(false)}
+        initialTab={staffConsoleInitialTab}
+        initialSelectedBoothId={staffConsoleInitialBoothId}
+        initialSelectedStageEventId={staffConsoleInitialStageEventId}
+        currentUser={currentUser}
+        onOpenLogin={() => setIsLoginModalOpen(true)}
+        booths={booths}
+        onUpdateBooth={handleUpdateBooth}
+        onAddNewBooth={handleAddNewBooth}
+        onDeleteBooth={handleDeleteBooth}
+        timeline={timeline}
+        onUpdateStageEvent={handleUpdateStageEvent}
+        onAddNewStageEvent={handleAddNewStageEvent}
+        onDeleteStageEvent={handleDeleteStageEvent}
+        stampSpots={stampSpots}
+        stampStats={stampStats}
+        onAddNewStampSpot={(s) => {
+          setStampSpots((prev) => [...prev, s]);
+          saveStampSpotToSupabase(s);
+        }}
+        onDeleteStampSpot={(id) => {
+          setStampSpots((prev) => prev.filter((s) => s.id !== id));
+          deleteStampSpotFromSupabase(id);
+        }}
+        onUpdateStampSpot={handleUpdateStampSpot}
+        onReorderStampSpots={handleReorderStampSpots}
+        onUpdateStampStats={(st) => {
+          const ns = { ...stampStats, ...st };
+          setStampStats(ns);
+          saveStampStatsToSupabase(ns);
+        }}
+        lostItems={lostItems}
+        onAddLostItem={handleAddLostItem}
+        onUpdateLostItemStatus={handleUpdateLostItemStatus}
+        bulletinPosts={bulletinPosts}
+        onAddBulletinPost={handleAddBulletinPost}
+        onDeleteBulletinPost={handleDeleteBulletinPost}
+        announcements={announcements}
+        onAddAnnouncement={handleAddAnnouncement}
+        onDeleteAnnouncement={handleDeleteAnnouncement}
+        settings={settings}
+        onUpdateSettings={handleUpdateSettings}
+        onToggleBanAuthor={handleToggleBanAuthor}
+      />
+    </div>
+  );
+}

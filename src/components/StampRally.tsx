@@ -1,0 +1,527 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { StampSpot, Booth, StampRallyStats, UserSession } from '../types';
+import { formatTimestampDisplay } from '../lib/supabase';
+import {
+  Award,
+  Sparkles,
+  QrCode,
+  KeyRound,
+  CheckCircle2,
+  Lock,
+  Gift,
+  Camera,
+  RotateCcw,
+  Check,
+  Trophy,
+  PartyPopper,
+  Users,
+  Sliders,
+  Flame,
+  X,
+  AlertCircle
+} from 'lucide-react';
+import confetti from 'canvas-confetti';
+import jsQR from 'jsqr';
+import { soundManager } from '../utils/soundEffects';
+
+interface StampRallyProps {
+  stampSpots: StampSpot[];
+  booths: Booth[];
+  stats?: StampRallyStats;
+  currentUser?: UserSession | null;
+  onCollectStamp: (spotId: string) => void;
+  onResetStamps?: () => void;
+  onOpenStaffConsole?: (tab: 'booth' | 'schedule' | 'lost_item' | 'bulletin' | 'emergency' | 'stamp' | 'settings') => void;
+}
+
+export const StampRally: React.FC<StampRallyProps> = ({
+  stampSpots,
+  booths,
+  stats,
+  currentUser,
+  onCollectStamp,
+  onResetStamps,
+  onOpenStaffConsole
+}) => {
+  const [inputCode, setInputCode] = useState<string>('');
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [showScannerModal, setShowScannerModal] = useState<boolean>(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [certificateName, setCertificateName] = useState<string>('南高祭 探検隊員');
+
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const animationFrameRef = useRef<number | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  const collectedCount = stampSpots.filter((s) => s.collected).length;
+  const totalCount = stampSpots.length;
+  const isComplete = totalCount > 0 && collectedCount === totalCount;
+  const progressPercent = totalCount > 0 ? Math.round((collectedCount / totalCount) * 100) : 0;
+
+  const currentStats: StampRallyStats = stats || {
+    totalParticipants: 348,
+    totalCompletions: 124,
+    prizesRemaining: 76,
+    totalPrizes: 200,
+    lastUpdated: 'たった今 更新'
+  };
+
+  const fireConfetti = () => {
+    try {
+      confetti({
+        particleCount: 100,
+        spread: 70,
+        origin: { y: 0.6 }
+      });
+    } catch {
+      // ignore
+    }
+  };
+
+  const processFoundCode = (code: string) => {
+    const clean = code.trim();
+    if (!clean) return;
+
+    // Check matching secret code or URL query param
+    let matchedSpot = stampSpots.find(
+      (s) => s.secretCode.toLowerCase() === clean.toLowerCase()
+    );
+
+    // Support QR encoded as full URL (e.g., https://.../?stamp=1033)
+    if (!matchedSpot && clean.includes('stamp=')) {
+      const urlCode = clean.split('stamp=')[1]?.split('&')[0];
+      if (urlCode) {
+        matchedSpot = stampSpots.find(
+          (s) => s.secretCode.toLowerCase() === urlCode.toLowerCase()
+        );
+      }
+    }
+
+    if (!matchedSpot) {
+      setCodeError('QRコードまたは番号が一致しませんでした。ブースの看板をご確認ください。');
+      return;
+    }
+
+    if (matchedSpot.collected) {
+      setCodeError('このスタンプは既に獲得済みです！');
+      return;
+    }
+
+    // Success!
+    soundManager.playStampSuccess();
+    fireConfetti();
+    onCollectStamp(matchedSpot.id);
+    setSuccessMessage(`🎉「${matchedSpot.title}」のスタンプを獲得しました！`);
+    setInputCode('');
+    stopCamera();
+    setShowScannerModal(false);
+
+    setTimeout(() => {
+      setSuccessMessage(null);
+    }, 5000);
+  };
+
+  const handleCollectByCode = (e: React.FormEvent) => {
+    e.preventDefault();
+    setCodeError(null);
+    setSuccessMessage(null);
+    processFoundCode(inputCode);
+  };
+
+  // Real Camera QR Code Scanner with jsQR
+  const startCamera = async () => {
+    setCameraError(null);
+    setShowScannerModal(true);
+
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('お使いのブラウザはカメラ機能に対応していません。コード手動入力をご利用ください。');
+      }
+
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }
+      });
+
+      streamRef.current = stream;
+
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        videoRef.current.setAttribute('playsinline', 'true');
+        await videoRef.current.play();
+        requestAnimationFrame(tickScan);
+      }
+    } catch (err: any) {
+      console.warn('Camera stream error:', err);
+      setCameraError(
+        'カメラの起動に失敗しました。カメラのアクセス許可が許可されているかご確認ください。（手動コード入力もご利用いただけます）'
+      );
+    }
+  };
+
+  const stopCamera = () => {
+    if (animationFrameRef.current) {
+      cancelAnimationFrame(animationFrameRef.current);
+      animationFrameRef.current = null;
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+  };
+
+  const tickScan = () => {
+    if (videoRef.current && videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA) {
+      const video = videoRef.current;
+      const canvas = canvasRef.current || document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext('2d');
+
+      if (ctx) {
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const code = jsQR(imageData.data, imageData.width, imageData.height, {
+          inversionAttempts: 'dontInvert'
+        });
+
+        if (code && code.data) {
+          processFoundCode(code.data);
+          return; // Stop scanning on find
+        }
+      }
+    }
+    animationFrameRef.current = requestAnimationFrame(tickScan);
+  };
+
+  useEffect(() => {
+    return () => {
+      stopCamera();
+    };
+  }, []);
+
+  return (
+    <div className="space-y-6 animate-fade-in">
+      {/* 1. STAMP RALLY BANNER & REAL-TIME PROGRESS */}
+      <div className="bg-gradient-to-br from-amber-500 via-orange-500 to-rose-600 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
+        <div className="absolute top-0 right-0 -mt-10 -mr-10 w-64 h-64 bg-white/10 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="relative z-10 space-y-4">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <span className="bg-white/20 text-white text-xs font-black px-3 py-1 rounded-full border border-white/20">
+              第74回南高祭 校内探検イベント
+            </span>
+            {isComplete && (
+              <span className="bg-white text-amber-900 text-xs font-extrabold px-3 py-1 rounded-full shadow-md animate-bounce">
+                🎉 全スタンプ制覇達成！
+              </span>
+            )}
+          </div>
+
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+              校内スタンプラリー 2026
+            </h1>
+            <p className="text-xs sm:text-sm text-white/90 mt-1 leading-relaxed">
+              校内各所に設置されたQRコードをカメラで読み取るか、看板の4桁シークレットコードを入力してスタンプを集めよう！
+            </p>
+          </div>
+
+          {/* Progress Bar */}
+          <div className="space-y-2 pt-2">
+            <div className="flex items-center justify-between text-xs sm:text-sm font-bold">
+              <span>獲得進捗状況</span>
+              <span className="font-mono text-base">{collectedCount} / {totalCount} スポット ({progressPercent}%)</span>
+            </div>
+            <div className="w-full h-3.5 bg-black/20 rounded-full overflow-hidden p-0.5 border border-white/20">
+              <div
+                className="h-full bg-white rounded-full transition-all duration-500 shadow-sm"
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 2. REAL-TIME STATS CARD (全体進行＆景品状況) */}
+      <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-extrabold text-slate-800 flex items-center gap-2">
+            <Users className="w-4 h-4 text-orange-500" />
+            全体スタンプラリー進行＆景品状況
+          </h2>
+          <span className="text-[11px] text-slate-400 font-mono">
+            {formatTimestampDisplay(currentStats.lastUpdated)}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-center">
+            <div className="text-xs text-slate-500 font-bold">参加総人数</div>
+            <div className="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5 font-mono">
+              {currentStats.totalParticipants} 人
+            </div>
+          </div>
+          <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-center">
+            <div className="text-xs text-slate-500 font-bold">全制覇達成者</div>
+            <div className="text-lg sm:text-xl font-extrabold text-emerald-600 mt-0.5 font-mono">
+              {currentStats.totalCompletions} 人
+            </div>
+          </div>
+          <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-center">
+            <div className="text-xs text-slate-500 font-bold">先着景品 残り</div>
+            <div className="text-lg sm:text-xl font-extrabold text-amber-600 mt-0.5 font-mono">
+              {currentStats.prizesRemaining} 個
+            </div>
+          </div>
+          <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-center">
+            <div className="text-xs text-slate-500 font-bold">景品総準備数</div>
+            <div className="text-lg sm:text-xl font-extrabold text-slate-700 mt-0.5 font-mono">
+              {currentStats.totalPrizes} 個
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 3. QR SCAN & CODE INPUT ACTIONS */}
+      <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
+        <h2 className="text-sm font-extrabold text-slate-800 flex items-center gap-2">
+          <QrCode className="w-4 h-4 text-orange-500" />
+          スタンプを押す（QRスキャン または 番号入力）
+        </h2>
+
+        {/* QR Camera Scan Trigger Button */}
+        <button
+          onClick={startCamera}
+          className="w-full py-4 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all active:scale-98"
+        >
+          <Camera className="w-5 h-5 animate-pulse" />
+          <span>カメラを起動してQRコードを読み取る</span>
+        </button>
+
+        {/* Manual 4-Digit Code Input */}
+        <form onSubmit={handleCollectByCode} className="pt-2 border-t border-slate-100 space-y-2">
+          <label className="block text-xs font-bold text-slate-600">
+            または 看板の4桁シークレットコードを入力:
+          </label>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={inputCode}
+              onChange={(e) => {
+                setInputCode(e.target.value);
+                setCodeError(null);
+              }}
+              placeholder="4桁の数字（例: 1033）"
+              className="flex-1 px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-mono focus:ring-2 focus:ring-orange-500 focus:outline-hidden"
+            />
+            <button
+              type="submit"
+              disabled={!inputCode.trim()}
+              className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs disabled:opacity-50"
+            >
+              スタンプを押す
+            </button>
+          </div>
+
+          {codeError && (
+            <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs font-bold text-red-700 flex items-center gap-1.5 animate-shake">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{codeError}</span>
+            </div>
+          )}
+
+          {successMessage && (
+            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-bold text-emerald-800 flex items-center gap-1.5 animate-fade-in">
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+              <span>{successMessage}</span>
+            </div>
+          )}
+        </form>
+      </div>
+
+      {/* 4. STAMP SPOTS LIST */}
+      <div className="space-y-3">
+        <h2 className="text-sm font-extrabold text-slate-800 flex items-center gap-2">
+          <Award className="w-4 h-4 text-orange-500" />
+          スタンプスポット一覧 ({collectedCount} / {totalCount} 獲得済み)
+        </h2>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {stampSpots.map((spot) => (
+            <div
+              key={spot.id}
+              className={`p-4 rounded-2xl border transition-all flex items-center justify-between gap-3 relative overflow-hidden ${
+                spot.collected
+                  ? 'bg-gradient-to-r from-amber-50 to-orange-50/60 border-amber-300 shadow-sm ring-2 ring-amber-400/30'
+                  : 'bg-white border-slate-200 shadow-xs hover:border-slate-300'
+              }`}
+            >
+              {/* Stamp watermark for collected spots */}
+              {spot.collected && (
+                <div className="absolute -right-2 -bottom-2 pointer-events-none opacity-15 rotate-[-15deg] select-none text-red-600 font-black text-5xl font-mono border-4 border-red-600 rounded-full w-24 h-24 flex items-center justify-center">
+                  済
+                </div>
+              )}
+
+              <div className="flex items-center gap-3 min-w-0 z-10">
+                <div
+                  className={`w-14 h-14 rounded-2xl flex items-center justify-center text-2xl shrink-0 transition-transform ${
+                    spot.collected
+                      ? 'bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-md scale-105 ring-2 ring-white'
+                      : 'bg-slate-100 text-slate-400 border border-slate-200'
+                  }`}
+                >
+                  {spot.collected ? (
+                    spot.logoUrl ? (
+                      <img
+                        src={spot.logoUrl}
+                        alt={spot.title}
+                        className="w-10 h-10 object-contain rounded-lg"
+                      />
+                    ) : (
+                      <span>{spot.icon || '🏆'}</span>
+                    )
+                  ) : (
+                    <div className="flex flex-col items-center justify-center">
+                      <Lock className="w-5 h-5 text-slate-400" />
+                      <span className="text-[9px] font-black text-slate-400 mt-0.5 font-mono">#{spot.order}</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-700 font-mono">
+                      SPOT #{spot.order}
+                    </span>
+                    {spot.collected ? (
+                      <span className="text-[10px] font-black text-emerald-800 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-full flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3 text-emerald-600" /> 獲得完了
+                      </span>
+                    ) : (
+                      <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
+                        未獲得
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="font-extrabold text-sm sm:text-base text-slate-900 truncate mt-1">
+                    {spot.title}
+                  </h3>
+                  <p className="text-xs text-slate-500 truncate mt-0.5 flex items-center gap-1">
+                    <span>📍 {spot.location}</span>
+                    {spot.hint && !spot.collected && (
+                      <span className="text-[11px] text-amber-700 bg-amber-50 px-1.5 py-0.2 rounded font-medium truncate max-w-[140px]">
+                        💡 {spot.hint}
+                      </span>
+                    )}
+                  </p>
+                </div>
+              </div>
+
+              <div className="text-right shrink-0 z-10">
+                <div className="text-[11px] font-extrabold text-orange-600 bg-orange-50 border border-orange-200 px-2.5 py-1 rounded-xl">
+                  {spot.rewardTag || '記念品対象'}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* 5. COMPLETION CERTIFICATE (Shown when all collected) */}
+      {isComplete && (
+        <div className="bg-gradient-to-br from-amber-100 via-orange-50 to-amber-50 border-4 border-amber-400 rounded-3xl p-6 sm:p-8 text-center space-y-4 shadow-xl">
+          <div className="w-16 h-16 rounded-full bg-amber-400 text-white flex items-center justify-center mx-auto text-3xl shadow-lg">
+            🏆
+          </div>
+          <div>
+            <h2 className="text-xl sm:text-2xl font-black text-amber-950">
+              第74回南高祭 スタンプラリー制覇認定証
+            </h2>
+            <p className="text-xs sm:text-sm text-amber-800 mt-1">
+              校内すべてのスポットを巡り、見事コンプリートしました！
+            </p>
+          </div>
+
+          <div className="p-4 bg-white rounded-2xl border border-amber-200 max-w-sm mx-auto space-y-2">
+            <div className="text-xs text-slate-500 font-bold">認定者名</div>
+            <input
+              type="text"
+              value={certificateName}
+              onChange={(e) => setCertificateName(e.target.value)}
+              className="w-full text-center font-black text-lg text-slate-900 border-b-2 border-amber-400 focus:outline-hidden pb-1"
+            />
+            <div className="text-xs text-amber-700 font-bold pt-1">
+              🎁 本部総合案内所（本館1F）にて画面を提示し、限定記念品をお受け取りください！
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 6. CAMERA SCANNER MODAL */}
+      {showScannerModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/80 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-slate-900 text-white rounded-3xl w-full max-w-md shadow-2xl border border-slate-700 overflow-hidden">
+            <div className="p-4 bg-slate-800 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Camera className="w-5 h-5 text-orange-400" />
+                <h3 className="font-extrabold text-sm">QRコードをスキャン</h3>
+              </div>
+              <button
+                onClick={() => {
+                  stopCamera();
+                  setShowScannerModal(false);
+                }}
+                className="p-1 rounded-full bg-white/10 hover:bg-white/20 text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-4 space-y-3">
+              {cameraError ? (
+                <div className="p-6 text-center space-y-3">
+                  <AlertCircle className="w-10 h-10 text-rose-500 mx-auto" />
+                  <p className="text-xs text-slate-300 leading-relaxed">{cameraError}</p>
+                  <button
+                    onClick={() => {
+                      stopCamera();
+                      setShowScannerModal(false);
+                    }}
+                    className="px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-xl text-xs font-bold"
+                  >
+                    閉じて手動入力に戻る
+                  </button>
+                </div>
+              ) : (
+                <div className="relative aspect-square bg-black rounded-2xl overflow-hidden flex items-center justify-center">
+                  <video
+                    ref={videoRef}
+                    className="w-full h-full object-cover"
+                    autoPlay
+                    playsInline
+                    muted
+                  />
+                  <canvas ref={canvasRef} className="hidden" />
+
+                  {/* QR Target Frame Overlay */}
+                  <div className="absolute inset-8 border-2 border-orange-400 rounded-2xl pointer-events-none animate-pulse flex items-center justify-center">
+                    <span className="text-[11px] font-bold text-white bg-black/60 px-2.5 py-1 rounded-lg">
+                      QRコードを枠内に収めてください
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              <p className="text-center text-xs text-slate-400">
+                ブース看板のQRコードをカメラに向けると自動でスタンプが押されます
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

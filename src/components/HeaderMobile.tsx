@@ -1,0 +1,147 @@
+import React from 'react';
+import { Menu, Bell, ShieldCheck, Store, Lock } from 'lucide-react';
+import { UserSession } from '../types';
+
+interface HeaderMobileProps {
+  onOpenMenu?: () => void;
+  onOpenNotifications?: () => void;
+  onOpenLogin?: () => void;
+  unreadCount?: number;
+  currentUser: UserSession | null;
+  activeTabTitle?: string;
+  // Compatibility props
+  activeTab?: string;
+  setActiveTab?: (tab: any) => void;
+  isMobileMenuOpen?: boolean;
+  setIsMobileMenuOpen?: (open: boolean) => void;
+  unreadNotificationsCount?: number;
+  onOpenStaffConsole?: (tab?: any) => void;
+  settings?: any;
+}
+
+export const HeaderMobile: React.FC<HeaderMobileProps> = ({
+  onOpenMenu,
+  onOpenNotifications = () => {},
+  onOpenLogin = () => {},
+  unreadCount,
+  currentUser,
+  activeTabTitle,
+  activeTab,
+  isMobileMenuOpen,
+  setIsMobileMenuOpen,
+  unreadNotificationsCount,
+  onOpenStaffConsole
+}) => {
+  const handleToggleMenu = () => {
+    if (typeof onOpenMenu === 'function') {
+      onOpenMenu();
+    } else if (typeof setIsMobileMenuOpen === 'function') {
+      setIsMobileMenuOpen(!isMobileMenuOpen);
+    }
+  };
+
+  const handleAuthAction = () => {
+    if (currentUser && typeof onOpenStaffConsole === 'function') {
+      onOpenStaffConsole('booth');
+    } else if (typeof onOpenLogin === 'function') {
+      onOpenLogin();
+    }
+  };
+
+  const totalUnread = unreadCount ?? unreadNotificationsCount ?? 0;
+
+  const displayTabTitle =
+    activeTabTitle ||
+    (activeTab === 'home'
+      ? '総合トップ'
+      : activeTab === 'booths'
+      ? 'ブース混雑'
+      : activeTab === 'map'
+      ? '校内マップ'
+      : activeTab === 'schedule'
+      ? 'タイムライン'
+      : activeTab === 'bulletin'
+      ? '公式掲示板'
+      : activeTab === 'stamps'
+      ? 'スタンプラリー'
+      : activeTab === 'lost'
+      ? '落とし物'
+      : '南高祭ポータル');
+
+  return (
+    <header className="lg:hidden sticky top-0 z-20 bg-[#FF6B6B] text-white shadow-md border-b-4 border-[#4ECDC4]">
+      <div className="px-3 sm:px-4 h-14 flex items-center justify-between gap-2">
+        {/* Left: Hamburger menu toggle + Logo */}
+        <div className="flex items-center gap-2 min-w-0">
+          <button
+            id="mobile-menu-toggle-btn"
+            onClick={handleToggleMenu}
+            className="p-2 -ml-1 rounded-xl bg-white/20 hover:bg-white/30 text-white flex items-center gap-1.5 active:scale-95 transition-all"
+            aria-label="メニューを開く"
+          >
+            <Menu className="w-5 h-5 text-white" />
+            <span className="text-xs font-black">メニュー</span>
+          </button>
+
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-8 h-8 rounded-full bg-white text-[#FF6B6B] font-black flex items-center justify-center text-sm shadow-xs shrink-0">
+              祭
+            </div>
+            <div className="min-w-0">
+              <span className="font-black text-sm tracking-tight text-white block truncate">
+                祭Navi
+              </span>
+              <span className="text-[10px] text-white/90 font-bold block -mt-0.5 truncate">
+                {displayTabTitle}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Right: Notifications & Auth icon */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {/* Notification Bell */}
+          <button
+            id="mobile-notifications-btn"
+            onClick={onOpenNotifications}
+            className="relative p-2 rounded-xl bg-white/20 hover:bg-white/30 text-white active:scale-95 transition-all"
+            aria-label="お知らせ"
+          >
+            <Bell className="w-5 h-5" />
+            {totalUnread > 0 && (
+              <span className="absolute -top-1 -right-1 px-1.5 py-0.5 bg-[#FFE66D] text-[#8B4513] text-[10px] font-black rounded-full shadow-xs border border-[#8B4513]/20">
+                {totalUnread}
+              </span>
+            )}
+          </button>
+
+          {/* Auth indicator */}
+          {currentUser ? (
+            <button
+              onClick={handleAuthAction}
+              className="p-2 rounded-xl bg-emerald-500 text-white font-black text-xs flex items-center gap-1 shadow-xs active:scale-95"
+              title={currentUser.displayName}
+            >
+              {currentUser.role === 'admin' ? (
+                <ShieldCheck className="w-4 h-4 text-[#FFE66D]" />
+              ) : (
+                <Store className="w-4 h-4 text-white" />
+              )}
+              <span className="text-[10px] max-w-[60px] truncate hidden xs:inline">
+                {currentUser.role === 'admin' ? '運営' : '担当'}
+              </span>
+            </button>
+          ) : (
+            <button
+              onClick={onOpenLogin}
+              className="p-2 rounded-xl bg-white/20 hover:bg-white/30 text-white active:scale-95 transition-all"
+              title="関係者ログイン"
+            >
+              <Lock className="w-4 h-4 text-[#FFE66D]" />
+            </button>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+};
