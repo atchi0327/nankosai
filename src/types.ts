@@ -136,8 +136,10 @@ export interface Announcement {
   title: string;
   content: string;
   urgency: AnnouncementUrgency;
+  priority?: 'urgent' | 'important' | 'normal';
   timestamp: string;
   read?: boolean;
+  author?: string;
 }
 
 export interface StampSpot {
@@ -147,12 +149,14 @@ export interface StampSpot {
   location: string;
   hint: string;
   icon: string;
+  logoUrl?: string;
   secretCode: string;
   collected: boolean;
   collectedAt?: string;
   order: number;
   rewardTag: string;
 }
+
 
 export interface StampRallyStats {
   totalParticipants: number;
@@ -229,25 +233,62 @@ export interface BannedAuthorRecord {
 }
 
 export interface ModerationSettings {
-  bannedAuthors: Record<string, BannedAuthorRecord>; // key: boothId, stageId, or authorName
+  bannedAuthors: Record<string, BannedAuthorRecord> | string[]; // key: boothId, stageId, or authorName
   globalRateLimitMinutes: number; // 0, 1, 5, 10, 20, 30
+}
+
+export function checkIsBanned(
+  bannedAuthors: Record<string, BannedAuthorRecord> | string[] | undefined | null,
+  key: string | undefined | null
+): boolean {
+  if (!key || !bannedAuthors) return false;
+  if (Array.isArray(bannedAuthors)) {
+    return bannedAuthors.includes(key);
+  }
+  if (typeof bannedAuthors === 'object') {
+    const record = bannedAuthors[key];
+    if (!record) return false;
+    if (record.bannedUntil === null || record.bannedUntil === undefined) return true;
+    return record.bannedUntil > Date.now();
+  }
+  return false;
+}
+
+
+export interface AccountCredential {
+  id: string; // e.g. "acc-admin", "acc-booth-3c"
+  emailOrId: string; // "t26221mv@sapporo-minami-hs.info" or "atchi0327@gmail.com"
+  password: string;
+  role: StaffRole;
+  displayName: string;
+  assignedBoothId?: string;
+  assignedBoothName?: string;
+  assignedStageEventId?: string;
+  assignedStageEventTitle?: string;
 }
 
 // Global Festival Settings & Customization
 export interface FestivalSettings {
   siteTitle: string; // "南高祭 公式ポータル"
-  editionNumber: string; // "74"
+  editionNumber: string | number; // "74" or 74
   subTitle: string; // "南じゃもんじゃ"
   academicYear: string; // "2026"
   footerTitle: string; // "北海道札幌南高等学校 第74回南高祭運営委員会"
   footerSubtitle: string; // "All rights reserved. Powered by 祭Navi"
   logoUrl?: string;
-  voteFormUrl: string; // "https://forms.google.com/..."
-  voteFormLabel: string; // "みなみ大賞に投票する！"
-  openHoursDay1: string; // "9:30 〜 15:30"
-  openHoursDay2: string; // "9:00 〜 15:00"
-  countdowns: CountdownTarget[];
-  greetings: GreetingMessage[];
-  moduleVisibility: ModuleVisibility;
-  moderation: ModerationSettings;
+  voteFormUrl?: string; // "https://forms.google.com/..."
+  voteFormLabel?: string; // "みなみ大賞に投票する！"
+  votingFormUrl?: string;
+  votingButtonLabel?: string;
+  openHoursDay1?: string; // "9:30 〜 15:30"
+  openHoursDay2?: string; // "9:00 〜 15:00"
+  publicHours?: string;
+  countdowns?: CountdownTarget[];
+  countdownTargetDate?: string;
+  countdownLabel?: string;
+  greetings?: GreetingMessage[];
+  moduleVisibility?: ModuleVisibility;
+  moderation?: ModerationSettings;
+  accountCredentials?: AccountCredential[];
 }
+

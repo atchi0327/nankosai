@@ -366,28 +366,45 @@ export const StampRally: React.FC<StampRallyProps> = ({
               )}
 
               <div className="flex items-center gap-3 min-w-0 z-10">
-                <div
-                  className={`w-14 h-14 rounded-2xl flex items-center justify-center text-2xl shrink-0 transition-transform ${
-                    spot.collected
-                      ? 'bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-md scale-105 ring-2 ring-white'
-                      : 'bg-slate-100 text-slate-400 border border-slate-200'
-                  }`}
-                >
-                  {spot.collected ? (
-                    spot.logoUrl ? (
-                      <img
-                        src={spot.logoUrl}
-                        alt={spot.title}
-                        className="w-10 h-10 object-contain rounded-lg"
-                      />
+                <div className="relative shrink-0">
+                  <div
+                    className={`w-14 h-14 rounded-2xl flex items-center justify-center text-2xl shrink-0 transition-transform ${
+                      spot.collected
+                        ? 'bg-gradient-to-br from-amber-400 via-orange-400 to-amber-500 text-white shadow-lg scale-105 ring-2 ring-amber-300'
+                        : 'bg-slate-100 text-slate-400 border-2 border-dashed border-slate-300'
+                    }`}
+                  >
+                    {spot.collected ? (
+                      spot.logoUrl ? (
+                        <img
+                          src={spot.logoUrl}
+                          alt={spot.title}
+                          className="w-10 h-10 object-contain rounded-lg"
+                        />
+                      ) : (
+                        <span>{spot.icon || '🏅'}</span>
+                      )
                     ) : (
-                      <span>{spot.icon || '🏆'}</span>
-                    )
-                  ) : (
-                    <div className="flex flex-col items-center justify-center">
-                      <Lock className="w-5 h-5 text-slate-400" />
-                      <span className="text-[9px] font-black text-slate-400 mt-0.5 font-mono">#{spot.order}</span>
-                    </div>
+                      <div className="flex flex-col items-center justify-center">
+                        <Lock className="w-4 h-4 text-slate-400" />
+                        <span className="text-[10px] font-black text-slate-500 font-mono">#{spot.order}</span>
+                      </div>
+                    )}
+                  </div>
+                  {/* Spot Number Badge on Logo Area */}
+                  <span
+                    className={`absolute -top-1.5 -left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-black font-mono shadow-xs border ${
+                      spot.collected
+                        ? 'bg-emerald-600 text-white border-emerald-400'
+                        : 'bg-slate-700 text-white border-slate-600'
+                    }`}
+                  >
+                    #{spot.order}
+                  </span>
+                  {spot.collected && (
+                    <span className="absolute -bottom-1 -right-1 bg-amber-500 text-white rounded-full p-0.5 shadow-xs border border-white">
+                      <Check className="w-3 h-3 stroke-[3]" />
+                    </span>
                   )}
                 </div>
 
@@ -419,6 +436,7 @@ export const StampRally: React.FC<StampRallyProps> = ({
                   </p>
                 </div>
               </div>
+
 
               <div className="text-right shrink-0 z-10">
                 <div className="text-[11px] font-extrabold text-orange-600 bg-orange-50 border border-orange-200 px-2.5 py-1 rounded-xl">

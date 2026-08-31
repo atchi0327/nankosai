@@ -113,13 +113,23 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
     if (!currentUser) return { isBanned: false };
     if (currentUser.role === 'admin') return { isBanned: false };
 
-    const bannedMap = settings.moderation?.bannedAuthors || {};
-    const key = currentUser.assignedBoothId || currentUser.assignedStageEventId || currentUser.name;
-    const banRecord = bannedMap[key];
+    const rawBanned = settings.moderation?.bannedAuthors;
+    if (!rawBanned) return { isBanned: false };
 
+    const key = currentUser.assignedBoothId || currentUser.assignedStageEventId || currentUser.name || currentUser.displayName;
+    if (!key) return { isBanned: false };
+
+    if (Array.isArray(rawBanned)) {
+      if (rawBanned.includes(key) || rawBanned.includes(currentUser.name || '') || (currentUser.assignedBoothName && rawBanned.includes(currentUser.assignedBoothName))) {
+        return { isBanned: true, remainingText: '運営委員会による投稿制限中' };
+      }
+      return { isBanned: false };
+    }
+
+    const banRecord = rawBanned[key] || (currentUser.name ? rawBanned[currentUser.name] : undefined);
     if (!banRecord) return { isBanned: false };
 
-    if (banRecord.bannedUntil === null) {
+    if (banRecord.bannedUntil === null || banRecord.bannedUntil === undefined) {
       return { isBanned: true, remainingText: '無期限の投稿制限中' };
     }
 
@@ -164,6 +174,20 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
     e.preventDefault();
     if (!content.trim() || !currentUser) return;
 
+    // Rate limiting check
+    if (currentUser.role !== 'admin' && (settings.moderation?.globalRateLimitMinutes || 0) > 0) {
+      const limitMs = (settings.moderation.globalRateLimitMinutes) * 60 * 1000;
+      const lastPostKey = `minami_last_post_${currentUser.username || currentUser.name}`;
+      const lastPostTime = Number(localStorage.getItem(lastPostKey) || '0');
+      const now = Date.now();
+      if (now - lastPostTime < limitMs) {
+        const remainingSec = Math.ceil((limitMs - (now - lastPostTime)) / 1000);
+        const remainingMin = Math.ceil(remainingSec / 60);
+        alert(`⚠️ 連投制限中: 前回の投稿から ${settings.moderation.globalRateLimitMinutes}分間 は再投稿できません（残り約 ${remainingMin}分 / ${remainingSec}秒）。`);
+        return;
+      }
+    }
+
     let authorName = '';
     let posterType: BulletinPosterType = 'booth';
     let relatedBoothId: string | undefined = undefined;
@@ -172,26 +196,28 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
     if (currentUser.role === 'admin') {
       authorName = '南高祭運営委員会';
       posterType = 'admin';
-    } else if (category === 'ブース') {
+    } else if (currentUser.role === 'booth_staff' || category === 'ブース') {
       posterType = 'booth';
-      const targetBooth = booths.find((b) => b.id === (selectedBoothId || currentUser.assignedBoothId));
-      authorName = targetBooth ? `${targetBooth.organization}「${targetBooth.name}」` : (currentUser.name || 'ブース担当');
-      relatedBoothId = targetBooth?.id;
-    } else if (category === 'ステージ発表') {
+      const targetBoothId = currentUser.assignedBoothId || selectedBoothId || booths[0]?.id;
+      const targetBooth = booths.find((b) => b.id === targetBoothId);
+      authorName = targetBooth ? `${targetBooth.organization}「${targetBooth.name}」` : (currentUser.displayName || currentUser.name || 'ブース担当');
+      relatedBoothId = targetBooth?.id || targetBoothId;
+    } else if (currentUser.role === 'stage_staff' || category === 'ステージ発表') {
       posterType = 'stage';
-      const targetStage = timeline.find((t) => t.id === (selectedStageId || currentUser.assignedStageEventId));
-      authorName = targetStage ? targetStage.performer : (currentUser.name || 'ステージ出演者');
-      relatedStageEventId = targetStage?.id;
+      const targetStageId = currentUser.assignedStageEventId || selectedStageId || timeline[0]?.id;
+      const targetStage = timeline.find((t) => t.id === targetStageId);
+      authorName = targetStage ? targetStage.performer : (currentUser.displayName || currentUser.name || 'ステージ出演者');
+      relatedStageEventId = targetStage?.id || targetStageId;
     } else if (category === 'ストリートパフォーマンス') {
       posterType = 'street';
-      authorName = customAuthorName.trim() || currentUser.name || 'ストリートパフォーマー';
+      authorName = customAuthorName.trim() || currentUser.displayName || currentUser.name || 'ストリートパフォーマー';
     }
 
     onAddPost({
       authorName,
       posterType,
-      role: currentUser.role === 'admin' ? 'admin' : category === 'ステージ発表' ? 'stage_member' : 'booth_member',
-      category,
+      role: currentUser.role === 'admin' ? 'admin' : (category === 'ステージ発表' || currentUser.role === 'stage_staff') ? 'stage_member' : 'booth_member',
+      category: currentUser.role === 'booth_staff' ? 'ブース' : currentUser.role === 'stage_staff' ? 'ステージ発表' : category,
       tag: tag.startsWith('#') ? tag : `#${tag}`,
       content: content.trim(),
       relatedBoothId,
@@ -199,10 +225,17 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
       pinned: currentUser.role === 'admin'
     });
 
+    // Record last post time for rate limit
+    try {
+      const lastPostKey = `minami_last_post_${currentUser.username || currentUser.name}`;
+      localStorage.setItem(lastPostKey, String(Date.now()));
+    } catch {}
+
     soundManager.playPop();
     setContent('');
     setIsNewPostOpen(false);
   };
+
 
   // Moderation: Apply ban to an author
   const handleApplyBan = () => {
@@ -214,7 +247,17 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
       bannedUntil = now + banDurationMinutes * 60 * 1000;
     }
 
-    const currentBanned = { ...(settings.moderation?.bannedAuthors || {}) };
+    const rawBanned = settings.moderation?.bannedAuthors;
+    const currentBanned: Record<string, { bannedUntil: number | null; bannedAt: number; reason?: string }> = {};
+
+    if (Array.isArray(rawBanned)) {
+      rawBanned.forEach((name) => {
+        currentBanned[name] = { bannedUntil: null, bannedAt: now, reason: '運営委員会による制限' };
+      });
+    } else if (rawBanned && typeof rawBanned === 'object') {
+      Object.assign(currentBanned, rawBanned);
+    }
+
     currentBanned[targetBanAuthor.id] = {
       bannedUntil,
       bannedAt: now,
@@ -236,8 +279,20 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
   // Moderation: Remove ban
   const handleRemoveBan = (authorId: string) => {
     if (!onUpdateSettings) return;
-    const currentBanned = { ...(settings.moderation?.bannedAuthors || {}) };
-    delete currentBanned[authorId];
+    const rawBanned = settings.moderation?.bannedAuthors;
+    const currentBanned: Record<string, { bannedUntil: number | null; bannedAt: number; reason?: string }> = {};
+
+    if (Array.isArray(rawBanned)) {
+      rawBanned.forEach((name) => {
+        if (name !== authorId) {
+          currentBanned[name] = { bannedUntil: null, bannedAt: Date.now() };
+        }
+      });
+    } else if (rawBanned && typeof rawBanned === 'object') {
+      Object.assign(currentBanned, rawBanned);
+      delete currentBanned[authorId];
+    }
+
     onUpdateSettings({
       moderation: {
         ...settings.moderation,
@@ -560,19 +615,29 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     対象ブース
                   </label>
-                  <select
-                    value={selectedBoothId}
-                    onChange={(e) => setSelectedBoothId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800"
-                  >
-                    {booths.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.organization} - {b.name}
-                      </option>
-                    ))}
-                  </select>
+                  {currentUser?.role === 'booth_staff' ? (
+                    <div className="p-3 bg-teal-50 border border-teal-200 rounded-xl text-xs font-black text-teal-800 flex items-center justify-between">
+                      <span>{currentUser.assignedBoothName || '担当ブース'}</span>
+                      <span className="text-[10px] bg-teal-200 text-teal-900 px-2 py-0.5 rounded-full font-bold">
+                        固定（変更不可）
+                      </span>
+                    </div>
+                  ) : (
+                    <select
+                      value={selectedBoothId}
+                      onChange={(e) => setSelectedBoothId(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800"
+                    >
+                      {booths.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.organization} - {b.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
               )}
+
 
               {/* Target Stage selector (if stage category) */}
               {category === 'ステージ発表' && (
@@ -705,40 +770,54 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
               </div>
 
               {/* Current Banned Authors List */}
-              <div className="space-y-2">
-                <label className="block text-xs font-bold text-slate-800">
-                  現在制限中のブース・出演者一覧
-                </label>
-                {Object.keys(settings.moderation?.bannedAuthors || {}).length === 0 ? (
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-400">
-                    現在制限中の団体はありません。
-                  </div>
-                ) : (
-                  <div className="space-y-2 max-h-48 overflow-y-auto">
-                    {(Object.entries(settings.moderation?.bannedAuthors || {}) as [string, { bannedUntil: number | null; bannedAt: number; reason?: string }][]).map(([key, record]) => (
-                      <div
-                        key={key}
-                        className="p-2.5 rounded-xl bg-red-50 border border-red-200 flex items-center justify-between text-xs"
-                      >
-                        <div>
-                          <div className="font-bold text-red-900">{key}</div>
-                          <div className="text-[10px] text-red-600">
-                            {record.bannedUntil
-                              ? `解除予定: ${new Date(record.bannedUntil).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })}`
-                              : '無期限制限'}
-                          </div>
-                        </div>
-                        <button
-                          onClick={() => handleRemoveBan(key)}
-                          className="px-2.5 py-1 bg-white border border-red-300 text-red-700 rounded-lg text-xs font-bold hover:bg-red-100"
-                        >
-                          制限解除
-                        </button>
+              {(() => {
+                const rawBanned = settings.moderation?.bannedAuthors;
+                const entries: { key: string; bannedUntil: number | null }[] = !rawBanned
+                  ? []
+                  : Array.isArray(rawBanned)
+                  ? rawBanned.map((name) => ({ key: name, bannedUntil: null }))
+                  : Object.entries(rawBanned).map(([k, rec]) => ({
+                      key: k,
+                      bannedUntil: (rec as { bannedUntil?: number | null } | undefined)?.bannedUntil ?? null
+                    }));
+
+                return (
+                  <div className="space-y-2">
+                    <label className="block text-xs font-bold text-slate-800">
+                      現在制限中のブース・出演者一覧（{entries.length}件）
+                    </label>
+                    {entries.length === 0 ? (
+                      <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-400">
+                        現在制限中の団体はありません。
                       </div>
-                    ))}
+                    ) : (
+                      <div className="space-y-2 max-h-48 overflow-y-auto">
+                        {entries.map(({ key, bannedUntil }) => (
+                          <div
+                            key={key}
+                            className="p-2.5 rounded-xl bg-red-50 border border-red-200 flex items-center justify-between text-xs"
+                          >
+                            <div>
+                              <div className="font-bold text-red-900">{key}</div>
+                              <div className="text-[10px] text-red-600">
+                                {bannedUntil
+                                  ? `解除予定: ${new Date(bannedUntil).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })}`
+                                  : '無期限制限'}
+                              </div>
+                            </div>
+                            <button
+                              onClick={() => handleRemoveBan(key)}
+                              className="px-2.5 py-1 bg-white border border-red-300 text-red-700 rounded-lg text-xs font-bold hover:bg-red-100"
+                            >
+                              制限解除
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
+                );
+              })()}
             </div>
 
             <div className="p-4 bg-slate-50 border-t border-slate-200 flex justify-end">

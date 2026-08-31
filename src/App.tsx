@@ -24,7 +24,8 @@ import {
   CongestionLevel,
   UserSession,
   MenuItem,
-  FestivalSettings
+  FestivalSettings,
+  BannedAuthorRecord
 } from './types';
 import {
   isSupabaseConfigured,
@@ -41,6 +42,10 @@ import {
   saveLostItemToSupabase,
   loadAnnouncementsFromSupabase,
   saveAnnouncementToSupabase,
+  deleteAnnouncementFromSupabase,
+  loadStampSpotsFromSupabase,
+  saveStampSpotToSupabase,
+  deleteStampSpotFromSupabase,
   loadStampStatsFromSupabase,
   saveStampStatsToSupabase,
   loadSettingsFromSupabase,
@@ -572,15 +577,31 @@ export default function App() {
   };
 
   const handleToggleBanAuthor = (authorName: string) => {
-    const currentBanned = settings.moderation?.bannedAuthors || [];
-    const isBanned = currentBanned.includes(authorName);
-    const updatedBanned = isBanned
-      ? currentBanned.filter((name) => name !== authorName)
-      : [...currentBanned, authorName];
+    const rawBanned = settings.moderation?.bannedAuthors || {};
+    const updatedBanned: Record<string, BannedAuthorRecord> = {};
+
+    if (Array.isArray(rawBanned)) {
+      rawBanned.forEach((name) => {
+        updatedBanned[name] = { bannedUntil: null, bannedAt: Date.now() };
+      });
+    } else if (typeof rawBanned === 'object') {
+      Object.assign(updatedBanned, rawBanned);
+    }
+
+    if (updatedBanned[authorName]) {
+      delete updatedBanned[authorName];
+    } else {
+      updatedBanned[authorName] = {
+        bannedUntil: null,
+        bannedAt: Date.now(),
+        reason: '運営委員会による投稿制限'
+      };
+    }
     
     handleUpdateSettings({
       moderation: {
         ...settings.moderation,
+        globalRateLimitMinutes: settings.moderation?.globalRateLimitMinutes || 0,
         bannedAuthors: updatedBanned
       }
     });

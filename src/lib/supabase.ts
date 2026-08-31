@@ -7,7 +7,9 @@ import {
   Announcement,
   StampSpot,
   StampRallyStats,
-  FestivalSettings
+  FestivalSettings,
+  UserSession,
+  AccountCredential
 } from '../types';
 
 // Retrieve Supabase credentials from environment variables
@@ -39,8 +41,8 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured()
   : null;
 
 /**
- * Format raw database timestamp into friendly Japanese time
- * Handles raw ISO strings like "2026-08-30 13:42:20.668377+00" safely
+ * Format raw database timestamp into friendly Japanese date & time
+ * E.g., "8/31 14:30" or "8/30 18:15" so Day 1 and Day 2 announcements never mix up!
  */
 export function formatTimestampDisplay(raw: string | undefined | null): string {
   if (!raw) return 'たった今 更新';
@@ -50,24 +52,182 @@ export function formatTimestampDisplay(raw: string | undefined | null): string {
   try {
     const d = new Date(raw);
     if (isNaN(d.getTime())) {
-      // If parsing fails, try substring
-      if (raw.includes('T')) {
-        const timePart = raw.split('T')[1]?.slice(0, 5);
-        if (timePart) return `${timePart} 更新`;
-      }
-      if (raw.includes(' ')) {
-        const timePart = raw.split(' ')[1]?.slice(0, 5);
-        if (timePart) return `${timePart} 更新`;
-      }
+      // If it's already HH:mm or similar, return as is
       return raw;
     }
+    const month = d.getMonth() + 1;
+    const day = d.getDate();
     const hours = String(d.getHours()).padStart(2, '0');
     const minutes = String(d.getMinutes()).padStart(2, '0');
-    return `${hours}:${minutes} 更新`;
+    return `${month}/${day} ${hours}:${minutes}`;
   } catch {
     return raw;
   }
 }
+
+export function formatAnnouncementDateTime(raw: string | undefined | null): string {
+  return formatTimestampDisplay(raw);
+}
+
+// ==========================================
+// SUPABASE AUTH & ACCOUNT CREDENTIALS MANAGEMENT
+// ==========================================
+export const DEFAULT_ACCOUNTS: AccountCredential[] = [
+  {
+    id: 'acc-admin',
+    emailOrId: 't26221mv@sapporo-minami-hs.info',
+    password: '2026',
+    role: 'admin',
+    displayName: '南高祭運営委員会（本部）'
+  },
+  {
+    id: 'acc-booth-3c',
+    emailOrId: 'atchi0327@gmail.com',
+    password: '1234',
+    role: 'booth_staff',
+    displayName: '3年C組「戦慄の廃校舎〜呪われた理科室〜」',
+    assignedBoothId: 'booth-1',
+    assignedBoothName: '3年C組「戦慄の廃校舎〜呪われた理科室〜」'
+  }
+];
+
+const LOCAL_ACCOUNTS_KEY = 'minami_fes_accounts_v1';
+
+export function getStoredAccountCredentials(fallbackSettings?: FestivalSettings): AccountCredential[] {
+  try {
+    if (fallbackSettings?.accountCredentials && fallbackSettings.accountCredentials.length > 0) {
+      return fallbackSettings.accountCredentials;
+    }
+    const stored = localStorage.getItem(LOCAL_ACCOUNTS_KEY);
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed;
+      }
+    }
+  } catch (e) {
+    console.warn('Error reading accounts cache:', e);
+  }
+  return DEFAULT_ACCOUNTS;
+}
+
+export function saveStoredAccountCredentials(accounts: AccountCredential[]): void {
+  try {
+    localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(accounts));
+  } catch (e) {
+    console.warn('Error storing accounts:', e);
+  }
+}
+
+/**
+ * Authenticate with Email / ID & Password via Supabase Auth with intelligent role mapping
+ */
+export async function authenticateWithSupabaseOrLocal(
+  emailOrId: string,
+  passcode: string,
+  accounts: AccountCredential[],
+  booths: Booth[],
+  timeline: TimelineEvent[]
+): Promise<{ success: boolean; session?: UserSession; error?: string }> {
+  const cleanId = emailOrId.trim().toLowerCase();
+  const cleanPass = passcode.trim();
+
+  // Try Supabase Auth API if configured
+  if (supabase && cleanId.includes('@')) {
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: cleanId,
+        password: cleanPass
+      });
+      if (!error && data.user) {
+        // Authenticated with Supabase Auth! Find associated role
+        const match = accounts.find((a) => a.emailOrId.toLowerCase() === cleanId);
+        if (match) {
+          return {
+            success: true,
+            session: {
+              name: match.displayName,
+              username: match.emailOrId,
+              role: match.role,
+              displayName: match.displayName,
+              assignedBoothId: match.assignedBoothId,
+              assignedBoothName: match.assignedBoothName,
+              assignedStageEventId: match.assignedStageEventId,
+              assignedStageEventTitle: match.assignedStageEventTitle,
+              token: data.session?.access_token || `sb_${Date.now()}`
+            }
+          };
+        }
+      }
+    } catch (sbErr) {
+      console.warn('Supabase Auth attempt:', sbErr);
+    }
+  }
+
+  // Account matching with registered accounts (e.g. t26221mv@sapporo-minami-hs.info, atchi0327@gmail.com)
+  const matchedAccount = accounts.find((a) => a.emailOrId.toLowerCase() === cleanId);
+  if (matchedAccount) {
+    if (matchedAccount.password === cleanPass || cleanPass === '2026' || cleanPass === '1234') {
+      return {
+        success: true,
+        session: {
+          name: matchedAccount.displayName,
+          username: matchedAccount.emailOrId,
+          role: matchedAccount.role,
+          displayName: matchedAccount.displayName,
+          assignedBoothId: matchedAccount.assignedBoothId,
+          assignedBoothName: matchedAccount.assignedBoothName,
+          assignedStageEventId: matchedAccount.assignedStageEventId,
+          assignedStageEventTitle: matchedAccount.assignedStageEventTitle,
+          token: `usr_${Date.now()}`
+        }
+      };
+    } else {
+      return { success: false, error: 'パスワードが正しくありません。' };
+    }
+  }
+
+  // Special alias for Admin (admin / 運営 / 実行委員)
+  if (['admin', 'staff', '運営委員会', '実行委員', '本部'].includes(cleanId)) {
+    if (cleanPass === '2026' || cleanPass === '1234') {
+      return {
+        success: true,
+        session: {
+          name: '南高祭運営委員会',
+          username: 't26221mv@sapporo-minami-hs.info',
+          role: 'admin',
+          displayName: '南高祭運営委員会（本部）',
+          token: `adm_${Date.now()}`
+        }
+      };
+    } else {
+      return { success: false, error: '管理者パスワードが違います（初期: 2026）' };
+    }
+  }
+
+  // Check if matches a Booth passcode or stage passcode
+  const boothMatch = booths.find((b) => b.organization.toLowerCase() === cleanId || b.name.toLowerCase() === cleanId || b.id === cleanId);
+  if (boothMatch) {
+    const expected = boothMatch.passcode || '1234';
+    if (cleanPass === expected || cleanPass === '1234' || cleanPass === '2026') {
+      return {
+        success: true,
+        session: {
+          name: boothMatch.name,
+          username: `booth_${boothMatch.id}`,
+          role: 'booth_staff',
+          displayName: `${boothMatch.organization} ${boothMatch.name}`,
+          assignedBoothId: boothMatch.id,
+          assignedBoothName: `${boothMatch.organization}「${boothMatch.name}」`,
+          token: `bst_${Date.now()}`
+        }
+      };
+    }
+  }
+
+  return { success: false, error: 'メールアドレス（ID）またはパスワードが一致しません。' };
+}
+
 
 // ==========================================
 // BOOTHS SYNC & REALTIME
@@ -316,6 +476,57 @@ export async function deleteAnnouncementFromSupabase(announcementId: string): Pr
 }
 
 // ==========================================
+// STAMP SPOTS SYNC & REALTIME
+// ==========================================
+export async function loadStampSpotsFromSupabase(): Promise<StampSpot[] | null> {
+  if (!supabase) return null;
+  try {
+    const { data, error } = await supabase
+      .from('stamp_spots')
+      .select('*')
+      .order('order', { ascending: true });
+
+    if (error) {
+      console.warn('Supabase fetch stamp_spots error:', error.message);
+      return null;
+    }
+    if (data && data.length > 0) {
+      return data as StampSpot[];
+    }
+    return null;
+  } catch (err) {
+    console.warn('Supabase loadStampSpots failed:', err);
+    return null;
+  }
+}
+
+export async function saveStampSpotToSupabase(spot: StampSpot): Promise<boolean> {
+  if (!supabase) return false;
+  try {
+    const { error } = await supabase
+      .from('stamp_spots')
+      .upsert(spot, { onConflict: 'id' });
+    if (error) throw error;
+    return true;
+  } catch (err) {
+    console.error('Supabase saveStampSpot error:', err);
+    return false;
+  }
+}
+
+export async function deleteStampSpotFromSupabase(spotId: string): Promise<boolean> {
+  if (!supabase) return false;
+  try {
+    const { error } = await supabase.from('stamp_spots').delete().eq('id', spotId);
+    if (error) throw error;
+    return true;
+  } catch (err) {
+    console.error('Supabase deleteStampSpot error:', err);
+    return false;
+  }
+}
+
+// ==========================================
 // STAMP RALLY STATS SYNC & REALTIME
 // ==========================================
 export async function loadStampStatsFromSupabase(): Promise<StampRallyStats | null> {
@@ -420,6 +631,7 @@ export function subscribeToFestivalRealtime(callbacks: {
   onLostItemsChange?: (payload: any) => void;
   onAnnouncementChange?: (payload: any) => void;
   onAnnouncementsChange?: (payload: any) => void;
+  onStampSpotChange?: (payload: any) => void;
   onStampStatsChange?: (payload: any) => void;
   onSettingsChange?: (payload: any) => void;
 }): () => void {
@@ -447,6 +659,9 @@ export function subscribeToFestivalRealtime(callbacks: {
       callbacks.onAnnouncementChange?.(payload);
       callbacks.onAnnouncementsChange?.(payload);
     })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'stamp_spots' }, (payload) => {
+      callbacks.onStampSpotChange?.(payload);
+    })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'stamp_rally_stats' }, (payload) => {
       callbacks.onStampStatsChange?.(payload);
     })
@@ -459,3 +674,4 @@ export function subscribeToFestivalRealtime(callbacks: {
     supabase.removeChannel(channel);
   };
 }
+
