@@ -280,12 +280,15 @@ export interface FestivalSettings {
   voteFormLabel?: string; // "みなみ大賞に投票する！"
   votingFormUrl?: string;
   votingButtonLabel?: string;
-  openHoursDay1?: string; // "9:30 〜 15:30"
-  openHoursDay2?: string; // "9:00 〜 15:00"
+  openHoursDay1?: string; // "9:30 〜 15:30（一般公開）"
+  openHoursDay2?: string; // "9:00 〜 15:00（一般公開）"
   publicHours?: string;
   countdowns?: CountdownTarget[];
+  activeCountdownId?: string;
   countdownTargetDate?: string;
   countdownLabel?: string;
+  hallOperationMode?: 'auto' | 'manual' | 'paused';
+  hallCustomName?: string; // e.g. "ホール"
   greetings?: GreetingMessage[];
   moduleVisibility?: ModuleVisibility;
   moderation?: ModerationSettings;

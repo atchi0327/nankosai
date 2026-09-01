@@ -41,7 +41,7 @@ export const INITIAL_BUILDINGS: Building[] = [
   },
   {
     id: 'hall',
-    name: '視聴覚ホール',
+    name: 'ホール',
     shortName: 'ホール',
     floors: [1],
     color: '#F59E0B',
@@ -678,6 +678,9 @@ export const INITIAL_FESTIVAL_SETTINGS: FestivalSettings = {
   voteFormLabel: '🏆 みなみ大賞に投票する！',
   openHoursDay1: '9:30 〜 15:30（一般公開）',
   openHoursDay2: '9:00 〜 15:00（一般公開）',
+  activeCountdownId: 'cd-1',
+  hallOperationMode: 'auto',
+  hallCustomName: 'ホール',
   countdowns: [
     {
       id: 'cd-1',
@@ -687,18 +690,12 @@ export const INITIAL_FESTIVAL_SETTINGS: FestivalSettings = {
     },
     {
       id: 'cd-2',
-      title: '1日目 終了まで',
-      targetTime: '2026-09-05T15:30:00',
-      description: '1日目の一般公開終了時刻です。'
-    },
-    {
-      id: 'cd-3',
       title: '2日目 一般公開開始まで',
       targetTime: '2026-09-06T09:00:00',
       description: '2日目スタート！フィナーレまで全力でお楽しみください！'
     },
     {
-      id: 'cd-4',
+      id: 'cd-3',
       title: '2日目 フィナーレ＆閉幕まで',
       targetTime: '2026-09-06T15:00:00',
       description: '第74回南高祭のグランドフィナーレです。'

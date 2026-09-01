@@ -1,25 +1,21 @@
 import React, { useState } from 'react';
 import {
   ShieldCheck,
-  User,
   Lock,
   AlertCircle,
   X,
   CheckCircle2,
-  Building,
-  Store,
-  Mic2,
   Mail,
-  KeyRound,
-  Sparkles,
-  Database
+  UserPlus,
+  LogIn,
+  Database,
+  User
 } from 'lucide-react';
-import { Booth, TimelineEvent, UserSession, FestivalSettings, AccountCredential } from '../types';
+import { Booth, TimelineEvent, UserSession, FestivalSettings } from '../types';
 import {
-  authenticateWithSupabaseOrLocal,
   signInWithSupabaseAuth,
-  isSupabaseConfigured,
-  getStoredAccountCredentials
+  signUpWithSupabaseAuth,
+  isSupabaseConfigured
 } from '../lib/supabase';
 import { soundManager } from '../utils/soundEffects';
 
@@ -46,16 +42,16 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   onLoginSuccess,
   onLogout
 }) => {
-  const [authMode, setAuthMode] = useState<'email' | 'booth' | 'stage'>('email');
-  const [emailOrId, setEmailOrId] = useState('');
-  const [selectedBoothId, setSelectedBoothId] = useState(booths[0]?.id || 'booth-1');
-  const [selectedEventId, setSelectedEventId] = useState(timeline[0]?.id || 'time-1');
-  const [passcode, setPasscode] = useState('');
+  const [tab, setTab] = useState<'signin' | 'signup'>('signin');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [role, setRole] = useState<'admin' | 'booth_staff' | 'stage_staff'>('booth_staff');
+  const [assignedBoothId, setAssignedBoothId] = useState(booths[0]?.id || '');
+  const [assignedStageEventId, setAssignedStageEventId] = useState(timeline[0]?.id || '');
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const accounts: AccountCredential[] = getStoredAccountCredentials(settings);
 
   const triggerLoginSuccess = (session: UserSession) => {
     soundManager.playLoginSuccess();
@@ -67,12 +63,11 @@ export const LoginModal: React.FC<LoginModalProps> = ({
     }
   };
 
-  // Clear messages whenever modal state or user session changes
   React.useEffect(() => {
     if (isOpen) {
       setErrorMessage('');
       setSuccessMessage('');
-      setPasscode('');
+      setPassword('');
     }
   }, [isOpen, currentUser]);
 
@@ -81,35 +76,32 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   const handleLogoutClick = () => {
     setSuccessMessage('');
     setErrorMessage('');
-    setPasscode('');
-    setEmailOrId('');
+    setPassword('');
+    setEmail('');
     if (typeof onLogout === 'function') {
       onLogout();
     }
   };
 
-  const handleEmailLoginSubmit = async (e: React.FormEvent) => {
+  const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
     setSuccessMessage('');
 
-    if (!emailOrId.trim()) {
-      setErrorMessage('メールアドレス または ID を入力してください');
+    if (!email.trim()) {
+      setErrorMessage('メールアドレスを入力してください');
       return;
     }
-    if (!passcode.trim()) {
+    if (!password.trim()) {
       setErrorMessage('パスワードを入力してください');
       return;
     }
 
     setIsSubmitting(true);
     try {
-      const res = await authenticateWithSupabaseOrLocal(
-        emailOrId,
-        passcode,
-        accounts,
-        booths,
-        timeline
+      const res = await signInWithSupabaseAuth(
+        email,
+        password
       );
 
       if (res.success && res.session) {
@@ -120,83 +112,77 @@ export const LoginModal: React.FC<LoginModalProps> = ({
           onClose();
         }, 600);
       } else {
-        setErrorMessage(res.error || '認証に失敗しました。メールアドレスとパスワードをお確かめください。');
+        setErrorMessage(res.error || 'ログイン認証に失敗しました。メールアドレスとパスワードをご確認ください。');
       }
     } catch (err: any) {
-      setErrorMessage('ログイン処理中にエラーが発生しました。');
+      setErrorMessage(err.message || 'ログイン処理中にエラーが発生しました。');
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleDirectBoothLogin = (e: React.FormEvent) => {
+  const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
     setSuccessMessage('');
 
-    const targetBooth = booths.find((b) => b.id === selectedBoothId);
-    if (!targetBooth) {
-      setErrorMessage('ブースを選択してください');
+    if (!email.trim() || !email.includes('@')) {
+      setErrorMessage('有効なメールアドレスを入力してください');
+      return;
+    }
+    if (!password.trim() || password.length < 6) {
+      setErrorMessage('パスワードは6文字以上で入力してください');
+      return;
+    }
+    if (!displayName.trim()) {
+      setErrorMessage('担当者名または団体名を入力してください');
       return;
     }
 
-    const expected = targetBooth.passcode || '1234';
-    if (passcode !== expected && passcode !== '1234' && passcode !== '2026') {
-      setErrorMessage(`パスワードが違います（初期: ${expected}）`);
-      return;
+    let assignedInfo: any = {};
+    if (role === 'booth_staff' && assignedBoothId) {
+      const b = booths.find((x) => x.id === assignedBoothId);
+      if (b) {
+        assignedInfo.assignedBoothId = b.id;
+        assignedInfo.assignedBoothName = `${b.organization}「${b.name}」`;
+      }
+    } else if (role === 'stage_staff' && assignedStageEventId) {
+      const stg = timeline.find((x) => x.id === assignedStageEventId);
+      if (stg) {
+        assignedInfo.assignedStageEventId = stg.id;
+        assignedInfo.assignedStageEventTitle = stg.title;
+      }
     }
 
-    const session: UserSession = {
-      name: targetBooth.name,
-      username: `booth_${targetBooth.id}`,
-      role: 'booth_staff',
-      displayName: `${targetBooth.organization}「${targetBooth.name}」`,
-      assignedBoothId: targetBooth.id,
-      assignedBoothName: `${targetBooth.organization}「${targetBooth.name}」`,
-      token: `bst_${Date.now()}`
-    };
+    setIsSubmitting(true);
+    try {
+      const res = await signUpWithSupabaseAuth(
+        email,
+        password,
+        displayName,
+        role
+      );
 
-    triggerLoginSuccess(session);
-    setSuccessMessage(`${targetBooth.organization} 担当者としてログインしました`);
-    setTimeout(() => {
-      setSuccessMessage('');
-      onClose();
-    }, 600);
-  };
-
-  const handleDirectStageLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMessage('');
-    setSuccessMessage('');
-
-    const targetEvent = timeline.find((t) => t.id === selectedEventId);
-    if (!targetEvent) {
-      setErrorMessage('担当するステージ公演を選択してください');
-      return;
+      if (res.success) {
+        if (res.session) {
+          triggerLoginSuccess(res.session);
+          setSuccessMessage('アカウントが作成され、ログインしました！');
+          setTimeout(() => {
+            setSuccessMessage('');
+            onClose();
+          }, 600);
+        } else {
+          setSuccessMessage(res.message || '登録が完了しました。ログインをお試しください。');
+          setTab('signin');
+        }
+      } else {
+        setErrorMessage(res.error || 'アカウント作成に失敗しました。');
+      }
+    } catch (err: any) {
+      setErrorMessage(err.message || '新規登録処理中にエラーが発生しました。');
+    } finally {
+      setIsSubmitting(false);
     }
-
-    const expected = targetEvent.passcode || '1234';
-    if (passcode !== expected && passcode !== '1234' && passcode !== '2026') {
-      setErrorMessage(`公演担当者パスワードが違います（初期: ${expected}）`);
-      return;
-    }
-
-    const session: UserSession = {
-      name: targetEvent.performer,
-      username: `stage_${targetEvent.id}`,
-      role: 'stage_staff',
-      displayName: `${targetEvent.performer}`,
-      assignedStageEventId: targetEvent.id,
-      assignedStageEventTitle: targetEvent.title,
-      token: `stg_${Date.now()}`
-    };
-
-    triggerLoginSuccess(session);
-    setSuccessMessage(`${targetEvent.performer} 担当者としてログインしました`);
-    setTimeout(() => {
-      setSuccessMessage('');
-      onClose();
-    }, 600);
   };
 
   return (
@@ -214,15 +200,15 @@ export const LoginModal: React.FC<LoginModalProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="font-black text-base sm:text-lg">南高祭 関係者認証ログイン</h3>
+                <h3 className="font-black text-base sm:text-lg">関係者認証 (Supabase Auth)</h3>
                 {isSupabaseConfigured() && (
-                  <span className="text-[10px] bg-emerald-500/80 text-white font-black px-2 py-0.5 rounded-full flex items-center gap-1">
+                  <span className="text-[10px] bg-emerald-500/90 text-white font-black px-2 py-0.5 rounded-full flex items-center gap-1">
                     <Database className="w-2.5 h-2.5" />
                     Supabase連携
                   </span>
                 )}
               </div>
-              <p className="text-xs text-white/90">運営委員会・各ブース・ステージ公演担当者</p>
+              <p className="text-xs text-white/90">南高祭 運営委員会・ブース・ステージ担当者</p>
             </div>
           </div>
 
@@ -253,7 +239,10 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                       : 'ブース担当者'}
                   </div>
                   <div>
-                    <strong>アカウント表示名:</strong> {currentUser.displayName}
+                    <strong>アカウント名:</strong> {currentUser.displayName}
+                  </div>
+                  <div>
+                    <strong>メール:</strong> {currentUser.username}
                   </div>
                   {currentUser.assignedBoothName && (
                     <div>
@@ -287,101 +276,57 @@ export const LoginModal: React.FC<LoginModalProps> = ({
             </div>
           ) : (
             <div className="space-y-4">
-              {/* Type Switcher */}
-              <div className="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-2xl">
+              {/* Tab Selector */}
+              <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-2xl">
                 <button
                   type="button"
                   onClick={() => {
-                    setAuthMode('email');
+                    setTab('signin');
                     setErrorMessage('');
+                    setSuccessMessage('');
                   }}
-                  className={`py-2 px-2 rounded-xl text-xs font-black flex items-center justify-center gap-1 transition-all cursor-pointer ${
-                    authMode === 'email'
+                  className={`py-2 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                    tab === 'signin'
                       ? 'bg-white text-[#2F2F2F] shadow-xs'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  <Mail className="w-3.5 h-3.5 text-[#FF6B6B]" />
-                  <span>メール/ID認証</span>
+                  <LogIn className="w-3.5 h-3.5 text-[#FF6B6B]" />
+                  <span>ログイン</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => {
-                    setAuthMode('booth');
+                    setTab('signup');
                     setErrorMessage('');
+                    setSuccessMessage('');
                   }}
-                  className={`py-2 px-2 rounded-xl text-xs font-black flex items-center justify-center gap-1 transition-all cursor-pointer ${
-                    authMode === 'booth'
+                  className={`py-2 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                    tab === 'signup'
                       ? 'bg-white text-[#2F2F2F] shadow-xs'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  <Store className="w-3.5 h-3.5 text-[#4ECDC4]" />
-                  <span>ブース一覧</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuthMode('stage');
-                    setErrorMessage('');
-                  }}
-                  className={`py-2 px-2 rounded-xl text-xs font-black flex items-center justify-center gap-1 transition-all cursor-pointer ${
-                    authMode === 'stage'
-                      ? 'bg-white text-[#2F2F2F] shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <Mic2 className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                  <span>ステージ一覧</span>
+                  <UserPlus className="w-3.5 h-3.5 text-[#4ECDC4]" />
+                  <span>新規アカウント登録</span>
                 </button>
               </div>
 
-              {/* Mode: Email/ID login */}
-              {authMode === 'email' && (
-                <form onSubmit={handleEmailLoginSubmit} className="space-y-3.5">
-                  {/* Preset quick pills */}
-                  <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl space-y-1.5">
-                    <div className="text-[10px] font-black text-slate-500 flex items-center gap-1">
-                      <Sparkles className="w-3 h-3 text-amber-500" />
-                      <span>ワンクリック入力（指定アカウント）:</span>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEmailOrId('t26221mv@sapporo-minami-hs.info');
-                          setPasscode('2026');
-                          setErrorMessage('');
-                        }}
-                        className="text-[11px] font-black px-2.5 py-1 rounded-lg bg-red-100 hover:bg-red-200 text-red-800 transition-colors cursor-pointer border border-red-200"
-                      >
-                        🏛️ 運営委員会本部 (t26221mv...)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEmailOrId('atchi0327@gmail.com');
-                          setPasscode('1234');
-                          setErrorMessage('');
-                        }}
-                        className="text-[11px] font-black px-2.5 py-1 rounded-lg bg-teal-100 hover:bg-teal-200 text-teal-800 transition-colors cursor-pointer border border-teal-200"
-                      >
-                        👻 3-Cブース (atchi0327...)
-                      </button>
-                    </div>
-                  </div>
-
+              {/* Sign In Form */}
+              {tab === 'signin' && (
+                <form onSubmit={handleSignIn} className="space-y-3.5">
                   <div className="space-y-1">
                     <label className="block text-xs font-bold text-slate-700">
-                      メールアドレス / アカウントID
+                      メールアドレス
                     </label>
                     <div className="relative">
                       <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                       <input
-                        type="text"
-                        value={emailOrId}
-                        onChange={(e) => setEmailOrId(e.target.value)}
-                        placeholder="例: t26221mv@... または atchi0327@..."
+                        type="email"
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="例: t26221mv@sapporo-minami-hs.info"
                         className="w-full pl-9 pr-3 py-2.5 bg-[#F7FFF7] border-2 border-[#4ECDC4]/50 rounded-xl text-xs sm:text-sm font-bold text-[#2F2F2F] focus:outline-none focus:border-[#4ECDC4]"
                       />
                     </div>
@@ -395,9 +340,10 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                       <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                       <input
                         type="password"
-                        value={passcode}
-                        onChange={(e) => setPasscode(e.target.value)}
-                        placeholder="パスワードを入力"
+                        required
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Supabase Authenticationのパスワード"
                         className="w-full pl-9 pr-3 py-2.5 bg-[#F7FFF7] border-2 border-[#4ECDC4]/50 rounded-xl text-xs sm:text-sm font-bold text-[#2F2F2F] focus:outline-none focus:border-[#4ECDC4]"
                       />
                     </div>
@@ -422,56 +368,127 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                     disabled={isSubmitting}
                     className="w-full py-3 bg-[#FF6B6B] hover:bg-[#ff5252] text-white font-black rounded-xl text-xs sm:text-sm shadow-md transition-all active:scale-98 cursor-pointer disabled:opacity-50"
                   >
-                    {isSubmitting ? 'Supabase認証中...' : 'Supabase / メールIDでログイン'}
+                    {isSubmitting ? 'Supabase認証確認中...' : 'Supabase Authでログイン'}
                   </button>
                 </form>
               )}
 
-              {/* Mode: Booth direct selector */}
-              {authMode === 'booth' && (
-                <form onSubmit={handleDirectBoothLogin} className="space-y-3.5">
+              {/* Sign Up Form */}
+              {tab === 'signup' && (
+                <form onSubmit={handleSignUp} className="space-y-3">
                   <div className="space-y-1">
                     <label className="block text-xs font-bold text-slate-700">
-                      担当するブースを選択
+                      アカウント権限
                     </label>
                     <select
-                      value={selectedBoothId}
-                      onChange={(e) => setSelectedBoothId(e.target.value)}
-                      className="w-full px-3.5 py-2.5 bg-[#F7FFF7] border-2 border-[#4ECDC4]/50 rounded-xl text-xs sm:text-sm font-bold text-[#2F2F2F] focus:outline-none focus:border-[#4ECDC4]"
+                      value={role}
+                      onChange={(e) => setRole(e.target.value as any)}
+                      className="w-full px-3 py-2 bg-[#F7FFF7] border-2 border-[#4ECDC4]/50 rounded-xl text-xs font-bold text-[#2F2F2F] focus:outline-none focus:border-[#4ECDC4]"
                     >
-                      {booths.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {b.organization} - {b.name}（{b.locationName}）
-                        </option>
-                      ))}
+                      <option value="booth_staff">ブース担当者</option>
+                      <option value="stage_staff">ステージ公演担当者</option>
+                      <option value="admin">運営委員会（本部）</option>
                     </select>
                   </div>
 
                   <div className="space-y-1">
                     <label className="block text-xs font-bold text-slate-700">
-                      ブース担当者パスワード
+                      表示名 / 団体名
+                    </label>
+                    <div className="relative">
+                      <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        required
+                        value={displayName}
+                        onChange={(e) => setDisplayName(e.target.value)}
+                        placeholder="例: 3年C組 スタッフ または 吹奏楽部"
+                        className="w-full pl-9 pr-3 py-2 bg-[#F7FFF7] border-2 border-[#4ECDC4]/50 rounded-xl text-xs font-bold text-[#2F2F2F] focus:outline-none focus:border-[#4ECDC4]"
+                      />
+                    </div>
+                  </div>
+
+                  {role === 'booth_staff' && (
+                    <div className="space-y-1">
+                      <label className="block text-xs font-bold text-slate-700">
+                        担当ブース
+                      </label>
+                      <select
+                        value={assignedBoothId}
+                        onChange={(e) => setAssignedBoothId(e.target.value)}
+                        className="w-full px-3 py-2 bg-[#F7FFF7] border-2 border-[#4ECDC4]/50 rounded-xl text-xs font-bold text-[#2F2F2F] focus:outline-none focus:border-[#4ECDC4]"
+                      >
+                        {booths.map((b) => (
+                          <option key={b.id} value={b.id}>
+                            {b.organization} - {b.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  {role === 'stage_staff' && (
+                    <div className="space-y-1">
+                      <label className="block text-xs font-bold text-slate-700">
+                        担当ステージ公演
+                      </label>
+                      <select
+                        value={assignedStageEventId}
+                        onChange={(e) => setAssignedStageEventId(e.target.value)}
+                        className="w-full px-3 py-2 bg-[#F7FFF7] border-2 border-[#8B5CF6]/50 rounded-xl text-xs font-bold text-[#2F2F2F] focus:outline-none focus:border-[#8B5CF6]"
+                      >
+                        {timeline.map((t) => (
+                          <option key={t.id} value={t.id}>
+                            Day{t.day} {t.startTime}〜 {t.performer}「{t.title}」
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  <div className="space-y-1">
+                    <label className="block text-xs font-bold text-slate-700">
+                      メールアドレス
+                    </label>
+                    <div className="relative">
+                      <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="email"
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="例: user@example.com"
+                        className="w-full pl-9 pr-3 py-2 bg-[#F7FFF7] border-2 border-[#4ECDC4]/50 rounded-xl text-xs font-bold text-[#2F2F2F] focus:outline-none focus:border-[#4ECDC4]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-xs font-bold text-slate-700">
+                      パスワード (6文字以上)
                     </label>
                     <div className="relative">
                       <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                       <input
                         type="password"
-                        value={passcode}
-                        onChange={(e) => setPasscode(e.target.value)}
-                        placeholder="初期設定: 1234"
-                        className="w-full pl-9 pr-3 py-2.5 bg-[#F7FFF7] border-2 border-[#4ECDC4]/50 rounded-xl text-xs sm:text-sm font-bold text-[#2F2F2F] focus:outline-none focus:border-[#4ECDC4]"
+                        required
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="英数字6文字以上"
+                        className="w-full pl-9 pr-3 py-2 bg-[#F7FFF7] border-2 border-[#4ECDC4]/50 rounded-xl text-xs font-bold text-[#2F2F2F] focus:outline-none focus:border-[#4ECDC4]"
                       />
                     </div>
                   </div>
 
                   {errorMessage && (
-                    <div className="p-3 bg-red-50 text-red-700 rounded-xl border border-red-200 text-xs font-bold flex items-center gap-2">
+                    <div className="p-2.5 bg-red-50 text-red-700 rounded-xl border border-red-200 text-xs font-bold flex items-center gap-2">
                       <AlertCircle className="w-4 h-4 text-red-500 shrink-0" />
                       <span>{errorMessage}</span>
                     </div>
                   )}
 
                   {successMessage && (
-                    <div className="p-3 bg-emerald-50 text-emerald-700 rounded-xl border border-emerald-200 text-xs font-bold flex items-center gap-2">
+                    <div className="p-2.5 bg-emerald-50 text-emerald-700 rounded-xl border border-emerald-200 text-xs font-bold flex items-center gap-2">
                       <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
                       <span>{successMessage}</span>
                     </div>
@@ -479,68 +496,10 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
                   <button
                     type="submit"
-                    className="w-full py-3 bg-[#4ECDC4] hover:bg-[#3dbdb5] text-white font-black rounded-xl text-xs sm:text-sm shadow-md transition-all active:scale-98 cursor-pointer"
+                    disabled={isSubmitting}
+                    className="w-full py-2.5 bg-[#4ECDC4] hover:bg-[#3dbdb5] text-white font-black rounded-xl text-xs sm:text-sm shadow-md transition-all active:scale-98 cursor-pointer disabled:opacity-50"
                   >
-                    ブースとしてログイン
-                  </button>
-                </form>
-              )}
-
-              {/* Mode: Stage direct selector */}
-              {authMode === 'stage' && (
-                <form onSubmit={handleDirectStageLogin} className="space-y-3.5">
-                  <div className="space-y-1">
-                    <label className="block text-xs font-bold text-slate-700">
-                      担当するステージ公演を選択
-                    </label>
-                    <select
-                      value={selectedEventId}
-                      onChange={(e) => setSelectedEventId(e.target.value)}
-                      className="w-full px-3.5 py-2.5 bg-[#F7FFF7] border-2 border-[#8B5CF6]/50 rounded-xl text-xs sm:text-sm font-bold text-[#2F2F2F] focus:outline-none focus:border-[#8B5CF6]"
-                    >
-                      {timeline.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          Day{t.day} {t.startTime}〜 {t.performer}「{t.title}」
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="block text-xs font-bold text-slate-700">
-                      公演担当者パスワード
-                    </label>
-                    <div className="relative">
-                      <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="password"
-                        value={passcode}
-                        onChange={(e) => setPasscode(e.target.value)}
-                        placeholder="初期設定: 1234"
-                        className="w-full pl-9 pr-3 py-2.5 bg-[#F7FFF7] border-2 border-[#8B5CF6]/50 rounded-xl text-xs sm:text-sm font-bold text-[#2F2F2F] focus:outline-none focus:border-[#8B5CF6]"
-                      />
-                    </div>
-                  </div>
-
-                  {errorMessage && (
-                    <div className="p-3 bg-red-50 text-red-700 rounded-xl border border-red-200 text-xs font-bold flex items-center gap-2">
-                      <AlertCircle className="w-4 h-4 text-red-500 shrink-0" />
-                      <span>{errorMessage}</span>
-                    </div>
-                  )}
-
-                  {successMessage && (
-                    <div className="p-3 bg-emerald-50 text-emerald-700 rounded-xl border border-emerald-200 text-xs font-bold flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-                      <span>{successMessage}</span>
-                    </div>
-                  )}
-
-                  <button
-                    type="submit"
-                    className="w-full py-3 bg-[#8B5CF6] hover:bg-[#7c4ee6] text-white font-black rounded-xl text-xs sm:text-sm shadow-md transition-all active:scale-98 cursor-pointer"
-                  >
-                    ステージ担当としてログイン
+                    {isSubmitting ? 'アカウント作成中...' : 'Supabaseに登録する'}
                   </button>
                 </form>
               )}
@@ -551,4 +510,3 @@ export const LoginModal: React.FC<LoginModalProps> = ({
     </div>
   );
 };
-

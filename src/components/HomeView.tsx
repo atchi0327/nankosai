@@ -61,7 +61,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       onOpenDetailModal(booth);
     }
   };
-  // Real-time Countdown calculation
+  // Real-time Countdown calculation (Strictly follows selected active countdown without automatic jumping)
   const [timeLeft, setTimeLeft] = useState<{
     targetTitle: string;
     days: number;
@@ -80,34 +80,28 @@ export const HomeView: React.FC<HomeViewProps> = ({
         ? [{ id: 'default-cd', title: settings.countdownLabel || '南高祭 開催まで', targetTime: settings.countdownTargetDate }]
         : [];
 
-      // Find the first countdown whose target time is in the future, or the first configured item
-      let activeTarget = null;
-      for (const item of list) {
-        if (!item.targetTime) continue;
-        const targetMs = new Date(item.targetTime).getTime();
-        if (!isNaN(targetMs) && targetMs > now) {
-          activeTarget = { item, targetMs };
-          break;
-        }
-      }
-
-      // If all passed or only single target, pick the first valid one
-      if (!activeTarget && list.length > 0 && list[0].targetTime) {
-        const targetMs = new Date(list[0].targetTime).getTime();
-        if (!isNaN(targetMs)) {
-          activeTarget = { item: list[0], targetMs };
-        }
-      }
-
-      if (!activeTarget) {
+      if (list.length === 0) {
         setTimeLeft(null);
         return;
       }
 
-      const diff = activeTarget.targetMs - now;
+      // Pick the explicitly selected active target, or the first configured target
+      let activeItem = list.find((c) => c.id === settings.activeCountdownId) || list[0];
+      if (!activeItem || !activeItem.targetTime) {
+        setTimeLeft(null);
+        return;
+      }
+
+      const targetMs = new Date(activeItem.targetTime).getTime();
+      if (isNaN(targetMs)) {
+        setTimeLeft(null);
+        return;
+      }
+
+      const diff = targetMs - now;
       if (diff <= 0) {
         setTimeLeft({
-          targetTitle: activeTarget.item.title,
+          targetTitle: activeItem.title,
           days: 0,
           hours: 0,
           minutes: 0,
@@ -123,7 +117,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       const seconds = Math.floor((diff / 1000) % 60);
 
       setTimeLeft({
-        targetTitle: activeTarget.item.title,
+        targetTitle: activeItem.title,
         days,
         hours,
         minutes,
@@ -135,7 +129,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     calculateActiveCountdown();
     const interval = setInterval(calculateActiveCountdown, 1000);
     return () => clearInterval(interval);
-  }, [settings.countdowns, settings.countdownTargetDate, settings.countdownLabel]);
+  }, [settings.countdowns, settings.activeCountdownId, settings.countdownTargetDate, settings.countdownLabel]);
 
   // Featured booths (high favorite or vacant)
   const popularBooths = [...booths].sort((a, b) => b.favoriteCount - a.favoriteCount).slice(0, 3);

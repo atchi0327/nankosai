@@ -12,17 +12,16 @@ import {
   AccountCredential
 } from '../types';
 
-// Retrieve Supabase credentials from environment variables
+// Retrieve Supabase credentials from environment variables or project config
 const env = (import.meta as unknown as { env: Record<string, string | undefined> }).env || {};
-const supabaseUrl = env.VITE_SUPABASE_URL || '';
-const supabaseAnonKey = env.VITE_SUPABASE_ANON_KEY || '';
+const supabaseUrl = env.VITE_SUPABASE_URL || 'https://bdbohyllnodabjxiwbei.supabase.co';
+const supabaseAnonKey = env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_qYW6FirAbWqN0-wo8GDy8g_Y2k7ukuD';
 
 export const isSupabaseConfigured = (): boolean => {
   return Boolean(
     supabaseUrl &&
     supabaseAnonKey &&
-    supabaseUrl.startsWith('https://') &&
-    !supabaseUrl.includes('xyzcompany')
+    supabaseUrl.startsWith('https://')
   );
 };
 
@@ -76,14 +75,14 @@ export const DEFAULT_ACCOUNTS: AccountCredential[] = [
   {
     id: 'acc-admin',
     emailOrId: 't26221mv@sapporo-minami-hs.info',
-    password: '2026',
+    password: '',
     role: 'admin',
     displayName: '南高祭運営委員会（本部）'
   },
   {
     id: 'acc-booth-3c',
     emailOrId: 'atchi0327@gmail.com',
-    password: '1234',
+    password: '',
     role: 'booth_staff',
     displayName: '3年C組「戦慄の廃校舎〜呪われた理科室〜」',
     assignedBoothId: 'booth-1',
@@ -260,118 +259,80 @@ export async function authenticateWithSupabaseOrLocal(
   emailOrId: string,
   passcode: string,
   accounts: AccountCredential[],
-  booths: Booth[],
-  timeline: TimelineEvent[]
+  _booths: Booth[],
+  _timeline: TimelineEvent[]
 ): Promise<{ success: boolean; session?: UserSession; error?: string }> {
   const cleanId = emailOrId.trim().toLowerCase();
   const cleanPass = passcode.trim();
 
-  // Try Supabase Auth API if configured
-  if (supabase && cleanId.includes('@')) {
+  // If email provided or Supabase configured, authenticate directly via Supabase Auth API
+  if (supabase) {
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
         email: cleanId,
         password: cleanPass
       });
-      if (!error && data.user) {
-        // Authenticated with Supabase Auth! Find associated role
-        const match = accounts.find((a) => a.emailOrId.toLowerCase() === cleanId);
-        if (match) {
-          return {
-            success: true,
-            session: {
-              name: match.displayName,
-              username: match.emailOrId,
-              role: match.role,
-              displayName: match.displayName,
-              assignedBoothId: match.assignedBoothId,
-              assignedBoothName: match.assignedBoothName,
-              assignedStageEventId: match.assignedStageEventId,
-              assignedStageEventTitle: match.assignedStageEventTitle,
-              token: data.session?.access_token || `sb_${Date.now()}`
-            }
-          };
-        } else {
-          const role = (data.user.user_metadata?.role as any) || (cleanId.includes('admin') ? 'admin' : 'booth_staff');
-          return {
-            success: true,
-            session: {
-              name: data.user.user_metadata?.displayName || cleanId,
-              username: cleanId,
-              role,
-              displayName: data.user.user_metadata?.displayName || (role === 'admin' ? '南高祭運営委員会（本部）' : '関係者スタッフ'),
-              token: data.session?.access_token || `sb_${Date.now()}`
-            }
-          };
+
+      if (error) {
+        if (error.message.includes('Invalid login credentials') || error.message.includes('invalid_credentials')) {
+          return { success: false, error: 'メールアドレスまたはパスワードが正しくありません。' };
         }
+        if (error.message.includes('Email not confirmed')) {
+          return { success: false, error: 'メールアドレスの確認が完了していません。' };
+        }
+        return { success: false, error: error.message };
       }
-    } catch (sbErr) {
-      console.warn('Supabase Auth attempt:', sbErr);
+
+      if (data.user) {
+        const metadata = data.user.user_metadata || {};
+        const match = accounts.find((a) => a.emailOrId.toLowerCase() === cleanId);
+        const role: 'admin' | 'booth_staff' | 'stage_staff' =
+          metadata.role ||
+          (cleanId.includes('admin') || cleanId.includes('sapporo-minami') ? 'admin' : (match?.role || 'booth_staff'));
+
+        return {
+          success: true,
+          session: {
+            name: metadata.displayName || match?.displayName || data.user.email || '関係者ユーザー',
+            username: data.user.email || cleanId,
+            role,
+            displayName: metadata.displayName || match?.displayName || (role === 'admin' ? '南高祭運営委員会（本部）' : '関係者スタッフ'),
+            assignedBoothId: metadata.assignedBoothId || match?.assignedBoothId,
+            assignedBoothName: metadata.assignedBoothName || match?.assignedBoothName,
+            assignedStageEventId: metadata.assignedStageEventId || match?.assignedStageEventId,
+            assignedStageEventTitle: metadata.assignedStageEventTitle || match?.assignedStageEventTitle,
+            token: data.session?.access_token || `sb_${Date.now()}`
+          }
+        };
+      }
+    } catch (sbErr: any) {
+      return { success: false, error: sbErr.message || 'Supabase認証エラーが発生しました。' };
     }
   }
 
-  // Account matching with registered accounts (e.g. t26221mv@sapporo-minami-hs.info, atchi0327@gmail.com)
+  // If custom accounts in settings have non-empty matching password
   const matchedAccount = accounts.find((a) => a.emailOrId.toLowerCase() === cleanId);
-  if (matchedAccount) {
-    if (matchedAccount.password === cleanPass || cleanPass === '2026' || cleanPass === '1234') {
-      return {
-        success: true,
-        session: {
-          name: matchedAccount.displayName,
-          username: matchedAccount.emailOrId,
-          role: matchedAccount.role,
-          displayName: matchedAccount.displayName,
-          assignedBoothId: matchedAccount.assignedBoothId,
-          assignedBoothName: matchedAccount.assignedBoothName,
-          assignedStageEventId: matchedAccount.assignedStageEventId,
-          assignedStageEventTitle: matchedAccount.assignedStageEventTitle,
-          token: `usr_${Date.now()}`
-        }
-      };
-    } else {
-      return { success: false, error: 'パスワードが正しくありません。' };
-    }
+  if (matchedAccount && matchedAccount.password && matchedAccount.password === cleanPass) {
+    return {
+      success: true,
+      session: {
+        name: matchedAccount.displayName,
+        username: matchedAccount.emailOrId,
+        role: matchedAccount.role,
+        displayName: matchedAccount.displayName,
+        assignedBoothId: matchedAccount.assignedBoothId,
+        assignedBoothName: matchedAccount.assignedBoothName,
+        assignedStageEventId: matchedAccount.assignedStageEventId,
+        assignedStageEventTitle: matchedAccount.assignedStageEventTitle,
+        token: `usr_${Date.now()}`
+      }
+    };
   }
 
-  // Special alias for Admin (admin / 運営 / 実行委員)
-  if (['admin', 'staff', '運営委員会', '実行委員', '本部'].includes(cleanId)) {
-    if (cleanPass === '2026' || cleanPass === '1234') {
-      return {
-        success: true,
-        session: {
-          name: '南高祭運営委員会',
-          username: 't26221mv@sapporo-minami-hs.info',
-          role: 'admin',
-          displayName: '南高祭運営委員会（本部）',
-          token: `adm_${Date.now()}`
-        }
-      };
-    } else {
-      return { success: false, error: '管理者パスワードが違います（初期: 2026）' };
-    }
-  }
-
-  // Check if matches a Booth passcode or stage passcode
-  const boothMatch = booths.find((b) => b.organization.toLowerCase() === cleanId || b.name.toLowerCase() === cleanId || b.id === cleanId);
-  if (boothMatch) {
-    const expected = boothMatch.passcode || '1234';
-    if (cleanPass === expected || cleanPass === '1234' || cleanPass === '2026') {
-      return {
-        success: true,
-        session: {
-          name: boothMatch.name,
-          username: `booth_${boothMatch.id}`,
-          role: 'booth_staff',
-          displayName: `${boothMatch.organization} ${boothMatch.name}`,
-          assignedBoothId: boothMatch.id,
-          assignedBoothName: `${boothMatch.organization}「${boothMatch.name}」`,
-          token: `bst_${Date.now()}`
-        }
-      };
-    }
-  }
-
-  return { success: false, error: 'メールアドレス（ID）またはパスワードが一致しません。' };
+  return {
+    success: false,
+    error: '認証に失敗しました。Supabase Authenticationに登録されたメールアドレスとパスワードを入力してください。'
+  };
 }
 
 
