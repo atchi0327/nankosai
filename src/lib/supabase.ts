@@ -120,6 +120,140 @@ export function saveStoredAccountCredentials(accounts: AccountCredential[]): voi
 }
 
 /**
+ * Authenticate directly with Supabase Authentication
+ */
+export async function signInWithSupabaseAuth(
+  email: string,
+  password: string
+): Promise<{ success: boolean; session?: UserSession; error?: string }> {
+  const cleanEmail = email.trim().toLowerCase();
+  const cleanPass = password.trim();
+
+  if (supabase) {
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password: cleanPass
+      });
+
+      if (error) {
+        return { success: false, error: error.message };
+      }
+
+      if (data.user) {
+        const role = cleanEmail.includes('admin') || cleanEmail.includes('sapporo-minami') ? 'admin' : 'booth_staff';
+        const session: UserSession = {
+          name: data.user.user_metadata?.displayName || data.user.email || 'Supabaseユーザー',
+          username: data.user.email || cleanEmail,
+          role: (data.user.user_metadata?.role as any) || role,
+          displayName: data.user.user_metadata?.displayName || (role === 'admin' ? '南高祭運営委員会（本部）' : '関係者スタッフ'),
+          token: data.session?.access_token || `sb_${Date.now()}`
+        };
+        return { success: true, session };
+      }
+    } catch (err: any) {
+      return { success: false, error: err.message || 'Supabase認証エラー' };
+    }
+  }
+
+  return { success: false, error: 'Supabase環境が初期化されていません' };
+}
+
+/**
+ * Sign up directly with Supabase Authentication
+ */
+export async function signUpWithSupabaseAuth(
+  email: string,
+  password: string,
+  displayName: string,
+  role: 'admin' | 'booth_staff' | 'stage_staff' = 'booth_staff'
+): Promise<{ success: boolean; session?: UserSession; message?: string; error?: string }> {
+  if (!supabase) {
+    return { success: false, error: 'Supabaseが設定されていません' };
+  }
+
+  try {
+    const { data, error } = await supabase.auth.signUp({
+      email: email.trim().toLowerCase(),
+      password: password.trim(),
+      options: {
+        data: {
+          displayName: displayName.trim(),
+          role
+        }
+      }
+    });
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    if (data.user) {
+      const session: UserSession = {
+        name: displayName,
+        username: data.user.email || email,
+        role,
+        displayName,
+        token: data.session?.access_token || `sb_${Date.now()}`
+      };
+      return {
+        success: true,
+        session,
+        message: data.session ? '登録が完了しました！' : '確認メールを送信しました。メールをご確認ください。'
+      };
+    }
+    return { success: false, error: '登録に失敗しました' };
+  } catch (err: any) {
+    return { success: false, error: err.message || '新規登録エラー' };
+  }
+}
+
+/**
+ * Sign out from Supabase Authentication
+ */
+export async function signOutFromSupabase(): Promise<void> {
+  if (supabase) {
+    try {
+      await supabase.auth.signOut();
+    } catch (e) {
+      console.warn('Supabase signOut error:', e);
+    }
+  }
+}
+
+/**
+ * Listen to Supabase Auth state changes
+ */
+export function subscribeToSupabaseAuth(onUserChange: (user: UserSession | null) => void): (() => void) | null {
+  if (!supabase) return null;
+
+  try {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.user) {
+        const u = session.user;
+        const role = (u.user_metadata?.role as any) || (u.email?.includes('admin') ? 'admin' : 'booth_staff');
+        onUserChange({
+          name: u.user_metadata?.displayName || u.email || 'Supabaseユーザー',
+          username: u.email || '',
+          role,
+          displayName: u.user_metadata?.displayName || (role === 'admin' ? '南高祭運営委員会（本部）' : '関係者スタッフ'),
+          token: session.access_token
+        });
+      } else {
+        onUserChange(null);
+      }
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  } catch (e) {
+    console.warn('subscribeToSupabaseAuth error:', e);
+    return null;
+  }
+}
+
+/**
  * Authenticate with Email / ID & Password via Supabase Auth with intelligent role mapping
  */
 export async function authenticateWithSupabaseOrLocal(
@@ -154,6 +288,18 @@ export async function authenticateWithSupabaseOrLocal(
               assignedBoothName: match.assignedBoothName,
               assignedStageEventId: match.assignedStageEventId,
               assignedStageEventTitle: match.assignedStageEventTitle,
+              token: data.session?.access_token || `sb_${Date.now()}`
+            }
+          };
+        } else {
+          const role = (data.user.user_metadata?.role as any) || (cleanId.includes('admin') ? 'admin' : 'booth_staff');
+          return {
+            success: true,
+            session: {
+              name: data.user.user_metadata?.displayName || cleanId,
+              username: cleanId,
+              role,
+              displayName: data.user.user_metadata?.displayName || (role === 'admin' ? '南高祭運営委員会（本部）' : '関係者スタッフ'),
               token: data.session?.access_token || `sb_${Date.now()}`
             }
           };

@@ -11,11 +11,14 @@ import {
   Mic2,
   Mail,
   KeyRound,
-  Sparkles
+  Sparkles,
+  Database
 } from 'lucide-react';
 import { Booth, TimelineEvent, UserSession, FestivalSettings, AccountCredential } from '../types';
 import {
   authenticateWithSupabaseOrLocal,
+  signInWithSupabaseAuth,
+  isSupabaseConfigured,
   getStoredAccountCredentials
 } from '../lib/supabase';
 import { soundManager } from '../utils/soundEffects';
@@ -210,7 +213,15 @@ export const LoginModal: React.FC<LoginModalProps> = ({
               <ShieldCheck className="w-5 h-5 text-[#FFE66D]" />
             </div>
             <div>
-              <h3 className="font-black text-base sm:text-lg">南高祭 関係者認証ログイン</h3>
+              <div className="flex items-center gap-2">
+                <h3 className="font-black text-base sm:text-lg">南高祭 関係者認証ログイン</h3>
+                {isSupabaseConfigured() && (
+                  <span className="text-[10px] bg-emerald-500/80 text-white font-black px-2 py-0.5 rounded-full flex items-center gap-1">
+                    <Database className="w-2.5 h-2.5" />
+                    Supabase連携
+                  </span>
+                )}
+              </div>
               <p className="text-xs text-white/90">運営委員会・各ブース・ステージ公演担当者</p>
             </div>
           </div>
@@ -411,7 +422,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                     disabled={isSubmitting}
                     className="w-full py-3 bg-[#FF6B6B] hover:bg-[#ff5252] text-white font-black rounded-xl text-xs sm:text-sm shadow-md transition-all active:scale-98 cursor-pointer disabled:opacity-50"
                   >
-                    {isSubmitting ? '認証中...' : 'メール/IDでログイン'}
+                    {isSubmitting ? 'Supabase認証中...' : 'Supabase / メールIDでログイン'}
                   </button>
                 </form>
               )}

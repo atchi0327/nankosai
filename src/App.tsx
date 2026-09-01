@@ -51,6 +51,7 @@ import {
   loadSettingsFromSupabase,
   saveSettingsToSupabase,
   subscribeToFestivalRealtime,
+  subscribeToSupabaseAuth,
   formatTimestampDisplay
 } from './lib/supabase';
 import { Sidebar, NavTabId } from './components/Sidebar';
@@ -294,9 +295,17 @@ export default function App() {
       onSettingsChange: (newSettings) => setSettings(newSettings)
     });
 
+    // Subscribe to Supabase Auth state changes
+    const unsubAuth = subscribeToSupabaseAuth((user) => {
+      if (user) {
+        setCurrentUser(user);
+      }
+    });
+
     return () => {
       isMounted = false;
       unsubscribe();
+      if (unsubAuth) unsubAuth();
     };
   }, []);
 

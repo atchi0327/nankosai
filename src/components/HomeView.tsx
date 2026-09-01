@@ -74,15 +74,28 @@ export const HomeView: React.FC<HomeViewProps> = ({
   useEffect(() => {
     function calculateActiveCountdown() {
       const now = Date.now();
-      const list = settings.countdowns || [];
+      const list = (settings.countdowns && settings.countdowns.length > 0)
+        ? settings.countdowns
+        : settings.countdownTargetDate
+        ? [{ id: 'default-cd', title: settings.countdownLabel || '南高祭 開催まで', targetTime: settings.countdownTargetDate }]
+        : [];
 
-      // Find the first countdown whose target time is in the future
+      // Find the first countdown whose target time is in the future, or the first configured item
       let activeTarget = null;
       for (const item of list) {
+        if (!item.targetTime) continue;
         const targetMs = new Date(item.targetTime).getTime();
         if (!isNaN(targetMs) && targetMs > now) {
           activeTarget = { item, targetMs };
           break;
+        }
+      }
+
+      // If all passed or only single target, pick the first valid one
+      if (!activeTarget && list.length > 0 && list[0].targetTime) {
+        const targetMs = new Date(list[0].targetTime).getTime();
+        if (!isNaN(targetMs)) {
+          activeTarget = { item: list[0], targetMs };
         }
       }
 
@@ -92,6 +105,18 @@ export const HomeView: React.FC<HomeViewProps> = ({
       }
 
       const diff = activeTarget.targetMs - now;
+      if (diff <= 0) {
+        setTimeLeft({
+          targetTitle: activeTarget.item.title,
+          days: 0,
+          hours: 0,
+          minutes: 0,
+          seconds: 0,
+          isFinished: true
+        });
+        return;
+      }
+
       const days = Math.floor(diff / (1000 * 60 * 60 * 24));
       const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
       const minutes = Math.floor((diff / 1000 / 60) % 60);
@@ -110,7 +135,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     calculateActiveCountdown();
     const interval = setInterval(calculateActiveCountdown, 1000);
     return () => clearInterval(interval);
-  }, [settings.countdowns]);
+  }, [settings.countdowns, settings.countdownTargetDate, settings.countdownLabel]);
 
   // Featured booths (high favorite or vacant)
   const popularBooths = [...booths].sort((a, b) => b.favoriteCount - a.favoriteCount).slice(0, 3);

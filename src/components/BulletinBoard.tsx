@@ -77,6 +77,7 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
   // Moderation state for quick banning
   const [targetBanAuthor, setTargetBanAuthor] = useState<{ id: string; name: string } | null>(null);
   const [banDurationMinutes, setBanDurationMinutes] = useState<number | 'infinite'>(15);
+  const [confirmingDeletePostId, setConfirmingDeletePostId] = useState<string | null>(null);
 
   const categories = [
     { id: 'all', label: 'すべての投稿' },
@@ -333,25 +334,27 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          {currentUser?.role === 'admin' && (
-            <button
-              onClick={() => setIsModerationModalOpen(true)}
-              className="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5 transition-colors"
-            >
-              <ShieldCheck className="w-4 h-4 text-indigo-600" />
-              <span>荒らし対策・制限設定</span>
-            </button>
-          )}
+        {currentUser && (
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            {currentUser.role === 'admin' && (
+              <button
+                onClick={() => setIsModerationModalOpen(true)}
+                className="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <ShieldCheck className="w-4 h-4 text-indigo-600" />
+                <span>荒らし対策・制限設定</span>
+              </button>
+            )}
 
-          <button
-            onClick={handleOpenNewPost}
-            className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#FF6B6B] to-[#FF8E53] hover:from-[#FF5252] hover:to-[#FF7A3D] text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all active:scale-95"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{currentUser ? '速報・お知らせを投稿' : '関係者ログインして投稿'}</span>
-          </button>
-        </div>
+            <button
+              onClick={handleOpenNewPost}
+              className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#FF6B6B] to-[#FF8E53] hover:from-[#FF5252] hover:to-[#FF7A3D] text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all active:scale-95 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>速報・お知らせを投稿</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Global Rate Limit Warning if active */}
@@ -496,23 +499,42 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
                       </button>
                     )}
 
-                    {/* Delete Post */}
+                    {/* Delete Post with Inline Confirmation */}
                     {canDelete && onDeletePost && (
-                      <button
-                        onClick={() => {
-                          if (confirm('この投稿を削除しますか？')) {
-                            onDeletePost(post.id);
-                          }
-                        }}
-                        title="投稿を削除"
-                        className={`p-1.5 rounded-lg transition-colors ${
-                          isAdmin
-                            ? 'text-rose-300 hover:text-white hover:bg-white/10'
-                            : 'text-slate-400 hover:text-red-600 hover:bg-slate-100'
-                        }`}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <div className="relative">
+                        {confirmingDeletePostId === post.id ? (
+                          <div className="flex items-center gap-1 bg-red-50 border border-red-200 rounded-lg p-1 animate-in fade-in">
+                            <span className="text-[10px] font-bold text-red-700 px-1">削除？</span>
+                            <button
+                              onClick={() => {
+                                onDeletePost(post.id);
+                                setConfirmingDeletePostId(null);
+                              }}
+                              className="px-2 py-0.5 bg-red-600 hover:bg-red-700 text-white rounded text-[10px] font-black cursor-pointer"
+                            >
+                              はい
+                            </button>
+                            <button
+                              onClick={() => setConfirmingDeletePostId(null)}
+                              className="px-1.5 py-0.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded text-[10px] font-bold cursor-pointer"
+                            >
+                              ✕
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => setConfirmingDeletePostId(post.id)}
+                            title="投稿を削除"
+                            className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                              isAdmin
+                                ? 'text-rose-300 hover:text-white hover:bg-white/10'
+                                : 'text-slate-400 hover:text-red-600 hover:bg-slate-100'
+                            }`}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
                     )}
                   </div>
                 </div>

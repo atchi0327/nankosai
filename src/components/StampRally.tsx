@@ -343,108 +343,88 @@ export const StampRally: React.FC<StampRallyProps> = ({
 
       {/* 4. STAMP SPOTS LIST */}
       <div className="space-y-3">
-        <h2 className="text-sm font-extrabold text-slate-800 flex items-center gap-2">
-          <Award className="w-4 h-4 text-orange-500" />
-          スタンプスポット一覧 ({collectedCount} / {totalCount} 獲得済み)
-        </h2>
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-extrabold text-slate-800 flex items-center gap-2">
+            <Award className="w-4 h-4 text-orange-500" />
+            スタンプ設置スポット ({collectedCount} / {totalCount} 獲得済み)
+          </h2>
+          <span className="text-xs font-mono font-bold text-slate-500">
+            {progressPercent}% 完了
+          </span>
+        </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {stampSpots.map((spot) => (
-            <div
-              key={spot.id}
-              className={`p-4 rounded-2xl border transition-all flex items-center justify-between gap-3 relative overflow-hidden ${
-                spot.collected
-                  ? 'bg-gradient-to-r from-amber-50 to-orange-50/60 border-amber-300 shadow-sm ring-2 ring-amber-400/30'
-                  : 'bg-white border-slate-200 shadow-xs hover:border-slate-300'
-              }`}
-            >
-              {/* Stamp watermark for collected spots */}
-              {spot.collected && (
-                <div className="absolute -right-2 -bottom-2 pointer-events-none opacity-15 rotate-[-15deg] select-none text-red-600 font-black text-5xl font-mono border-4 border-red-600 rounded-full w-24 h-24 flex items-center justify-center">
-                  済
-                </div>
-              )}
-
-              <div className="flex items-center gap-3 min-w-0 z-10">
-                <div className="relative shrink-0">
-                  <div
-                    className={`w-14 h-14 rounded-2xl flex items-center justify-center text-2xl shrink-0 transition-transform ${
-                      spot.collected
-                        ? 'bg-gradient-to-br from-amber-400 via-orange-400 to-amber-500 text-white shadow-lg scale-105 ring-2 ring-amber-300'
-                        : 'bg-slate-100 text-slate-400 border-2 border-dashed border-slate-300'
-                    }`}
-                  >
-                    {spot.collected ? (
-                      spot.logoUrl ? (
-                        <img
-                          src={spot.logoUrl}
-                          alt={spot.title}
-                          className="w-10 h-10 object-contain rounded-lg"
-                        />
+          {stampSpots.map((spot, index) => {
+            const spotNumber = spot.order || index + 1;
+            return (
+              <div
+                key={spot.id}
+                className={`p-4 rounded-2xl border transition-all flex items-center justify-between gap-3 relative overflow-hidden ${
+                  spot.collected
+                    ? 'bg-amber-50/70 border-amber-300 shadow-xs'
+                    : 'bg-white border-slate-200 shadow-xs hover:border-slate-300'
+                }`}
+              >
+                <div className="flex items-center gap-3.5 min-w-0 z-10">
+                  {/* Clean Numerical Spot Badge */}
+                  <div className="relative shrink-0">
+                    <div
+                      className={`w-12 h-12 rounded-xl flex items-center justify-center font-mono font-black text-lg transition-all ${
+                        spot.collected
+                          ? 'bg-amber-500 text-white shadow-sm ring-2 ring-amber-300'
+                          : 'bg-slate-100 text-slate-600 border border-slate-300'
+                      }`}
+                    >
+                      {spot.collected ? (
+                        <span>{spotNumber}</span>
                       ) : (
-                        <span>{spot.icon || '🏅'}</span>
-                      )
-                    ) : (
-                      <div className="flex flex-col items-center justify-center">
-                        <Lock className="w-4 h-4 text-slate-400" />
-                        <span className="text-[10px] font-black text-slate-500 font-mono">#{spot.order}</span>
-                      </div>
-                    )}
-                  </div>
-                  {/* Spot Number Badge on Logo Area */}
-                  <span
-                    className={`absolute -top-1.5 -left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-black font-mono shadow-xs border ${
-                      spot.collected
-                        ? 'bg-emerald-600 text-white border-emerald-400'
-                        : 'bg-slate-700 text-white border-slate-600'
-                    }`}
-                  >
-                    #{spot.order}
-                  </span>
-                  {spot.collected && (
-                    <span className="absolute -bottom-1 -right-1 bg-amber-500 text-white rounded-full p-0.5 shadow-xs border border-white">
-                      <Check className="w-3 h-3 stroke-[3]" />
-                    </span>
-                  )}
-                </div>
-
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-700 font-mono">
-                      SPOT #{spot.order}
-                    </span>
-                    {spot.collected ? (
-                      <span className="text-[10px] font-black text-emerald-800 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-full flex items-center gap-1">
-                        <CheckCircle2 className="w-3 h-3 text-emerald-600" /> 獲得完了
-                      </span>
-                    ) : (
-                      <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
-                        未獲得
+                        <span>{spotNumber}</span>
+                      )}
+                    </div>
+                    {spot.collected && (
+                      <span className="absolute -bottom-1 -right-1 bg-emerald-600 text-white rounded-full p-0.5 shadow-xs border border-white">
+                        <Check className="w-3 h-3 stroke-[3]" />
                       </span>
                     )}
                   </div>
-                  <h3 className="font-extrabold text-sm sm:text-base text-slate-900 truncate mt-1">
-                    {spot.title}
-                  </h3>
-                  <p className="text-xs text-slate-500 truncate mt-0.5 flex items-center gap-1">
-                    <span>📍 {spot.location}</span>
-                    {spot.hint && !spot.collected && (
-                      <span className="text-[11px] text-amber-700 bg-amber-50 px-1.5 py-0.2 rounded font-medium truncate max-w-[140px]">
-                        💡 {spot.hint}
+
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] font-bold text-slate-500 font-mono">
+                        No.{spotNumber}
                       </span>
-                    )}
-                  </p>
+                      {spot.collected ? (
+                        <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.2 rounded-md flex items-center gap-1">
+                          <CheckCircle2 className="w-3 h-3 text-emerald-600" /> 獲得済
+                        </span>
+                      ) : (
+                        <span className="text-[10px] font-medium text-slate-400 bg-slate-100 px-2 py-0.2 rounded-md">
+                          未獲得
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="font-extrabold text-sm sm:text-base text-slate-900 truncate mt-0.5">
+                      {spot.title}
+                    </h3>
+                    <p className="text-xs text-slate-500 truncate mt-0.5 flex items-center gap-1">
+                      <span>📍 {spot.location}</span>
+                      {spot.hint && !spot.collected && (
+                        <span className="text-[11px] text-amber-800 bg-amber-50 px-1.5 py-0.2 rounded font-medium truncate max-w-[150px]">
+                          💡 {spot.hint}
+                        </span>
+                      )}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="text-right shrink-0 z-10">
+                  <div className="text-[11px] font-bold text-orange-700 bg-orange-50 border border-orange-200 px-2.5 py-1 rounded-xl">
+                    {spot.rewardTag || '記念品対象'}
+                  </div>
                 </div>
               </div>
-
-
-              <div className="text-right shrink-0 z-10">
-                <div className="text-[11px] font-extrabold text-orange-600 bg-orange-50 border border-orange-200 px-2.5 py-1 rounded-xl">
-                  {spot.rewardTag || '記念品対象'}
-                </div>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 

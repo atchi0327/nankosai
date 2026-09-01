@@ -297,6 +297,21 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   const [editingSpotTitle, setEditingSpotTitle] = useState('');
   const [editingSpotLocation, setEditingSpotLocation] = useState('');
   const [editingSpotHint, setEditingSpotHint] = useState('');
+  // In-line confirmation states to replace window.confirm (compatible with iFrames)
+  const [confirmingDeleteBooth, setConfirmingDeleteBooth] = useState(false);
+  const [confirmingDeleteStage, setConfirmingDeleteStage] = useState(false);
+  const [confirmingDeletePostId, setConfirmingDeletePostId] = useState<string | null>(null);
+  const [confirmingDeleteSpotId, setConfirmingDeleteSpotId] = useState<string | null>(null);
+  const [confirmingDeleteAnnouncementId, setConfirmingDeleteAnnouncementId] = useState<string | null>(null);
+  const [confirmingDeleteGreetingId, setConfirmingDeleteGreetingId] = useState<string | null>(null);
+
+  // New greeting form states
+  const [isAddingGreeting, setIsAddingGreeting] = useState(false);
+  const [newGreetingTitle, setNewGreetingTitle] = useState('');
+  const [newGreetingRole, setNewGreetingRole] = useState('');
+  const [newGreetingName, setNewGreetingName] = useState('');
+  const [newGreetingMessage, setNewGreetingMessage] = useState('');
+
   const [editingSpotCode, setEditingSpotCode] = useState('');
   const [editingSpotIcon, setEditingSpotIcon] = useState('🏆');
 
@@ -510,14 +525,13 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
 
   const handleDeleteCurrentBooth = () => {
     if (!currentBooth || !onDeleteBooth) return;
-    if (window.confirm(`本当にブース「${currentBooth.name}」を削除しますか？`)) {
-      onDeleteBooth(currentBooth.id);
-      const remaining = booths.filter((b) => b.id !== currentBooth.id);
-      if (remaining.length > 0) {
-        setSelectedBoothId(remaining[0].id);
-      }
-      setBoothSaveSuccess('ブースを削除しました');
+    onDeleteBooth(currentBooth.id);
+    const remaining = booths.filter((b) => b.id !== currentBooth.id);
+    if (remaining.length > 0) {
+      setSelectedBoothId(remaining[0].id);
     }
+    setConfirmingDeleteBooth(false);
+    setBoothSaveSuccess('ブースを削除しました');
   };
 
   // --- Handlers for Stage Event management ---
@@ -569,15 +583,14 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
 
   const handleDeleteCurrentStageEvent = () => {
     if (!currentStageEvent || !onDeleteStageEvent) return;
-    if (window.confirm(`本当に公演「${currentStageEvent.title}」を削除しますか？`)) {
-      onDeleteStageEvent(currentStageEvent.id);
-      const remaining = timeline.filter((t) => t.id !== currentStageEvent.id);
-      if (remaining.length > 0) {
-        setSelectedStageEventId(remaining[0].id);
-      }
-      setStageSaveSuccess('公演を削除しました');
-      setTimeout(() => setStageSaveSuccess(''), 2500);
+    onDeleteStageEvent(currentStageEvent.id);
+    const remaining = timeline.filter((t) => t.id !== currentStageEvent.id);
+    if (remaining.length > 0) {
+      setSelectedStageEventId(remaining[0].id);
     }
+    setConfirmingDeleteStage(false);
+    setStageSaveSuccess('公演を削除しました');
+    setTimeout(() => setStageSaveSuccess(''), 2500);
   };
 
   // --- Handlers for Passcode Management ---
@@ -623,13 +636,12 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     setTimeout(() => setStampSaveSuccess(''), 3000);
   };
 
-  const handleDeleteStampSpot = (spotId: string, title: string) => {
+  const handleDeleteStampSpot = (spotId: string) => {
     if (!onDeleteStampSpot) return;
-    if (window.confirm(`スタンプスポット「${title}」を削除しますか？`)) {
-      onDeleteStampSpot(spotId);
-      setStampSaveSuccess('スタンプスポットを削除しました');
-      setTimeout(() => setStampSaveSuccess(''), 2500);
-    }
+    onDeleteStampSpot(spotId);
+    setConfirmingDeleteSpotId(null);
+    setStampSaveSuccess('スタンプスポットを削除しました');
+    setTimeout(() => setStampSaveSuccess(''), 2500);
   };
 
   const handleSaveStampStats = (e: React.FormEvent) => {
@@ -1259,14 +1271,34 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
               {/* Action Buttons */}
               <div className="flex items-center justify-between pt-3 border-t border-slate-200">
                 {currentUser.role === 'admin' ? (
-                  <button
-                    type="button"
-                    onClick={handleDeleteCurrentBooth}
-                    className="px-3 py-2 text-red-600 hover:bg-red-50 text-xs font-bold rounded-xl flex items-center gap-1 cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                    <span>ブースを削除</span>
-                  </button>
+                  confirmingDeleteBooth ? (
+                    <div className="flex items-center gap-1.5 bg-red-50 border border-red-200 rounded-xl p-1.5 animate-in fade-in">
+                      <span className="text-xs font-bold text-red-700">本当に削除しますか？</span>
+                      <button
+                        type="button"
+                        onClick={handleDeleteCurrentBooth}
+                        className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white text-xs font-black rounded-lg cursor-pointer"
+                      >
+                        削除実行
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmingDeleteBooth(false)}
+                        className="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold rounded-lg cursor-pointer"
+                      >
+                        キャンセル
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmingDeleteBooth(true)}
+                      className="px-3 py-2 text-red-600 hover:bg-red-50 text-xs font-bold rounded-xl flex items-center gap-1 cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      <span>ブースを削除</span>
+                    </button>
+                  )
                 ) : <div />}
 
                 <button
@@ -1472,14 +1504,34 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
               {/* Action Buttons */}
               <div className="flex items-center justify-between pt-3 border-t border-slate-200">
                 {currentUser.role === 'admin' ? (
-                  <button
-                    type="button"
-                    onClick={handleDeleteCurrentStageEvent}
-                    className="px-3 py-2 text-red-600 hover:bg-red-50 text-xs font-bold rounded-xl flex items-center gap-1 cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                    <span>公演を削除</span>
-                  </button>
+                  confirmingDeleteStage ? (
+                    <div className="flex items-center gap-1.5 bg-red-50 border border-red-200 rounded-xl p-1.5 animate-in fade-in">
+                      <span className="text-xs font-bold text-red-700">本当に削除しますか？</span>
+                      <button
+                        type="button"
+                        onClick={handleDeleteCurrentStageEvent}
+                        className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white text-xs font-black rounded-lg cursor-pointer"
+                      >
+                        削除実行
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmingDeleteStage(false)}
+                        className="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold rounded-lg cursor-pointer"
+                      >
+                        キャンセル
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmingDeleteStage(true)}
+                      className="px-3 py-2 text-red-600 hover:bg-red-50 text-xs font-bold rounded-xl flex items-center gap-1 cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      <span>公演を削除</span>
+                    </button>
+                  )
                 ) : <div />}
 
                 <button
@@ -1702,18 +1754,39 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                           <p className="text-slate-700 font-medium line-clamp-2">{post.content}</p>
                         </div>
                         {onDeleteBulletinPost && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (window.confirm('この投稿を削除しますか？')) {
-                                onDeleteBulletinPost(post.id);
-                              }
-                            }}
-                            className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg shrink-0 cursor-pointer"
-                            title="投稿を削除"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          <div className="shrink-0">
+                            {confirmingDeletePostId === post.id ? (
+                              <div className="flex items-center gap-1 bg-red-50 border border-red-200 rounded p-1">
+                                <span className="text-[10px] text-red-700 font-bold">削除？</span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    onDeleteBulletinPost(post.id);
+                                    setConfirmingDeletePostId(null);
+                                  }}
+                                  className="px-2 py-0.5 bg-red-600 hover:bg-red-700 text-white rounded text-[10px] font-black cursor-pointer"
+                                >
+                                  はい
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmingDeletePostId(null)}
+                                  className="px-1.5 py-0.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded text-[10px] font-bold cursor-pointer"
+                                >
+                                  ✕
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmingDeletePostId(post.id)}
+                                className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg cursor-pointer"
+                                title="投稿を削除"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            )}
+                          </div>
                         )}
                       </div>
                     ))}
@@ -1907,27 +1980,35 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const newHint = window.prompt(`「${spot.title}」のヒントを編集:`, spot.hint);
-                            if (newHint !== null && onUpdateStampSpot) {
-                              onUpdateStampSpot(spot.id, { hint: newHint.trim() });
-                            }
-                          }}
-                          className="px-2 py-1 bg-white hover:bg-slate-100 border border-slate-200 rounded text-[11px] font-bold text-slate-700 cursor-pointer"
-                        >
-                          編集
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteStampSpot(spot.id, spot.title)}
-                          className="p-1.5 text-slate-400 hover:text-red-600 cursor-pointer hover:bg-red-50 rounded"
-                          title="スポットを削除"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                      <div className="flex items-center gap-1 shrink-0">
+                        {confirmingDeleteSpotId === spot.id ? (
+                          <div className="flex items-center gap-1 bg-red-50 border border-red-200 rounded p-1">
+                            <span className="text-[10px] text-red-700 font-bold">削除？</span>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteStampSpot(spot.id)}
+                              className="px-2 py-0.5 bg-red-600 hover:bg-red-700 text-white rounded text-[10px] font-black cursor-pointer"
+                            >
+                              はい
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmingDeleteSpotId(null)}
+                              className="px-1.5 py-0.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded text-[10px] font-bold cursor-pointer"
+                            >
+                              ✕
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmingDeleteSpotId(spot.id)}
+                            className="p-1.5 text-slate-400 hover:text-red-600 cursor-pointer hover:bg-red-50 rounded"
+                            title="スポットを削除"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
                     </div>
                   ))}
@@ -2022,6 +2103,21 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (!onUpdateSettings) return;
+
+                  const updatedCountdowns = settings?.countdowns && settings.countdowns.length > 0
+                    ? settings.countdowns.map((cd, i) =>
+                        i === 0
+                          ? { ...cd, targetTime: countdownTargetDate, title: countdownLabel || cd.title }
+                          : cd
+                      )
+                    : [
+                        {
+                          id: 'cd-1',
+                          title: countdownLabel || '南高祭 開催まで',
+                          targetTime: countdownTargetDate
+                        }
+                      ];
+
                   onUpdateSettings({
                     siteTitle,
                     editionNumber: Number(editionNumber),
@@ -2033,10 +2129,11 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     votingButtonLabel,
                     publicHours,
                     countdownTargetDate,
-                    countdownLabel
+                    countdownLabel,
+                    countdowns: updatedCountdowns
                   });
                   soundManager.playCelebration();
-                  setSettingsSuccess('全ポータル設定を保存・更新しました！');
+                  setSettingsSuccess('全ポータル設定（カウントダウン・基本情報）を保存・更新しました！');
                   setTimeout(() => setSettingsSuccess(''), 3000);
                 }}
                 className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-4"
@@ -2149,7 +2246,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     type="submit"
                     className="px-6 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-black rounded-xl shadow-xs transition-all cursor-pointer"
                   >
-                    基本設定を保存
+                    基本設定・カウントダウンを保存
                   </button>
                 </div>
               </form>
@@ -2163,31 +2260,83 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                   </div>
                   <button
                     type="button"
-                    onClick={() => {
-                      if (!onUpdateSettings || !settings) return;
-                      const title = window.prompt('挨拶のタイトルを入力してください（例: 開催にあたって）:');
-                      if (!title) return;
-                      const authorRole = window.prompt('役職を入力してください（例: 校長 / 第74期実行委員長）:') || '役職';
-                      const authorName = window.prompt('氏名を入力してください:') || '氏名';
-                      const message = window.prompt('メッセージ本文を入力してください:') || '皆様のご来場を心よりお待ちしております。';
-                      
-                      const newGreeting = {
-                        id: `greeting-${Date.now()}`,
-                        title,
-                        authorRole,
-                        authorName,
-                        message
-                      };
-                      onUpdateSettings({
-                        greetings: [...(settings.greetings || []), newGreeting]
-                      });
-                    }}
+                    onClick={() => setIsAddingGreeting((p) => !p)}
                     className="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-lg font-bold flex items-center gap-1 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>挨拶文を追加</span>
                   </button>
                 </div>
+
+                {isAddingGreeting && (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (!newGreetingTitle.trim() || !onUpdateSettings || !settings) return;
+                      const newGreeting = {
+                        id: `greeting-${Date.now()}`,
+                        title: newGreetingTitle.trim(),
+                        authorRole: newGreetingRole.trim() || '役職',
+                        authorName: newGreetingName.trim() || '氏名',
+                        message: newGreetingMessage.trim() || '皆様のご来場を心よりお待ちしております。'
+                      };
+                      onUpdateSettings({
+                        greetings: [...(settings.greetings || []), newGreeting]
+                      });
+                      setIsAddingGreeting(false);
+                      setNewGreetingTitle('');
+                      setNewGreetingRole('');
+                      setNewGreetingName('');
+                      setNewGreetingMessage('');
+                    }}
+                    className="p-3 bg-white border border-slate-300 rounded-xl space-y-2 animate-in fade-in"
+                  >
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <input
+                        required
+                        placeholder="タイトル（例: 開催にあたって）"
+                        value={newGreetingTitle}
+                        onChange={(e) => setNewGreetingTitle(e.target.value)}
+                        className="p-2 bg-slate-50 border rounded-lg font-bold"
+                      />
+                      <input
+                        placeholder="役職（例: 校長 / 実行委員長）"
+                        value={newGreetingRole}
+                        onChange={(e) => setNewGreetingRole(e.target.value)}
+                        className="p-2 bg-slate-50 border rounded-lg font-bold"
+                      />
+                      <input
+                        placeholder="氏名（例: 南高 太郎）"
+                        value={newGreetingName}
+                        onChange={(e) => setNewGreetingName(e.target.value)}
+                        className="p-2 bg-slate-50 border rounded-lg font-bold"
+                      />
+                    </div>
+                    <textarea
+                      required
+                      placeholder="メッセージ本文..."
+                      value={newGreetingMessage}
+                      onChange={(e) => setNewGreetingMessage(e.target.value)}
+                      rows={3}
+                      className="w-full p-2 bg-slate-50 border rounded-lg font-medium text-xs"
+                    />
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setIsAddingGreeting(false)}
+                        className="px-3 py-1 bg-slate-100 text-slate-600 rounded-lg text-xs"
+                      >
+                        キャンセル
+                      </button>
+                      <button
+                        type="submit"
+                        className="px-4 py-1 bg-[#FF6B6B] text-white font-bold rounded-lg text-xs cursor-pointer"
+                      >
+                        追加する
+                      </button>
+                    </div>
+                  </form>
+                )}
 
                 <div className="space-y-2">
                   {(settings?.greetings || []).map((g) => (
@@ -2201,38 +2350,44 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                         </div>
                         <p className="text-[11px] text-slate-600 font-medium line-clamp-2">{g.message}</p>
                       </div>
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (!onUpdateSettings || !settings) return;
-                            const newMsg = window.prompt(`「${g.title}」の本文を編集:`, g.message);
-                            if (newMsg !== null) {
-                              const updated = (settings.greetings || []).map((item) =>
-                                item.id === g.id ? { ...item, message: newMsg } : item
-                              );
-                              onUpdateSettings({ greetings: updated });
-                            }
-                          }}
-                          className="px-2 py-1 bg-slate-100 hover:bg-slate-200 rounded text-[11px] font-bold text-slate-700 cursor-pointer"
-                        >
-                          編集
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (!onUpdateSettings || !settings) return;
-                            if (window.confirm(`「${g.title}」を削除しますか？`)) {
-                              onUpdateSettings({
-                                greetings: (settings.greetings || []).filter((item) => item.id !== g.id)
-                              });
-                            }
-                          }}
-                          className="p-1.5 text-slate-400 hover:text-red-600 rounded cursor-pointer"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
+
+                      {onUpdateSettings && (
+                        <div className="shrink-0">
+                          {confirmingDeleteGreetingId === g.id ? (
+                            <div className="flex items-center gap-1 bg-red-50 border border-red-200 rounded p-1">
+                              <span className="text-[10px] text-red-700 font-bold">削除？</span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onUpdateSettings({
+                                    greetings: (settings.greetings || []).filter((item) => item.id !== g.id)
+                                  });
+                                  setConfirmingDeleteGreetingId(null);
+                                }}
+                                className="px-2 py-0.5 bg-red-600 hover:bg-red-700 text-white rounded text-[10px] font-black cursor-pointer"
+                              >
+                                はい
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmingDeleteGreetingId(null)}
+                                className="px-1.5 py-0.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded text-[10px] font-bold cursor-pointer"
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmingDeleteGreetingId(g.id)}
+                              className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded cursor-pointer"
+                              title="挨拶文を削除"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
