@@ -655,6 +655,7 @@ export async function loadStampStatsFromSupabase(): Promise<StampRallyStats | nu
         totalCompletions: data.totalCompletions ?? data.total_completions ?? 0,
         prizesRemaining: data.prizesRemaining ?? data.prizes_remaining ?? 0,
         totalPrizes: data.totalPrizes ?? data.total_prizes ?? 200,
+        prizeAlertThreshold: data.prizeAlertThreshold ?? data.prize_alert_threshold ?? 15,
         lastUpdated: formatTimestampDisplay(data.lastUpdated ?? data.last_updated)
       };
     }
@@ -674,6 +675,7 @@ export async function saveStampStatsToSupabase(stats: StampRallyStats): Promise<
       totalCompletions: stats.totalCompletions,
       prizesRemaining: stats.prizesRemaining,
       totalPrizes: stats.totalPrizes,
+      prizeAlertThreshold: stats.prizeAlertThreshold ?? 15,
       lastUpdated: new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) + ' 更新'
     };
 
@@ -731,16 +733,16 @@ export const saveSettingsToSupabase = saveFestivalSettingsToSupabase;
 // ==========================================
 export function subscribeToFestivalRealtime(callbacks: {
   onBoothChange?: (payload: any) => void;
-  onBoothsChange?: (payload: any) => void;
-  onTimelineChange?: (payload: any) => void;
-  onBulletinChange?: (payload: any) => void;
+  onBoothsChange?: (booths: Booth[]) => void;
+  onTimelineChange?: (timeline: TimelineEvent[]) => void;
+  onBulletinChange?: (posts: BulletinPost[]) => void;
   onLostItemChange?: (payload: any) => void;
-  onLostItemsChange?: (payload: any) => void;
+  onLostItemsChange?: (items: LostItem[]) => void;
   onAnnouncementChange?: (payload: any) => void;
-  onAnnouncementsChange?: (payload: any) => void;
-  onStampSpotChange?: (payload: any) => void;
-  onStampStatsChange?: (payload: any) => void;
-  onSettingsChange?: (payload: any) => void;
+  onAnnouncementsChange?: (announcements: Announcement[]) => void;
+  onStampSpotChange?: (spots: StampSpot[]) => void;
+  onStampStatsChange?: (stats: StampRallyStats) => void;
+  onSettingsChange?: (settings: FestivalSettings) => void;
 }): () => void {
   if (!supabase) {
     return () => {};
@@ -748,32 +750,37 @@ export function subscribeToFestivalRealtime(callbacks: {
 
   const channel: RealtimeChannel = supabase
     .channel('festival_realtime_sync')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'booths' }, (payload) => {
-      callbacks.onBoothChange?.(payload);
-      callbacks.onBoothsChange?.(payload);
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'booths' }, async () => {
+      const booths = await loadBoothsFromSupabase();
+      if (booths) callbacks.onBoothsChange?.(booths);
     })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'timeline_events' }, (payload) => {
-      callbacks.onTimelineChange?.(payload);
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'timeline_events' }, async () => {
+      const timeline = await loadTimelineFromSupabase();
+      if (timeline) callbacks.onTimelineChange?.(timeline);
     })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'bulletin_posts' }, (payload) => {
-      callbacks.onBulletinChange?.(payload);
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'bulletin_posts' }, async () => {
+      const posts = await loadBulletinPostsFromSupabase();
+      if (posts) callbacks.onBulletinChange?.(posts);
     })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'lost_items' }, (payload) => {
-      callbacks.onLostItemChange?.(payload);
-      callbacks.onLostItemsChange?.(payload);
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'lost_items' }, async () => {
+      const items = await loadLostItemsFromSupabase();
+      if (items) callbacks.onLostItemsChange?.(items);
     })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'announcements' }, (payload) => {
-      callbacks.onAnnouncementChange?.(payload);
-      callbacks.onAnnouncementsChange?.(payload);
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'announcements' }, async () => {
+      const announcements = await loadAnnouncementsFromSupabase();
+      if (announcements) callbacks.onAnnouncementsChange?.(announcements);
     })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'stamp_spots' }, (payload) => {
-      callbacks.onStampSpotChange?.(payload);
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'stamp_spots' }, async () => {
+      const spots = await loadStampSpotsFromSupabase();
+      if (spots) callbacks.onStampSpotChange?.(spots);
     })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'stamp_rally_stats' }, (payload) => {
-      callbacks.onStampStatsChange?.(payload);
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'stamp_rally_stats' }, async () => {
+      const stats = await loadStampStatsFromSupabase();
+      if (stats) callbacks.onStampStatsChange?.(stats);
     })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'festival_settings' }, (payload) => {
-      callbacks.onSettingsChange?.(payload);
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'festival_settings' }, async () => {
+      const settings = await loadFestivalSettingsFromSupabase();
+      if (settings) callbacks.onSettingsChange?.(settings);
     })
     .subscribe();
 

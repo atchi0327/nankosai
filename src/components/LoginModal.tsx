@@ -45,7 +45,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   const [tab, setTab] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [displayName, setDisplayName] = useState('');
   const [role, setRole] = useState<'admin' | 'booth_staff' | 'stage_staff'>('booth_staff');
   const [assignedBoothId, setAssignedBoothId] = useState(booths[0]?.id || '');
   const [assignedStageEventId, setAssignedStageEventId] = useState(timeline[0]?.id || '');
@@ -68,8 +67,11 @@ export const LoginModal: React.FC<LoginModalProps> = ({
       setErrorMessage('');
       setSuccessMessage('');
       setPassword('');
+      setTab('signin');
+      if (booths[0]?.id) setAssignedBoothId(booths[0].id);
+      if (timeline[0]?.id) setAssignedStageEventId(timeline[0].id);
     }
-  }, [isOpen, currentUser]);
+  }, [isOpen, currentUser, booths, timeline]);
 
   if (!isOpen) return null;
 
@@ -99,14 +101,11 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
     setIsSubmitting(true);
     try {
-      const res = await signInWithSupabaseAuth(
-        email,
-        password
-      );
+      const res = await signInWithSupabaseAuth(email, password);
 
       if (res.success && res.session) {
         triggerLoginSuccess(res.session);
-        setSuccessMessage(`${res.session.displayName} として認証完了しました！`);
+        setSuccessMessage(`${res.session.displayName} として認証完了しました`);
         setTimeout(() => {
           setSuccessMessage('');
           onClose();
@@ -134,23 +133,29 @@ export const LoginModal: React.FC<LoginModalProps> = ({
       setErrorMessage('パスワードは6文字以上で入力してください');
       return;
     }
-    if (!displayName.trim()) {
-      setErrorMessage('担当者名または団体名を入力してください');
-      return;
-    }
 
+    let calculatedDisplayName = '運営委員会';
     let assignedInfo: any = {};
-    if (role === 'booth_staff' && assignedBoothId) {
+
+    if (role === 'admin') {
+      calculatedDisplayName = '運営委員会';
+    } else if (role === 'booth_staff') {
       const b = booths.find((x) => x.id === assignedBoothId);
       if (b) {
+        calculatedDisplayName = b.name;
         assignedInfo.assignedBoothId = b.id;
         assignedInfo.assignedBoothName = `${b.organization}「${b.name}」`;
+      } else {
+        calculatedDisplayName = 'ブース担当者';
       }
-    } else if (role === 'stage_staff' && assignedStageEventId) {
+    } else if (role === 'stage_staff') {
       const stg = timeline.find((x) => x.id === assignedStageEventId);
       if (stg) {
+        calculatedDisplayName = stg.title;
         assignedInfo.assignedStageEventId = stg.id;
         assignedInfo.assignedStageEventTitle = stg.title;
+      } else {
+        calculatedDisplayName = 'ステージ担当者';
       }
     }
 
@@ -159,21 +164,21 @@ export const LoginModal: React.FC<LoginModalProps> = ({
       const res = await signUpWithSupabaseAuth(
         email,
         password,
-        displayName,
+        calculatedDisplayName,
         role
       );
 
       if (res.success) {
-        if (res.session) {
+        setSuccessMessage(`ユーザー「${calculatedDisplayName}」を新規登録しました`);
+        setEmail('');
+        setPassword('');
+        // If not logged in previously, log in; if admin was creating it, stay in session
+        if (!currentUser && res.session) {
           triggerLoginSuccess(res.session);
-          setSuccessMessage('アカウントが作成され、ログインしました！');
           setTimeout(() => {
             setSuccessMessage('');
             onClose();
           }, 600);
-        } else {
-          setSuccessMessage(res.message || '登録が完了しました。ログインをお試しください。');
-          setTab('signin');
         }
       } else {
         setErrorMessage(res.error || 'アカウント作成に失敗しました。');
@@ -184,6 +189,8 @@ export const LoginModal: React.FC<LoginModalProps> = ({
       setIsSubmitting(false);
     }
   };
+
+  const isAdmin = currentUser?.role === 'admin';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200">
@@ -233,7 +240,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                   <div>
                     <strong>ユーザー種別:</strong>{' '}
                     {currentUser.role === 'admin'
-                      ? '南高祭運営委員会（全管理権限）'
+                      ? '運営委員会'
                       : currentUser.role === 'stage_staff'
                       ? 'ステージ公演担当者'
                       : 'ブース担当者'}
@@ -257,6 +264,132 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                 </div>
               </div>
 
+              {/* If Admin, show user creation form */}
+              {isAdmin && (
+                <div className="p-4 bg-slate-50 rounded-2xl border-2 border-slate-200 space-y-3">
+                  <div className="font-black text-slate-800 text-xs sm:text-sm flex items-center gap-1.5">
+                    <UserPlus className="w-4 h-4 text-teal-600" />
+                    <span>新規ユーザー（関係者アカウント）の追加</span>
+                  </div>
+                  <p className="text-[11px] text-slate-600">
+                    運営委員会専用機能です。各団体・公演・本部のログインアカウントを発行します。
+                  </p>
+
+                  <form onSubmit={handleSignUp} className="space-y-3 pt-1">
+                    <div className="space-y-1">
+                      <label className="block text-xs font-bold text-slate-700">
+                        アカウント権限
+                      </label>
+                      <select
+                        value={role}
+                        onChange={(e) => setRole(e.target.value as any)}
+                        className="w-full px-3 py-2 bg-white border-2 border-slate-300 rounded-xl text-xs font-bold text-[#2F2F2F] focus:outline-hidden focus:border-[#4ECDC4]"
+                      >
+                        <option value="admin">運営委員会</option>
+                        <option value="booth_staff">ブース担当者</option>
+                        <option value="stage_staff">ステージ公演担当者</option>
+                      </select>
+                    </div>
+
+                    {/* Booth: Select Booth only (Display name is automatically booth name) */}
+                    {role === 'booth_staff' && (
+                      <div className="space-y-1">
+                        <label className="block text-xs font-bold text-slate-700">
+                          担当ブース（表示名に反映されます）
+                        </label>
+                        <select
+                          value={assignedBoothId}
+                          onChange={(e) => setAssignedBoothId(e.target.value)}
+                          className="w-full px-3 py-2 bg-white border-2 border-slate-300 rounded-xl text-xs font-bold text-[#2F2F2F] focus:outline-hidden focus:border-[#4ECDC4]"
+                        >
+                          {booths.map((b) => (
+                            <option key={b.id} value={b.id}>
+                              {b.organization} - {b.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+
+                    {/* Stage: Select Stage only (Display name is automatically event title) */}
+                    {role === 'stage_staff' && (
+                      <div className="space-y-1">
+                        <label className="block text-xs font-bold text-slate-700">
+                          担当ステージ公演（表示名に反映されます）
+                        </label>
+                        <select
+                          value={assignedStageEventId}
+                          onChange={(e) => setAssignedStageEventId(e.target.value)}
+                          className="w-full px-3 py-2 bg-white border-2 border-slate-300 rounded-xl text-xs font-bold text-[#2F2F2F] focus:outline-hidden focus:border-[#4ECDC4]"
+                        >
+                          {timeline.map((t) => (
+                            <option key={t.id} value={t.id}>
+                              Day{t.day} {t.startTime}〜 {t.performer}「{t.title}」
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+
+                    <div className="space-y-1">
+                      <label className="block text-xs font-bold text-slate-700">
+                        メールアドレス
+                      </label>
+                      <div className="relative">
+                        <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="email"
+                          required
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="メールアドレスを入力"
+                          className="w-full pl-9 pr-3 py-2 bg-white border-2 border-slate-300 rounded-xl text-xs font-bold text-[#2F2F2F] focus:outline-hidden focus:border-[#4ECDC4]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="block text-xs font-bold text-slate-700">
+                        パスワード (6文字以上)
+                      </label>
+                      <div className="relative">
+                        <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="password"
+                          required
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          placeholder="6文字以上のパスワードを入力"
+                          className="w-full pl-9 pr-3 py-2 bg-white border-2 border-slate-300 rounded-xl text-xs font-bold text-[#2F2F2F] focus:outline-hidden focus:border-[#4ECDC4]"
+                        />
+                      </div>
+                    </div>
+
+                    {errorMessage && (
+                      <div className="p-2.5 bg-red-50 text-red-700 rounded-xl border border-red-200 text-xs font-bold flex items-center gap-2">
+                        <AlertCircle className="w-4 h-4 text-red-500 shrink-0" />
+                        <span>{errorMessage}</span>
+                      </div>
+                    )}
+
+                    {successMessage && (
+                      <div className="p-2.5 bg-emerald-50 text-emerald-700 rounded-xl border border-emerald-200 text-xs font-bold flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                        <span>{successMessage}</span>
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="w-full py-2.5 bg-[#4ECDC4] hover:bg-[#3dbdb5] text-slate-900 font-black rounded-xl text-xs shadow-xs transition-all cursor-pointer disabled:opacity-50"
+                    >
+                      {isSubmitting ? 'ユーザー登録中...' : 'ユーザーを追加する'}
+                    </button>
+                  </form>
+                </div>
+              )}
+
               <div className="flex gap-2">
                 <button
                   type="button"
@@ -268,7 +401,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="w-full py-2.5 bg-[#4ECDC4] hover:bg-[#3dbdb5] text-white font-bold rounded-xl text-xs sm:text-sm transition-colors shadow-xs cursor-pointer"
+                  className="w-full py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl text-xs sm:text-sm transition-colors shadow-xs cursor-pointer"
                 >
                   閉じる
                 </button>
@@ -276,233 +409,64 @@ export const LoginModal: React.FC<LoginModalProps> = ({
             </div>
           ) : (
             <div className="space-y-4">
-              {/* Tab Selector */}
-              <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-2xl">
+              {/* Sign In Form (Non-logged in users only see sign in) */}
+              <form onSubmit={handleSignIn} className="space-y-3.5">
+                <div className="space-y-1">
+                  <label className="block text-xs font-bold text-slate-700">
+                    メールアドレス
+                  </label>
+                  <div className="relative">
+                    <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="メールアドレスを入力"
+                      className="w-full pl-9 pr-3 py-2.5 bg-[#F7FFF7] border-2 border-[#4ECDC4]/50 rounded-xl text-xs sm:text-sm font-bold text-[#2F2F2F] focus:outline-hidden focus:border-[#4ECDC4]"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-xs font-bold text-slate-700">
+                    パスワード
+                  </label>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="password"
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="パスワードを入力"
+                      className="w-full pl-9 pr-3 py-2.5 bg-[#F7FFF7] border-2 border-[#4ECDC4]/50 rounded-xl text-xs sm:text-sm font-bold text-[#2F2F2F] focus:outline-hidden focus:border-[#4ECDC4]"
+                    />
+                  </div>
+                </div>
+
+                {errorMessage && (
+                  <div className="p-3 bg-red-50 text-red-700 rounded-xl border border-red-200 text-xs font-bold flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 text-red-500 shrink-0" />
+                    <span>{errorMessage}</span>
+                  </div>
+                )}
+
+                {successMessage && (
+                  <div className="p-3 bg-emerald-50 text-emerald-700 rounded-xl border border-emerald-200 text-xs font-bold flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                    <span>{successMessage}</span>
+                  </div>
+                )}
+
                 <button
-                  type="button"
-                  onClick={() => {
-                    setTab('signin');
-                    setErrorMessage('');
-                    setSuccessMessage('');
-                  }}
-                  className={`py-2 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                    tab === 'signin'
-                      ? 'bg-white text-[#2F2F2F] shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="w-full py-3 bg-[#FF6B6B] hover:bg-[#ff5252] text-white font-black rounded-xl text-xs sm:text-sm shadow-md transition-all active:scale-98 cursor-pointer disabled:opacity-50"
                 >
-                  <LogIn className="w-3.5 h-3.5 text-[#FF6B6B]" />
-                  <span>ログイン</span>
+                  {isSubmitting ? 'Supabase認証確認中...' : 'ログイン'}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTab('signup');
-                    setErrorMessage('');
-                    setSuccessMessage('');
-                  }}
-                  className={`py-2 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                    tab === 'signup'
-                      ? 'bg-white text-[#2F2F2F] shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <UserPlus className="w-3.5 h-3.5 text-[#4ECDC4]" />
-                  <span>新規アカウント登録</span>
-                </button>
-              </div>
-
-              {/* Sign In Form */}
-              {tab === 'signin' && (
-                <form onSubmit={handleSignIn} className="space-y-3.5">
-                  <div className="space-y-1">
-                    <label className="block text-xs font-bold text-slate-700">
-                      メールアドレス
-                    </label>
-                    <div className="relative">
-                      <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="email"
-                        required
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="例: t26221mv@sapporo-minami-hs.info"
-                        className="w-full pl-9 pr-3 py-2.5 bg-[#F7FFF7] border-2 border-[#4ECDC4]/50 rounded-xl text-xs sm:text-sm font-bold text-[#2F2F2F] focus:outline-none focus:border-[#4ECDC4]"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="block text-xs font-bold text-slate-700">
-                      パスワード
-                    </label>
-                    <div className="relative">
-                      <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="password"
-                        required
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="Supabase Authenticationのパスワード"
-                        className="w-full pl-9 pr-3 py-2.5 bg-[#F7FFF7] border-2 border-[#4ECDC4]/50 rounded-xl text-xs sm:text-sm font-bold text-[#2F2F2F] focus:outline-none focus:border-[#4ECDC4]"
-                      />
-                    </div>
-                  </div>
-
-                  {errorMessage && (
-                    <div className="p-3 bg-red-50 text-red-700 rounded-xl border border-red-200 text-xs font-bold flex items-center gap-2">
-                      <AlertCircle className="w-4 h-4 text-red-500 shrink-0" />
-                      <span>{errorMessage}</span>
-                    </div>
-                  )}
-
-                  {successMessage && (
-                    <div className="p-3 bg-emerald-50 text-emerald-700 rounded-xl border border-emerald-200 text-xs font-bold flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-                      <span>{successMessage}</span>
-                    </div>
-                  )}
-
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="w-full py-3 bg-[#FF6B6B] hover:bg-[#ff5252] text-white font-black rounded-xl text-xs sm:text-sm shadow-md transition-all active:scale-98 cursor-pointer disabled:opacity-50"
-                  >
-                    {isSubmitting ? 'Supabase認証確認中...' : 'Supabase Authでログイン'}
-                  </button>
-                </form>
-              )}
-
-              {/* Sign Up Form */}
-              {tab === 'signup' && (
-                <form onSubmit={handleSignUp} className="space-y-3">
-                  <div className="space-y-1">
-                    <label className="block text-xs font-bold text-slate-700">
-                      アカウント権限
-                    </label>
-                    <select
-                      value={role}
-                      onChange={(e) => setRole(e.target.value as any)}
-                      className="w-full px-3 py-2 bg-[#F7FFF7] border-2 border-[#4ECDC4]/50 rounded-xl text-xs font-bold text-[#2F2F2F] focus:outline-none focus:border-[#4ECDC4]"
-                    >
-                      <option value="booth_staff">ブース担当者</option>
-                      <option value="stage_staff">ステージ公演担当者</option>
-                      <option value="admin">運営委員会（本部）</option>
-                    </select>
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="block text-xs font-bold text-slate-700">
-                      表示名 / 団体名
-                    </label>
-                    <div className="relative">
-                      <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="text"
-                        required
-                        value={displayName}
-                        onChange={(e) => setDisplayName(e.target.value)}
-                        placeholder="例: 3年C組 スタッフ または 吹奏楽部"
-                        className="w-full pl-9 pr-3 py-2 bg-[#F7FFF7] border-2 border-[#4ECDC4]/50 rounded-xl text-xs font-bold text-[#2F2F2F] focus:outline-none focus:border-[#4ECDC4]"
-                      />
-                    </div>
-                  </div>
-
-                  {role === 'booth_staff' && (
-                    <div className="space-y-1">
-                      <label className="block text-xs font-bold text-slate-700">
-                        担当ブース
-                      </label>
-                      <select
-                        value={assignedBoothId}
-                        onChange={(e) => setAssignedBoothId(e.target.value)}
-                        className="w-full px-3 py-2 bg-[#F7FFF7] border-2 border-[#4ECDC4]/50 rounded-xl text-xs font-bold text-[#2F2F2F] focus:outline-none focus:border-[#4ECDC4]"
-                      >
-                        {booths.map((b) => (
-                          <option key={b.id} value={b.id}>
-                            {b.organization} - {b.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-
-                  {role === 'stage_staff' && (
-                    <div className="space-y-1">
-                      <label className="block text-xs font-bold text-slate-700">
-                        担当ステージ公演
-                      </label>
-                      <select
-                        value={assignedStageEventId}
-                        onChange={(e) => setAssignedStageEventId(e.target.value)}
-                        className="w-full px-3 py-2 bg-[#F7FFF7] border-2 border-[#8B5CF6]/50 rounded-xl text-xs font-bold text-[#2F2F2F] focus:outline-none focus:border-[#8B5CF6]"
-                      >
-                        {timeline.map((t) => (
-                          <option key={t.id} value={t.id}>
-                            Day{t.day} {t.startTime}〜 {t.performer}「{t.title}」
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-
-                  <div className="space-y-1">
-                    <label className="block text-xs font-bold text-slate-700">
-                      メールアドレス
-                    </label>
-                    <div className="relative">
-                      <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="email"
-                        required
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="例: user@example.com"
-                        className="w-full pl-9 pr-3 py-2 bg-[#F7FFF7] border-2 border-[#4ECDC4]/50 rounded-xl text-xs font-bold text-[#2F2F2F] focus:outline-none focus:border-[#4ECDC4]"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="block text-xs font-bold text-slate-700">
-                      パスワード (6文字以上)
-                    </label>
-                    <div className="relative">
-                      <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="password"
-                        required
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="英数字6文字以上"
-                        className="w-full pl-9 pr-3 py-2 bg-[#F7FFF7] border-2 border-[#4ECDC4]/50 rounded-xl text-xs font-bold text-[#2F2F2F] focus:outline-none focus:border-[#4ECDC4]"
-                      />
-                    </div>
-                  </div>
-
-                  {errorMessage && (
-                    <div className="p-2.5 bg-red-50 text-red-700 rounded-xl border border-red-200 text-xs font-bold flex items-center gap-2">
-                      <AlertCircle className="w-4 h-4 text-red-500 shrink-0" />
-                      <span>{errorMessage}</span>
-                    </div>
-                  )}
-
-                  {successMessage && (
-                    <div className="p-2.5 bg-emerald-50 text-emerald-700 rounded-xl border border-emerald-200 text-xs font-bold flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-                      <span>{successMessage}</span>
-                    </div>
-                  )}
-
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="w-full py-2.5 bg-[#4ECDC4] hover:bg-[#3dbdb5] text-white font-black rounded-xl text-xs sm:text-sm shadow-md transition-all active:scale-98 cursor-pointer disabled:opacity-50"
-                  >
-                    {isSubmitting ? 'アカウント作成中...' : 'Supabaseに登録する'}
-                  </button>
-                </form>
-              )}
+              </form>
             </div>
           )}
         </div>

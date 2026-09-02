@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { StampSpot, Booth, StampRallyStats, UserSession } from '../types';
 import { formatTimestampDisplay } from '../lib/supabase';
+import { INITIAL_STAMP_STATS } from '../data/initialData';
 import {
   Award,
   Sparkles,
@@ -60,13 +61,10 @@ export const StampRally: React.FC<StampRallyProps> = ({
   const isComplete = totalCount > 0 && collectedCount === totalCount;
   const progressPercent = totalCount > 0 ? Math.round((collectedCount / totalCount) * 100) : 0;
 
-  const currentStats: StampRallyStats = stats || {
-    totalParticipants: 348,
-    totalCompletions: 124,
-    prizesRemaining: 76,
-    totalPrizes: 200,
-    lastUpdated: 'たった今 更新'
-  };
+  const currentStats: StampRallyStats = stats || INITIAL_STAMP_STATS;
+  const prizeThreshold = currentStats.prizeAlertThreshold ?? 15;
+  const isPrizeSoldOut = currentStats.prizesRemaining <= 0;
+  const isPrizeLowStock = !isPrizeSoldOut && currentStats.prizesRemaining <= prizeThreshold;
 
   const fireConfetti = () => {
     try {
@@ -256,6 +254,24 @@ export const StampRally: React.FC<StampRallyProps> = ({
           </span>
         </div>
 
+        {/* Low Stock / Sold Out Alert Banner */}
+        {isPrizeSoldOut && (
+          <div className="p-3 bg-red-50 border-2 border-red-300 rounded-xl text-xs font-black text-red-800 flex items-center gap-2 animate-pulse">
+            <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
+            <span>【お知らせ】先着景品の配布は終了（配布完了）いたしました。スタンプラリーは引き続きお楽しみいただけます！</span>
+          </div>
+        )}
+
+        {isPrizeLowStock && (
+          <div className="p-3 bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-orange-400 rounded-xl text-xs font-black text-orange-950 flex items-center justify-between gap-2 shadow-xs animate-pulse">
+            <div className="flex items-center gap-2">
+              <Flame className="w-4 h-4 text-orange-600 shrink-0 animate-bounce" />
+              <span>【景品残りわずか】先着景品は残りあと <strong>{currentStats.prizesRemaining}個</strong> です！お早めにゴールへお越しください！</span>
+            </div>
+            <span className="px-2 py-0.5 bg-orange-600 text-white rounded text-[10px] shrink-0 font-bold">残りわずか</span>
+          </div>
+        )}
+
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-center">
             <div className="text-xs text-slate-500 font-bold">参加総人数</div>
@@ -269,9 +285,22 @@ export const StampRally: React.FC<StampRallyProps> = ({
               {currentStats.totalCompletions} 人
             </div>
           </div>
-          <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-center">
-            <div className="text-xs text-slate-500 font-bold">先着景品 残り</div>
-            <div className="text-lg sm:text-xl font-extrabold text-amber-600 mt-0.5 font-mono">
+          <div className={`p-3 rounded-xl border text-center transition-all ${
+            isPrizeSoldOut
+              ? 'bg-red-50 border-red-300 text-red-700'
+              : isPrizeLowStock
+              ? 'bg-orange-50 border-orange-400 ring-2 ring-orange-300 shadow-sm'
+              : 'bg-slate-50 border-slate-100'
+          }`}>
+            <div className={`text-xs font-bold flex items-center justify-center gap-1 ${
+              isPrizeSoldOut ? 'text-red-700' : isPrizeLowStock ? 'text-orange-900 font-black' : 'text-slate-500'
+            }`}>
+              <span>先着景品 残り</span>
+              {isPrizeLowStock && <Flame className="w-3.5 h-3.5 text-orange-600 animate-bounce" />}
+            </div>
+            <div className={`text-lg sm:text-xl font-extrabold mt-0.5 font-mono ${
+              isPrizeSoldOut ? 'text-red-600 line-through' : isPrizeLowStock ? 'text-orange-600' : 'text-amber-600'
+            }`}>
               {currentStats.prizesRemaining} 個
             </div>
           </div>
@@ -313,7 +342,7 @@ export const StampRally: React.FC<StampRallyProps> = ({
                 setInputCode(e.target.value);
                 setCodeError(null);
               }}
-              placeholder="4桁の数字（例: 1033）"
+              placeholder="4桁の数字を入力"
               className="flex-1 px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-mono focus:ring-2 focus:ring-orange-500 focus:outline-hidden"
             />
             <button

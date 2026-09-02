@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { TimelineEvent, UserSession, StageCategory, StageVenueId } from '../types';
+import { TimelineEvent, UserSession, StageCategory, StageVenueId, FestivalSettings } from '../types';
 import { matchFuzzyText } from '../utils/searchFuzzy';
 import {
   Calendar,
@@ -24,6 +24,7 @@ interface TimelineScheduleProps {
   timeline: TimelineEvent[];
   myScheduleIds: string[];
   currentUser?: UserSession | null;
+  settings?: FestivalSettings;
   onToggleMySchedule: (eventId: string) => void;
   onOpenStaffConsole?: (tab: 'booth' | 'schedule' | 'lost_item' | 'bulletin' | 'emergency' | 'stamp' | 'settings', targetId?: string) => void;
 }
@@ -32,6 +33,7 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
   timeline,
   myScheduleIds,
   currentUser,
+  settings,
   onToggleMySchedule,
   onOpenStaffConsole
 }) => {
@@ -58,6 +60,13 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
   const currentInProgressEvent = useMemo(() => {
     return timeline.find((e) => e.day === selectedDay && e.status === 'in_progress');
   }, [timeline, selectedDay]);
+
+  const getVenueDisplayName = (event: TimelineEvent) => {
+    if (event.stageId === 'hall') {
+      return settings?.hallCustomName || event.stageLocation || '視聴覚ホール';
+    }
+    return event.stageLocation;
+  };
 
   const filteredEvents = useMemo(() => {
     return timeline.filter((event) => {
@@ -156,7 +165,7 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
                 : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
-            🎬 視聴覚ホール
+            🎬 {settings?.hallCustomName || '視聴覚ホール'}
           </button>
         </div>
       </div>
@@ -170,7 +179,7 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="演目名・出演者・ジャンル・演奏曲目（例: 吹奏楽, バンド, ダンス, 漫才）"
+            placeholder="演目名・出演者・ジャンル・演奏曲目を検索"
             className="w-full pl-11 pr-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-hidden focus:ring-2 focus:ring-[#FF6B6B]"
           />
           {searchQuery && (
@@ -282,7 +291,7 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
                     </div>
                     <div className="flex items-center gap-1 text-xs font-bold text-slate-600">
                       <MapPin className="w-3.5 h-3.5 text-indigo-500" />
-                      <span>{event.stageLocation}</span>
+                      <span>{getVenueDisplayName(event)}</span>
                     </div>
                   </div>
 

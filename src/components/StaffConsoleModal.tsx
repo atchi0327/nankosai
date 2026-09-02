@@ -63,8 +63,6 @@ import { soundManager } from '../utils/soundEffects';
 export type StaffConsoleTab =
   | 'booth'
   | 'schedule'
-  | 'passcode'
-  | 'all_passcodes'
   | 'lost_item'
   | 'bulletin'
   | 'emergency'
@@ -94,12 +92,10 @@ interface StaffConsoleModalProps {
   ) => void;
   onAddNewBooth?: (newBooth: Booth) => void;
   onDeleteBooth?: (boothId: string) => void;
-  onUpdateBoothPasscode?: (boothId: string, passcode: string) => void;
   timeline?: TimelineEvent[];
   onUpdateStageEvent?: (eventId: string, updates: Partial<TimelineEvent>) => void;
   onAddNewStageEvent?: (newEvent: TimelineEvent) => void;
   onDeleteStageEvent?: (eventId: string) => void;
-  onUpdateStagePasscode?: (eventId: string, passcode: string) => void;
   stampSpots?: StampSpot[];
   stampStats?: StampRallyStats;
   onAddNewStampSpot?: (newSpot: StampSpot) => void;
@@ -139,12 +135,10 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   onUpdateBooth,
   onAddNewBooth,
   onDeleteBooth,
-  onUpdateBoothPasscode,
   timeline = [],
   onUpdateStageEvent,
   onAddNewStageEvent,
   onDeleteStageEvent,
-  onUpdateStagePasscode,
   stampSpots = [],
   stampStats,
   onAddNewStampSpot,
@@ -200,7 +194,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   const [newBoothCategory, setNewBoothCategory] = useState<BoothCategory>('food');
   const [newBoothLocation, setNewBoothLocation] = useState('');
   const [newBoothDesc, setNewBoothDesc] = useState('');
-  const [newBoothPasscode, setNewBoothPasscode] = useState('1234');
 
   // Menu Item creation inside booth
   const [newMenuName, setNewMenuName] = useState('');
@@ -236,12 +229,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   const [newStageEndTime, setNewStageEndTime] = useState('14:40');
   const [newStageCategory, setNewStageCategory] = useState<'music' | 'dance' | 'theatre' | 'talk' | 'ceremony'>('music');
   const [newStageDesc, setNewStageDesc] = useState('');
-  const [newStagePasscode, setNewStagePasscode] = useState('1234');
-
-  // Password Change Tab State
-  const [myNewPasscode, setMyNewPasscode] = useState('');
-  const [passcodeSuccess, setPasscodeSuccess] = useState('');
-  const [showAdminPasscodes, setShowAdminPasscodes] = useState(false);
 
   // Stamp Rally Tab State (Admin only, pure utilitarian)
   const [isCreatingStampSpot, setIsCreatingStampSpot] = useState(false);
@@ -251,11 +238,23 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   const [newSpotCode, setNewSpotCode] = useState('');
   const [newSpotReward, setNewSpotReward] = useState('限定ステッカー');
 
-  const [statParticipants, setStatParticipants] = useState(stampStats?.totalParticipants || 1284);
-  const [statCompletions, setStatCompletions] = useState(stampStats?.totalCompletions || 412);
+  const [statParticipants, setStatParticipants] = useState(stampStats?.totalParticipants || 0);
+  const [statCompletions, setStatCompletions] = useState(stampStats?.totalCompletions || 0);
   const [statPrizesRemaining, setStatPrizesRemaining] = useState(stampStats?.prizesRemaining || 88);
   const [statTotalPrizes, setStatTotalPrizes] = useState(stampStats?.totalPrizes || 500);
+  const [statPrizeAlertThreshold, setStatPrizeAlertThreshold] = useState(stampStats?.prizeAlertThreshold || 15);
   const [stampSaveSuccess, setStampSaveSuccess] = useState('');
+
+  // Sync stamp stats from props
+  useEffect(() => {
+    if (stampStats) {
+      if (typeof stampStats.totalParticipants === 'number') setStatParticipants(stampStats.totalParticipants);
+      if (typeof stampStats.totalCompletions === 'number') setStatCompletions(stampStats.totalCompletions);
+      if (typeof stampStats.prizesRemaining === 'number') setStatPrizesRemaining(stampStats.prizesRemaining);
+      if (typeof stampStats.totalPrizes === 'number') setStatTotalPrizes(stampStats.totalPrizes);
+      if (typeof stampStats.prizeAlertThreshold === 'number') setStatPrizeAlertThreshold(stampStats.prizeAlertThreshold);
+    }
+  }, [stampStats]);
 
   // Lost Item Tab state
   const [lostTitle, setLostTitle] = useState('');
@@ -555,8 +554,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
       lastUpdated: 'たった今',
       hasStamp: true,
       stampSecretCode: `${Math.floor(1000 + Math.random() * 9000)}`,
-      favoriteCount: 0,
-      passcode: newBoothPasscode.trim() || '1234'
+      favoriteCount: 0
     };
 
     onAddNewBooth(newBooth);
@@ -566,7 +564,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     setNewBoothOrg('');
     setNewBoothLocation('');
     setNewBoothDesc('');
-    setNewBoothPasscode('1234');
     setBoothSaveSuccess(`🎉 新規ブース「${newBooth.name}」を登録しました！`);
     setTimeout(() => setBoothSaveSuccess(''), 3000);
   };
@@ -698,8 +695,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
       highlights: ['必見パフォーマンス', '熱気あふれるステージ'],
       status: 'preparing',
       delayMinutes: 0,
-      statusMessage: '新設公演です',
-      passcode: newStagePasscode.trim() || '1234'
+      statusMessage: '新設公演です'
     };
 
     onAddNewStageEvent(newEv);
@@ -708,7 +704,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     setNewStageTitle('');
     setNewStagePerformer('');
     setNewStageDesc('');
-    setNewStagePasscode('1234');
     setStageSaveSuccess(`🎉 新規公演「${newEv.title}」を登録しました！`);
     setTimeout(() => setStageSaveSuccess(''), 3000);
   };
@@ -725,23 +720,60 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     setTimeout(() => setStageSaveSuccess(''), 2500);
   };
 
-  // --- Handlers for Passcode Management ---
-  const handleUpdateMyPasscode = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!myNewPasscode.trim()) return;
-
-    if (currentUser.role === 'booth_staff' && currentUser.assignedBoothId && onUpdateBoothPasscode) {
-      onUpdateBoothPasscode(currentUser.assignedBoothId, myNewPasscode.trim());
-      setPasscodeSuccess('ブース担当者ログインパスワードを更新しました');
-    } else if (currentUser.role === 'stage_staff' && currentUser.assignedStageEventId && onUpdateStagePasscode) {
-      onUpdateStagePasscode(currentUser.assignedStageEventId, myNewPasscode.trim());
-      setPasscodeSuccess('公演担当者ログインパスワードを更新しました');
+  // --- Handlers for Stamp Rally (Utilitarian & Manual Prize Adjustments) ---
+  const handleAdjustPrizesRemaining = (delta: number) => {
+    const nextVal = Math.max(0, (statPrizesRemaining || 0) + delta);
+    setStatPrizesRemaining(nextVal);
+    soundManager.playPop();
+    if (onUpdateStampStats) {
+      onUpdateStampStats({
+        prizesRemaining: nextVal,
+        totalPrizes: statTotalPrizes,
+        prizeAlertThreshold: statPrizeAlertThreshold,
+        lastUpdated: `${new Date().getHours()}:${String(new Date().getMinutes()).padStart(2, '0')} 更新`
+      });
     }
-    setMyNewPasscode('');
-    setTimeout(() => setPasscodeSuccess(''), 3000);
+    setStampSaveSuccess(`景品残数を ${nextVal} 個に更新しました`);
+    setTimeout(() => setStampSaveSuccess(''), 2000);
   };
 
-  // --- Handlers for Stamp Rally (Utilitarian) ---
+  const handleUpdateDirectPrizesRemaining = (newCount: number) => {
+    const nextVal = Math.max(0, newCount);
+    setStatPrizesRemaining(nextVal);
+    if (onUpdateStampStats) {
+      onUpdateStampStats({
+        prizesRemaining: nextVal,
+        totalPrizes: statTotalPrizes,
+        prizeAlertThreshold: statPrizeAlertThreshold,
+        lastUpdated: `${new Date().getHours()}:${String(new Date().getMinutes()).padStart(2, '0')} 更新`
+      });
+    }
+  };
+
+  const handleUpdatePrizeAlertThreshold = (threshold: number) => {
+    const nextVal = Math.max(0, threshold);
+    setStatPrizeAlertThreshold(nextVal);
+    if (onUpdateStampStats) {
+      onUpdateStampStats({
+        prizeAlertThreshold: nextVal,
+        prizesRemaining: statPrizesRemaining,
+        totalPrizes: statTotalPrizes
+      });
+    }
+  };
+
+  const handleUpdateTotalPrizes = (total: number) => {
+    const nextVal = Math.max(0, total);
+    setStatTotalPrizes(nextVal);
+    if (onUpdateStampStats) {
+      onUpdateStampStats({
+        totalPrizes: nextVal,
+        prizesRemaining: statPrizesRemaining,
+        prizeAlertThreshold: statPrizeAlertThreshold
+      });
+    }
+  };
+
   const handleCreateStampSpot = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newSpotTitle.trim() || !onAddNewStampSpot) return;
@@ -773,22 +805,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     onDeleteStampSpot(spotId);
     setConfirmingDeleteSpotId(null);
     setStampSaveSuccess('スタンプスポットを削除しました');
-    setTimeout(() => setStampSaveSuccess(''), 2500);
-  };
-
-  const handleSaveStampStats = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!onUpdateStampStats) return;
-
-    onUpdateStampStats({
-      totalParticipants: Number(statParticipants) || 0,
-      totalCompletions: Number(statCompletions) || 0,
-      prizesRemaining: Number(statPrizesRemaining) || 0,
-      totalPrizes: Number(statTotalPrizes) || 500,
-      lastUpdated: `${new Date().getHours()}:${String(new Date().getMinutes()).padStart(2, '0')} 更新`
-    });
-
-    setStampSaveSuccess('スタンプラリー全体統計数値を更新しました');
     setTimeout(() => setStampSaveSuccess(''), 2500);
   };
 
@@ -967,21 +983,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
             <span>掲示板速報・管理</span>
           </button>
 
-          {/* Password Tab for Booth/Stage Staff */}
-          {currentUser.role !== 'admin' && (
-            <button
-              onClick={() => setActiveTab('passcode')}
-              className={`px-3 py-2 rounded-t-xl flex items-center gap-1.5 transition-colors border-t-2 border-x-2 cursor-pointer ${
-                activeTab === 'passcode'
-                  ? 'bg-white border-slate-300 text-slate-900 -mb-px shadow-xs'
-                  : 'bg-transparent border-transparent text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <KeyRound className="w-3.5 h-3.5 text-slate-600" />
-              <span>パスワード変更</span>
-            </button>
-          )}
-
           {/* Admin Only Tabs */}
           {currentUser.role === 'admin' && (
             <>
@@ -1010,18 +1011,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
               </button>
 
               <button
-                onClick={() => setActiveTab('all_passcodes')}
-                className={`px-3 py-2 rounded-t-xl flex items-center gap-1.5 transition-colors border-t-2 border-x-2 cursor-pointer ${
-                  activeTab === 'all_passcodes'
-                    ? 'bg-white border-slate-300 text-slate-900 -mb-px shadow-xs'
-                    : 'bg-transparent border-transparent text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <KeyRound className="w-3.5 h-3.5 text-slate-600" />
-                <span>パスワード一覧</span>
-              </button>
-
-              <button
                 onClick={() => setActiveTab('stamp')}
                 className={`px-3 py-2 rounded-t-xl flex items-center gap-1.5 transition-colors border-t-2 border-x-2 cursor-pointer ${
                   activeTab === 'stamp'
@@ -1030,7 +1019,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                 }`}
               >
                 <Award className="w-3.5 h-3.5 text-[#FF6B6B]" />
-                <span>スタンプ設定・統計</span>
+                <span>スタンプ設定・景品残数</span>
               </button>
 
               <button
@@ -1150,14 +1139,14 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                     <input
                       required
-                      placeholder="ブース名（例: チュロス本舗）"
+                      placeholder="ブース名"
                       value={newBoothName}
                       onChange={(e) => setNewBoothName(e.target.value)}
                       className="p-2 bg-white border border-slate-300 rounded-xl font-bold"
                     />
                     <input
                       required
-                      placeholder="団体名（例: 2年B組, 茶道部）"
+                      placeholder="団体名（クラス・部活・有志名）"
                       value={newBoothOrg}
                       onChange={(e) => setNewBoothOrg(e.target.value)}
                       className="p-2 bg-white border border-slate-300 rounded-xl font-bold"
@@ -1174,20 +1163,11 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                       <option value="rest">☕ 休憩・カフェ</option>
                     </select>
                     <input
-                      placeholder="配置場所（例: 本館2F 201教室）"
+                      placeholder="配置場所（本館 2F 等）"
                       value={newBoothLocation}
                       onChange={(e) => setNewBoothLocation(e.target.value)}
                       className="p-2 bg-white border border-slate-300 rounded-xl font-bold"
                     />
-                    <div className="sm:col-span-2">
-                      <input
-                        required
-                        placeholder="担当者ログインパスワード（例: 1234）"
-                        value={newBoothPasscode}
-                        onChange={(e) => setNewBoothPasscode(e.target.value)}
-                        className="w-full p-2 bg-white border border-slate-300 rounded-xl font-bold"
-                      />
-                    </div>
                   </div>
                   <div className="flex justify-end gap-2 pt-1">
                     <button
@@ -1637,14 +1617,14 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                     <input
                       required
-                      placeholder="演目名（例: サマーコンサート 2026）"
+                      placeholder="演目・公演名"
                       value={newStageTitle}
                       onChange={(e) => setNewStageTitle(e.target.value)}
                       className="p-2 bg-white border border-slate-300 rounded-xl font-bold"
                     />
                     <input
                       required
-                      placeholder="出演団体（例: 吹奏楽部）"
+                      placeholder="出演団体（クラス・部活名等）"
                       value={newStagePerformer}
                       onChange={(e) => setNewStagePerformer(e.target.value)}
                       className="p-2 bg-white border border-slate-300 rounded-xl font-bold"
@@ -1690,13 +1670,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                       <option value="courtyard">🍢 中庭 特設ステージ</option>
                       <option value="hall">🎬 {settings?.hallCustomName || 'ホール'}</option>
                     </select>
-                    <input
-                      required
-                      placeholder="担当者パスワード（例: 1234）"
-                      value={newStagePasscode}
-                      onChange={(e) => setNewStagePasscode(e.target.value)}
-                      className="p-2 bg-white border border-slate-300 rounded-xl font-bold"
-                    />
                   </div>
                   <div className="flex justify-end gap-2 pt-1">
                     <button
@@ -1939,138 +1912,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
             </div>
           )}
 
-          {/* ================= TAB: MY PASSCODE CHANGE (STAFF) ================= */}
-          {activeTab === 'passcode' && currentUser.role !== 'admin' && (
-            <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-4 max-w-lg mx-auto">
-              <div className="flex items-center gap-2 text-slate-900 font-black text-sm">
-                <KeyRound className="w-4 h-4 text-[#FF6B6B]" />
-                <span>担当者ログインパスワードの変更</span>
-              </div>
-              <p className="text-xs text-slate-600 leading-relaxed font-medium">
-                次回以降、ログインする際に入力する新しいパスワード（暗証番号）を設定できます。
-              </p>
-
-              {passcodeSuccess && (
-                <div className="p-3 bg-emerald-50 border border-emerald-300 rounded-xl text-xs font-black text-emerald-800 flex items-center gap-2 animate-in fade-in">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>{passcodeSuccess}</span>
-                </div>
-              )}
-
-              <form onSubmit={handleUpdateMyPasscode} className="space-y-3">
-                <div>
-                  <label className="text-xs font-bold text-slate-700">新しいパスワード</label>
-                  <input
-                    required
-                    type="text"
-                    value={myNewPasscode}
-                    onChange={(e) => setMyNewPasscode(e.target.value)}
-                    placeholder="新しいパスワード（例: 5678）"
-                    className="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm font-bold mt-1"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  disabled={!myNewPasscode.trim()}
-                  className="w-full py-2.5 bg-[#2F2F2F] hover:bg-black text-[#FFE66D] font-black text-xs rounded-xl transition-all disabled:opacity-50 cursor-pointer"
-                >
-                  パスワードを変更する
-                </button>
-              </form>
-            </div>
-          )}
-
-          {/* ================= TAB: ALL PASSCODES (ADMIN ONLY) ================= */}
-          {activeTab === 'all_passcodes' && currentUser.role === 'admin' && (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="text-xs sm:text-sm font-black text-slate-900 flex items-center gap-2">
-                  <KeyRound className="w-4 h-4 text-[#FF6B6B]" />
-                  <span>全団体・公演ログインパスワード管理（本部専用）</span>
-                </div>
-                <button
-                  onClick={() => setShowAdminPasscodes((p) => !p)}
-                  className="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold rounded-lg flex items-center gap-1 cursor-pointer"
-                >
-                  {showAdminPasscodes ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                  <span>{showAdminPasscodes ? 'パスワードを隠す' : 'パスワードを表示'}</span>
-                </button>
-              </div>
-
-              {/* Booths Passcodes */}
-              <div className="space-y-2">
-                <h4 className="text-xs font-black text-slate-700 flex items-center gap-1">
-                  <Store className="w-3.5 h-3.5 text-[#FF6B6B]" />
-                  <span>ブース一覧とパスワード</span>
-                </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                  {booths.map((b) => (
-                    <div key={b.id} className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="font-black text-slate-800 truncate">{b.organization} {b.name}</div>
-                        <div className="text-[10px] text-slate-500">{b.locationName}</div>
-                      </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <span className="font-mono font-bold bg-white px-2 py-0.5 border border-slate-300 rounded text-slate-700">
-                          {showAdminPasscodes ? b.passcode || '1234' : '••••'}
-                        </span>
-                        {onUpdateBoothPasscode && (
-                          <button
-                            onClick={() => {
-                              const newP = window.prompt(`「${b.name}」の新しいパスワードを入力してください`, b.passcode || '1234');
-                              if (newP && newP.trim()) {
-                                onUpdateBoothPasscode(b.id, newP.trim());
-                              }
-                            }}
-                            className="text-[10px] text-teal-700 font-bold hover:underline cursor-pointer"
-                          >
-                            変更
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Stages Passcodes */}
-              <div className="space-y-2 pt-2 border-t border-slate-200">
-                <h4 className="text-xs font-black text-slate-700 flex items-center gap-1">
-                  <Calendar className="w-3.5 h-3.5 text-[#4ECDC4]" />
-                  <span>ステージ公演一覧とパスワード</span>
-                </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                  {timeline.map((ev) => (
-                    <div key={ev.id} className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="font-black text-slate-800 truncate">{ev.performer}</div>
-                        <div className="text-[10px] text-slate-500">{ev.title}</div>
-                      </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <span className="font-mono font-bold bg-white px-2 py-0.5 border border-slate-300 rounded text-slate-700">
-                          {showAdminPasscodes ? ev.passcode || '1234' : '••••'}
-                        </span>
-                        {onUpdateStagePasscode && (
-                          <button
-                            onClick={() => {
-                              const newP = window.prompt(`「${ev.performer}」の新しいパスワードを入力してください`, ev.passcode || '1234');
-                              if (newP && newP.trim()) {
-                                onUpdateStagePasscode(ev.id, newP.trim());
-                              }
-                            }}
-                            className="text-[10px] text-teal-700 font-bold hover:underline cursor-pointer"
-                          >
-                            変更
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
           {/* ================= TAB: BULLETIN POST & MANAGEMENT ================= */}
           {activeTab === 'bulletin' && (
             <div className="space-y-4">
@@ -2189,7 +2030,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
             </div>
           )}
 
-          {/* ================= TAB: STAMP RALLY (PURE UTILITARIAN, NO LOGOS) ================= */}
+          {/* ================= TAB: STAMP RALLY (PURE UTILITARIAN & MANUAL PRIZE COUNTER) ================= */}
           {activeTab === 'stamp' && currentUser.role === 'admin' && (
             <div className="space-y-4 text-xs">
               {stampSaveSuccess && (
@@ -2199,59 +2040,157 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                 </div>
               )}
 
-              {/* Utilitarian Stats Editor */}
-              <form onSubmit={handleSaveStampStats} className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-3">
-                <div className="font-black text-slate-800 text-xs sm:text-sm flex items-center gap-1.5">
-                  <Award className="w-4 h-4 text-[#FF6B6B]" />
-                  <span>スタンプラリー全体参加状況・景品残数設定</span>
+              {/* Realtime Live Sync Stamp Stats & Prize Management */}
+              <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="font-black text-slate-800 text-xs sm:text-sm flex items-center gap-1.5">
+                    <Award className="w-4 h-4 text-[#FF6B6B]" />
+                    <span>スタンプラリー景品残数・自動集計状況</span>
+                  </div>
+                  <span className="text-[10px] bg-emerald-100 text-emerald-800 font-black px-2 py-0.5 rounded-full flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    Supabase 自動同期中
+                  </span>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  <div>
-                    <label className="font-bold text-slate-600 text-[11px]">総参加者数</label>
-                    <input
-                      type="number"
-                      value={statParticipants}
-                      onChange={(e) => setStatParticipants(Number(e.target.value))}
-                      className="w-full p-2 bg-white border border-slate-300 rounded-xl font-bold mt-0.5"
-                    />
+
+                {/* Main Highlight: Manual Prize Counter with +/- Buttons */}
+                <div className={`p-4 rounded-2xl border-2 transition-all ${
+                  statPrizesRemaining === 0
+                    ? 'bg-slate-100 border-slate-300'
+                    : statPrizesRemaining <= statPrizeAlertThreshold
+                    ? 'bg-amber-50 border-amber-400 ring-2 ring-amber-300'
+                    : 'bg-white border-slate-300'
+                }`}>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-black text-slate-800 text-sm">🎁 スタッフ手動カウント：景品残数</span>
+                        {statPrizesRemaining === 0 ? (
+                          <span className="px-2 py-0.5 bg-slate-700 text-white rounded text-[10px] font-black">
+                            配布終了（完売）
+                          </span>
+                        ) : statPrizesRemaining <= statPrizeAlertThreshold ? (
+                          <span className="px-2 py-0.5 bg-amber-500 text-white rounded text-[10px] font-black animate-pulse">
+                            ⚠️ 残りわずか！
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded text-[10px] font-bold">
+                            在庫あり
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-slate-500 font-medium mt-0.5">
+                        景品を1つ渡すごとに「-1」を押して残数を更新してください。一般画面にリアルタイムで反映されます。
+                      </p>
+                    </div>
+
+                    {/* Big Counter Display & Quick +/- Buttons */}
+                    <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                        <button
+                          type="button"
+                          onClick={() => handleAdjustPrizesRemaining(-5)}
+                          className="px-2.5 py-2 bg-white hover:bg-slate-200 text-slate-700 font-black rounded-lg border border-slate-200 cursor-pointer shadow-xs active:scale-95"
+                          title="5個減らす"
+                        >
+                          -5
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleAdjustPrizesRemaining(-1)}
+                          className="px-3.5 py-2 bg-red-600 hover:bg-red-700 text-white font-black text-sm rounded-lg cursor-pointer shadow-xs active:scale-95"
+                          title="1個減らす（景品お渡し）"
+                        >
+                          -1
+                        </button>
+
+                        {/* Direct Number Input */}
+                        <div className="px-2 text-center min-w-[70px]">
+                          <input
+                            type="number"
+                            min="0"
+                            value={statPrizesRemaining}
+                            onChange={(e) => setStatPrizesRemaining(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                            onBlur={(e) => handleUpdateDirectPrizesRemaining(parseInt(e.target.value, 10) || 0)}
+                            className="w-16 text-center text-xl font-black font-mono text-slate-900 bg-white border border-slate-300 rounded-lg p-1 focus:ring-2 focus:ring-teal-500"
+                          />
+                          <div className="text-[9px] font-bold text-slate-400 mt-0.5">/ {statTotalPrizes} 個</div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => handleAdjustPrizesRemaining(1)}
+                          className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm rounded-lg cursor-pointer shadow-xs active:scale-95"
+                          title="1個増やす（在庫戻し）"
+                        >
+                          +1
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleAdjustPrizesRemaining(5)}
+                          className="px-2.5 py-2 bg-white hover:bg-slate-200 text-slate-700 font-black rounded-lg border border-slate-200 cursor-pointer shadow-xs active:scale-95"
+                          title="5個増やす"
+                        >
+                          +5
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                  <div>
-                    <label className="font-bold text-slate-600 text-[11px]">完全制覇者数</label>
+                </div>
+
+                {/* Sub Settings: Total Prize & Alert Threshold & Auto Stats */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                  <div className="p-3 bg-white border border-slate-200 rounded-xl space-y-1">
+                    <label className="font-bold text-slate-700 text-[11px] block">
+                      景品総準備数（設定）
+                    </label>
                     <input
                       type="number"
-                      value={statCompletions}
-                      onChange={(e) => setStatCompletions(Number(e.target.value))}
-                      className="w-full p-2 bg-white border border-slate-300 rounded-xl font-bold mt-0.5"
-                    />
-                  </div>
-                  <div>
-                    <label className="font-bold text-slate-600 text-[11px]">景品残数</label>
-                    <input
-                      type="number"
-                      value={statPrizesRemaining}
-                      onChange={(e) => setStatPrizesRemaining(Number(e.target.value))}
-                      className="w-full p-2 bg-white border border-slate-300 rounded-xl font-bold mt-0.5"
-                    />
-                  </div>
-                  <div>
-                    <label className="font-bold text-slate-600 text-[11px]">景品総準備数</label>
-                    <input
-                      type="number"
+                      min="1"
                       value={statTotalPrizes}
-                      onChange={(e) => setStatTotalPrizes(Number(e.target.value))}
-                      className="w-full p-2 bg-white border border-slate-300 rounded-xl font-bold mt-0.5"
+                      onChange={(e) => setStatTotalPrizes(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                      onBlur={(e) => handleUpdateTotalPrizes(parseInt(e.target.value, 10) || 500)}
+                      className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-bold font-mono"
                     />
+                    <span className="text-[10px] text-slate-400">全体で用意した景品の総数</span>
+                  </div>
+
+                  <div className="p-3 bg-white border border-slate-200 rounded-xl space-y-1">
+                    <label className="font-bold text-slate-700 text-[11px] block">
+                      残りわずか警告の閾値
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={statPrizeAlertThreshold}
+                      onChange={(e) => setStatPrizeAlertThreshold(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                      onBlur={(e) => handleUpdatePrizeAlertThreshold(parseInt(e.target.value, 10) || 15)}
+                      className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-bold font-mono"
+                    />
+                    <span className="text-[10px] text-slate-400">この個数以下で黄色強調表示</span>
+                  </div>
+
+                  <div className="p-3 bg-teal-50/50 border border-teal-200 rounded-xl space-y-1">
+                    <span className="font-bold text-teal-900 text-[11px] block">
+                      👥 現在の総参加者数
+                    </span>
+                    <div className="text-xl font-black text-teal-800 font-mono">
+                      {statParticipants.toLocaleString()} <span className="text-xs font-bold text-slate-600">人</span>
+                    </div>
+                    <span className="text-[10px] text-teal-700">スタンプを1個以上取得した人数</span>
+                  </div>
+
+                  <div className="p-3 bg-purple-50/50 border border-purple-200 rounded-xl space-y-1">
+                    <span className="font-bold text-purple-900 text-[11px] block">
+                      🏆 完全制覇者数
+                    </span>
+                    <div className="text-xl font-black text-purple-800 font-mono">
+                      {statCompletions.toLocaleString()} <span className="text-xs font-bold text-slate-600">人</span>
+                    </div>
+                    <span className="text-[10px] text-purple-700">全スポット達成した人数</span>
                   </div>
                 </div>
-                <div className="flex justify-end">
-                  <button
-                    type="submit"
-                    className="px-4 py-1.5 bg-[#2F2F2F] hover:bg-black text-[#FFE66D] font-black rounded-xl cursor-pointer"
-                  >
-                    統計数値を更新
-                  </button>
-                </div>
-              </form>
+              </div>
 
               {/* Stamp Spots Management (Clean list, no useless logo icons) */}
               <div className="space-y-2">
@@ -2272,27 +2211,27 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <input
                         required
-                        placeholder="スポット名（例: 本館1F 総合案内所）"
+                        placeholder="スポット名（本館1F 総合案内所 など）"
                         value={newSpotTitle}
                         onChange={(e) => setNewSpotTitle(e.target.value)}
                         className="p-2 bg-slate-50 border rounded-lg font-bold"
                       />
                       <input
                         required
-                        placeholder="設置場所（例: 本館1F）"
+                        placeholder="設置場所（本館 1F など）"
                         value={newSpotLocation}
                         onChange={(e) => setNewSpotLocation(e.target.value)}
                         className="p-2 bg-slate-50 border rounded-lg font-bold"
                       />
                       <input
-                        placeholder="ヒント（例: 入口看板のすぐ横！）"
+                        placeholder="ヒント（入口看板のすぐ横！ など）"
                         value={newSpotHint}
                         onChange={(e) => setNewSpotHint(e.target.value)}
                         className="p-2 bg-slate-50 border rounded-lg font-bold"
                       />
                       <input
                         required
-                        placeholder="4桁暗証コード（例: 2026）"
+                        placeholder="4桁暗証コード"
                         value={newSpotCode}
                         onChange={(e) => setNewSpotCode(e.target.value)}
                         className="p-2 bg-slate-50 border rounded-lg font-bold font-mono"

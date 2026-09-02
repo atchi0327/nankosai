@@ -163,6 +163,7 @@ export interface StampRallyStats {
   totalCompletions: number;
   prizesRemaining: number;
   totalPrizes: number;
+  prizeAlertThreshold?: number;
   lastUpdated: string;
 }
 
@@ -291,6 +292,8 @@ export interface FestivalSettings {
   hallCustomName?: string; // e.g. "ホール"
   greetings?: GreetingMessage[];
   moduleVisibility?: ModuleVisibility;
+  maintenanceMode?: boolean; // 公開準備中切り替え
+  prizeAlertThreshold?: number; // 景品残数アラート閾値（例: 15個以下）
   moderation?: ModerationSettings;
   accountCredentials?: AccountCredential[];
 }

@@ -549,11 +549,12 @@ export const INITIAL_STAMP_SPOTS: StampSpot[] = [
 ];
 
 export const INITIAL_STAMP_STATS: StampRallyStats = {
-  totalParticipants: 348,
-  totalCompletions: 124,
-  prizesRemaining: 76,
+  totalParticipants: 0,
+  totalCompletions: 0,
+  prizesRemaining: 200,
   totalPrizes: 200,
-  lastUpdated: '13:50 更新'
+  prizeAlertThreshold: 15,
+  lastUpdated: '09:00 更新'
 };
 
 export const INITIAL_LOST_ITEMS: LostItem[] = [
@@ -739,6 +740,8 @@ export const INITIAL_FESTIVAL_SETTINGS: FestivalSettings = {
     stampRally: true,
     lostAndFound: true
   },
+  maintenanceMode: false,
+  prizeAlertThreshold: 15,
   moderation: {
     bannedAuthors: {},
     globalRateLimitMinutes: 0

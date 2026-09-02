@@ -7,6 +7,7 @@ import {
   INITIAL_BULLETIN,
   INITIAL_ANNOUNCEMENTS,
   INITIAL_STAMP_SPOTS,
+  INITIAL_STAMP_STATS,
   INITIAL_LOST_ITEMS,
   INITIAL_FESTIVAL_SETTINGS
 } from './data/initialData';
@@ -139,23 +140,9 @@ export default function App() {
   const [stampStats, setStampStats] = useState<StampRallyStats>(() => {
     try {
       const saved = localStorage.getItem('matsuri_stamp_stats');
-      return saved
-        ? JSON.parse(saved)
-        : {
-            totalParticipants: 348,
-            totalCompletions: 124,
-            prizesRemaining: 76,
-            totalPrizes: 200,
-            lastUpdated: 'たった今 更新'
-          };
+      return saved ? JSON.parse(saved) : INITIAL_STAMP_STATS;
     } catch {
-      return {
-        totalParticipants: 348,
-        totalCompletions: 124,
-        prizesRemaining: 76,
-        totalPrizes: 200,
-        lastUpdated: 'たった今 更新'
-      };
+      return INITIAL_STAMP_STATS;
     }
   });
 
@@ -517,22 +504,56 @@ export default function App() {
     );
   };
 
-  const handleCollectStamp = (spotId: string) => {
+  const handleCollectStamp = async (spotId: string) => {
     const updated = stampSpots.map((s) => (s.id === spotId ? { ...s, collected: true } : s));
     setStampSpots(updated);
 
-    // Increment completed counts
     const collectedCount = updated.filter((s) => s.collected).length;
-    const isCompleted = collectedCount === updated.length;
-    const newStats: StampRallyStats = {
-      ...stampStats,
-      totalParticipants: stampStats.totalParticipants + 1,
-      totalCompletions: isCompleted ? stampStats.totalCompletions + 1 : stampStats.totalCompletions,
-      prizesRemaining: isCompleted ? Math.max(0, stampStats.prizesRemaining - 1) : stampStats.prizesRemaining,
-      lastUpdated: 'たった今 更新'
-    };
-    setStampStats(newStats);
-    saveStampStatsToSupabase(newStats);
+    const isCompleted = collectedCount === updated.length && updated.length > 0;
+
+    // Check device-level counting to prevent multi-increment on the same device
+    let shouldIncrementParticipant = false;
+    let shouldIncrementCompletion = false;
+
+    try {
+      const alreadyParticipant = localStorage.getItem('minami_stamp_participant_counted');
+      if (!alreadyParticipant && collectedCount >= 1) {
+        shouldIncrementParticipant = true;
+        localStorage.setItem('minami_stamp_participant_counted', 'true');
+      }
+
+      const alreadyCompleted = localStorage.getItem('minami_stamp_completed_counted');
+      if (!alreadyCompleted && isCompleted) {
+        shouldIncrementCompletion = true;
+        localStorage.setItem('minami_stamp_completed_counted', 'true');
+      }
+    } catch {
+      // LocalStorage access fallback
+    }
+
+    if (shouldIncrementParticipant || shouldIncrementCompletion) {
+      // Try to get fresh remote stats or fallback to state
+      let baseStats = stampStats;
+      try {
+        const freshRemote = await loadStampStatsFromSupabase();
+        if (freshRemote) {
+          baseStats = freshRemote;
+        }
+      } catch {
+        // use baseStats
+      }
+
+      const newStats: StampRallyStats = {
+        ...baseStats,
+        totalParticipants: baseStats.totalParticipants + (shouldIncrementParticipant ? 1 : 0),
+        totalCompletions: baseStats.totalCompletions + (shouldIncrementCompletion ? 1 : 0),
+        prizesRemaining: baseStats.prizesRemaining, // 景品残数は自動で減算せずスタッフ手動管理
+        lastUpdated: new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) + ' 更新'
+      };
+
+      setStampStats(newStats);
+      saveStampStatsToSupabase(newStats);
+    }
   };
 
   const handleAddLostItem = (itemData: Omit<LostItem, 'id' | 'registeredAt'>) => {
@@ -768,6 +789,7 @@ export default function App() {
                     timeline={timeline}
                     myScheduleIds={myScheduleIds}
                     currentUser={currentUser}
+                    settings={settings}
                     onToggleMySchedule={handleToggleMySchedule}
                     onOpenStaffConsole={(tab, targetId) => handleOpenStaffConsole(tab as StaffConsoleTab, targetId)}
                   />
