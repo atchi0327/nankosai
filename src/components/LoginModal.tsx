@@ -7,14 +7,14 @@ import {
   CheckCircle2,
   Mail,
   UserPlus,
-  LogIn,
   Database,
-  User
+  KeyRound
 } from 'lucide-react';
 import { Booth, TimelineEvent, UserSession, FestivalSettings } from '../types';
 import {
   signInWithSupabaseAuth,
   signUpWithSupabaseAuth,
+  updateSupabaseUserPassword,
   isSupabaseConfigured
 } from '../lib/supabase';
 import { soundManager } from '../utils/soundEffects';
@@ -37,12 +37,10 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   booths,
   timeline = [],
   currentUser,
-  settings,
   onLogin,
   onLoginSuccess,
   onLogout
 }) => {
-  const [tab, setTab] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<'admin' | 'booth_staff' | 'stage_staff'>('booth_staff');
@@ -51,6 +49,12 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // パスワード変更用 State
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [pwMessage, setPwMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [isUpdatingPw, setIsUpdatingPw] = useState(false);
 
   const triggerLoginSuccess = (session: UserSession) => {
     soundManager.playLoginSuccess();
@@ -67,7 +71,9 @@ export const LoginModal: React.FC<LoginModalProps> = ({
       setErrorMessage('');
       setSuccessMessage('');
       setPassword('');
-      setTab('signin');
+      setNewPassword('');
+      setConfirmPassword('');
+      setPwMessage(null);
       if (booths[0]?.id) setAssignedBoothId(booths[0].id);
       if (timeline[0]?.id) setAssignedStageEventId(timeline[0].id);
     }
@@ -120,6 +126,37 @@ export const LoginModal: React.FC<LoginModalProps> = ({
     }
   };
 
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwMessage(null);
+
+    if (newPassword.trim().length < 6) {
+      setPwMessage({ type: 'error', text: '新しいパスワードは6文字以上で入力してください' });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPwMessage({ type: 'error', text: '確認用パスワードが一致しません' });
+      return;
+    }
+
+    setIsUpdatingPw(true);
+    try {
+      const res = await updateSupabaseUserPassword(newPassword);
+      if (res.success) {
+        soundManager.playLoginSuccess();
+        setPwMessage({ type: 'success', text: 'パスワードを変更しました！次回から新しいパスワードでログインできます。' });
+        setNewPassword('');
+        setConfirmPassword('');
+      } else {
+        setPwMessage({ type: 'error', text: res.error || 'パスワード変更に失敗しました。再ログイン後にお試しください。' });
+      }
+    } catch (err: any) {
+      setPwMessage({ type: 'error', text: err.message || 'パスワード変更中にエラーが発生しました。' });
+    } finally {
+      setIsUpdatingPw(false);
+    }
+  };
+
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
@@ -135,7 +172,12 @@ export const LoginModal: React.FC<LoginModalProps> = ({
     }
 
     let calculatedDisplayName = '運営委員会';
-    let assignedInfo: any = {};
+    let assignedInfo: {
+      assignedBoothId?: string;
+      assignedBoothName?: string;
+      assignedStageEventId?: string;
+      assignedStageEventTitle?: string;
+    } = {};
 
     if (role === 'admin') {
       calculatedDisplayName = '運営委員会';
@@ -162,18 +204,17 @@ export const LoginModal: React.FC<LoginModalProps> = ({
     setIsSubmitting(true);
     try {
       const res = await signUpWithSupabaseAuth(
-      email,
-      password,
-      calculatedDisplayName,
-      role,
-      assignedInfo
+        email,
+        password,
+        calculatedDisplayName,
+        role,
+        assignedInfo
       );
 
       if (res.success) {
         setSuccessMessage(`ユーザー「${calculatedDisplayName}」を新規登録しました`);
         setEmail('');
         setPassword('');
-        // If not logged in previously, log in; if admin was creating it, stay in session
         if (!currentUser && res.session) {
           triggerLoginSuccess(res.session);
           setTimeout(() => {
@@ -195,10 +236,8 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200">
-      {/* Backdrop */}
       <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs" onClick={onClose} />
 
-      {/* Modal Card */}
       <div className="relative w-full max-w-md bg-white rounded-3xl shadow-2xl border-4 border-[#4ECDC4] overflow-hidden z-10 animate-in zoom-in-95 duration-200">
         {/* Header */}
         <div className="p-4 sm:p-5 bg-gradient-to-r from-[#FF6B6B] to-[#FFA07A] text-white flex items-center justify-between border-b-4 border-[#4ECDC4]">
@@ -229,9 +268,9 @@ export const LoginModal: React.FC<LoginModalProps> = ({
         </div>
 
         <div className="p-5 sm:p-6 space-y-4 max-h-[80vh] overflow-y-auto">
-          {/* If already logged in */}
           {currentUser ? (
             <div className="space-y-4">
+              {/* 現在のログイン情報 */}
               <div className="p-4 bg-emerald-50 rounded-2xl border-2 border-emerald-300 space-y-2">
                 <div className="flex items-center gap-2 text-emerald-800 font-black text-sm">
                   <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
@@ -265,7 +304,60 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                 </div>
               </div>
 
-              {/* If Admin, show user creation form */}
+              {/* パスワード変更フォーム（全ログインユーザー共通） */}
+              <div className="p-4 bg-amber-50/70 rounded-2xl border-2 border-amber-200 space-y-2.5">
+                <div className="font-black text-amber-950 text-xs sm:text-sm flex items-center gap-1.5">
+                  <KeyRound className="w-4 h-4 text-amber-600" />
+                  <span>パスワードを変更する</span>
+                </div>
+                <form onSubmit={handleChangePassword} className="space-y-2">
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="新しいパスワード（6文字以上）"
+                    className="w-full px-3 py-2 bg-white border border-amber-300 rounded-xl text-xs font-bold text-slate-800 focus:outline-hidden focus:border-amber-500"
+                  />
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="新しいパスワード（確認用・再入力）"
+                    className="w-full px-3 py-2 bg-white border border-amber-300 rounded-xl text-xs font-bold text-slate-800 focus:outline-hidden focus:border-amber-500"
+                  />
+
+                  {pwMessage && (
+                    <div
+                      className={`p-2 rounded-xl text-xs font-bold flex items-center gap-1.5 ${
+                        pwMessage.type === 'success'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-red-100 text-red-700'
+                      }`}
+                    >
+                      {pwMessage.type === 'success' ? (
+                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      ) : (
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                      )}
+                      <span>{pwMessage.text}</span>
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={isUpdatingPw || !newPassword || !confirmPassword}
+                    className="w-full py-2 bg-amber-500 hover:bg-amber-600 text-white font-black rounded-xl text-xs shadow-xs transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    {isUpdatingPw ? '変更中...' : 'パスワードを変更する'}
+                  </button>
+                </form>
+              </div>
+
+              {/* 運営委員会専用：新規アカウント追加 */}
               {isAdmin && (
                 <div className="p-4 bg-slate-50 rounded-2xl border-2 border-slate-200 space-y-3">
                   <div className="font-black text-slate-800 text-xs sm:text-sm flex items-center gap-1.5">
@@ -292,7 +384,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                       </select>
                     </div>
 
-                    {/* Booth: Select Booth only (Display name is automatically booth name) */}
                     {role === 'booth_staff' && (
                       <div className="space-y-1">
                         <label className="block text-xs font-bold text-slate-700">
@@ -312,7 +403,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                       </div>
                     )}
 
-                    {/* Stage: Select Stage only (Display name is automatically event title) */}
                     {role === 'stage_staff' && (
                       <div className="space-y-1">
                         <label className="block text-xs font-bold text-slate-700">
@@ -410,7 +500,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({
             </div>
           ) : (
             <div className="space-y-4">
-              {/* Sign In Form (Non-logged in users only see sign in) */}
               <form onSubmit={handleSignIn} className="space-y-3.5">
                 <div className="space-y-1">
                   <label className="block text-xs font-bold text-slate-700">
