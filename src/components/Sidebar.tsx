@@ -311,6 +311,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <Sliders className="w-3.5 h-3.5" />
                     <span>関係者ツールを開く</span>
                   </button>
+                  <button
+                    onClick={() => {
+                      onOpenLogin();
+                      onCloseMobile();
+                    }}
+                    className="w-full py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    <Lock className="w-3 h-3 text-amber-400" />
+                    <span>
+                      {currentUser.role === 'admin' ? 'アカウント追加・パスワード変更' : 'パスワード変更'}
+                    </span>
+                  </button>
                 </>
               ) : (
                 <div className="space-y-1">
