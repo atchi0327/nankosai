@@ -832,41 +832,103 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     setTimeout(() => setLostSuccess(''), 2500);
   };
 
-  // --- Handlers for Bulletin Post ---
+ // --- Handlers for Bulletin Post ---
   const handleSubmitBulletin = (e: React.FormEvent) => {
     e.preventDefault();
     if (!bulletinContent.trim()) return;
+
+    // 1. 投稿制限（BAN）チェック（管理コンソールからの貫通を防止）
+    if (currentUser.role !== 'admin') {
+      const rawBanned = settings?.moderation?.bannedAuthors;
+      const keysToCheck = [
+        currentUser.assignedBoothId,
+        currentUser.assignedStageEventId,
+        currentUser.displayName,
+        currentUser.name,
+        currentUser.assignedBoothName,
+        currentBooth?.organization,
+        currentBooth?.name
+      ].filter(Boolean) as string[];
+
+      const isBanned = keysToCheck.some((k) => checkIsBanned(rawBanned, k));
+      if (isBanned) {
+        alert('⚠️ 運営委員会により投稿が一時制限されています。');
+        return;
+      }
+
+      // 2. 連投インターバル制限チェック
+      const limitMins = settings?.moderation?.globalRateLimitMinutes || 0;
+      if (limitMins > 0) {
+        const limitMs = limitMins * 60 * 1000;
+        const lastPostKey = `minami_last_post_${currentUser.username || currentUser.name}`;
+        const lastPostTime = Number(localStorage.getItem(lastPostKey) || '0');
+        const now = Date.now();
+        if (now - lastPostTime < limitMs) {
+          const remainingMin = Math.ceil((limitMs - (now - lastPostTime)) / 60000);
+          alert(`⚠️ 連投制限中: 前回の投稿から ${limitMins}分間 は再投稿できません（残り約 ${remainingMin}分）。`);
+          return;
+        }
+      }
+    }
 
     const authorName =
       currentUser.role === 'admin'
         ? '南高祭運営委員会'
         : currentUser.role === 'booth_staff'
-        ? currentUser.displayName
+        ? (currentBooth ? `${currentBooth.organization}「${currentBooth.name}」` : currentUser.displayName)
         : currentUser.role === 'stage_staff'
         ? currentUser.displayName
         : '関係者スタッフ';
 
-    const role: 'staff' | 'booth_member' | 'stage_member' =
+    const role: 'admin' | 'booth_member' | 'stage_member' =
       currentUser.role === 'admin'
-        ? 'staff'
+        ? 'admin'
         : currentUser.role === 'booth_staff'
         ? 'booth_member'
         : 'stage_member';
 
+    const category =
+      currentUser.role === 'admin'
+        ? '運営委員会'
+        : currentUser.role === 'booth_staff'
+        ? 'ブース'
+        : 'ステージ発表';
+
     onAddBulletinPost({
       authorName,
+      posterType: currentUser.role === 'admin' ? 'admin' : currentUser.role === 'booth_staff' ? 'booth' : 'stage',
       role,
-      tag: bulletinTag,
+      category,
+      tag: bulletinTag.startsWith('#') ? bulletinTag : `#${bulletinTag}`,
       content: bulletinContent.trim(),
       relatedBoothId:
-        currentUser.role === 'booth_staff' ? currentUser.assignedBoothId : undefined,
+        currentUser.role === 'booth_staff' ? (currentUser.assignedBoothId || selectedBoothId) : undefined,
       relatedStageEventId:
-        currentUser.role === 'stage_staff' ? currentUser.assignedStageEventId : undefined
+        currentUser.role === 'stage_staff' ? (currentUser.assignedStageEventId || selectedStageEventId) : undefined
     });
+
+    try {
+      const lastPostKey = `minami_last_post_${currentUser.username || currentUser.name}`;
+      localStorage.setItem(lastPostKey, String(Date.now()));
+    } catch {}
 
     setBulletinContent('');
     setBulletinSuccess('掲示板に投稿しました');
     setTimeout(() => setBulletinSuccess(''), 2500);
+  };
+
+  // Filter accessible posts for deletion in Bulletin tab
+  const canDeletePost = (post: BulletinPost) => {
+    if (currentUser.role === 'admin') return true;
+    if (currentUser.role === 'booth_staff') {
+      if (currentUser.assignedBoothId && post.relatedBoothId === currentUser.assignedBoothId) return true;
+      if (post.authorName === currentUser.displayName || post.authorName === currentUser.assignedBoothName) return true;
+    }
+    if (currentUser.role === 'stage_staff') {
+      if (currentUser.assignedStageEventId && post.relatedStageEventId === currentUser.assignedStageEventId) return true;
+      if (post.authorName === currentUser.displayName) return true;
+    }
+    return false;
   };
 
   // --- Handlers for Emergency Broadcast ---
