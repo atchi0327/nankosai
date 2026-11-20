@@ -450,16 +450,13 @@ export async function loadBulletinPostsFromSupabase(): Promise<BulletinPost[] | 
     const { data, error } = await supabase
       .from('bulletin_posts')
       .select('*')
-      .order('timestamp', { ascending: false });
+      .order('created_at', { ascending: false });
 
     if (error) {
       console.warn('Supabase fetch bulletin error:', error.message);
       return null;
     }
-    if (data && data.length > 0) {
-      return data as BulletinPost[];
-    }
-    return null;
+    return (data || []) as BulletinPost[];
   } catch (err) {
     console.warn('Supabase loadBulletinPosts failed:', err);
     return null;
@@ -501,16 +498,13 @@ export async function loadLostItemsFromSupabase(): Promise<LostItem[] | null> {
     const { data, error } = await supabase
       .from('lost_items')
       .select('*')
-      .order('registeredAt', { ascending: false });
+      .order('created_at', { ascending: false });
 
     if (error) {
       console.warn('Supabase fetch lost_items error:', error.message);
       return null;
     }
-    if (data && data.length > 0) {
-      return data as LostItem[];
-    }
-    return null;
+    return (data || []) as LostItem[];
   } catch (err) {
     console.warn('Supabase loadLostItems failed:', err);
     return null;
@@ -540,16 +534,17 @@ export async function loadAnnouncementsFromSupabase(): Promise<Announcement[] | 
     const { data, error } = await supabase
       .from('announcements')
       .select('*')
-      .order('timestamp', { ascending: false });
+      .order('created_at', { ascending: false });
 
     if (error) {
       console.warn('Supabase fetch announcements error:', error.message);
       return null;
     }
-    if (data && data.length > 0) {
-      return data as Announcement[];
-    }
-    return null;
+    return (data || []).map((row: any) => ({
+      ...row,
+      priority: row.priority || row.urgency || 'info',
+      urgency: row.urgency || row.priority || 'info',
+    })) as Announcement[];
   } catch (err) {
     console.warn('Supabase loadAnnouncements failed:', err);
     return null;
@@ -559,9 +554,14 @@ export async function loadAnnouncementsFromSupabase(): Promise<Announcement[] | 
 export async function saveAnnouncementToSupabase(announcement: Announcement): Promise<boolean> {
   if (!supabase) return false;
   try {
+    const payload = {
+      ...announcement,
+      urgency: (announcement as any).urgency || (announcement as any).priority || 'info',
+      priority: (announcement as any).priority || (announcement as any).urgency || 'info',
+    };
     const { error } = await supabase
       .from('announcements')
-      .upsert(announcement, { onConflict: 'id' });
+      .upsert(payload, { onConflict: 'id' });
     if (error) throw error;
     return true;
   } catch (err) {
@@ -597,10 +597,7 @@ export async function loadStampSpotsFromSupabase(): Promise<StampSpot[] | null> 
       console.warn('Supabase fetch stamp_spots error:', error.message);
       return null;
     }
-    if (data && data.length > 0) {
-      return data as StampSpot[];
-    }
-    return null;
+    return (data || []) as StampSpot[];
   } catch (err) {
     console.warn('Supabase loadStampSpots failed:', err);
     return null;
@@ -651,12 +648,12 @@ export async function loadStampStatsFromSupabase(): Promise<StampRallyStats | nu
     }
     if (data) {
       return {
-        totalParticipants: data.totalParticipants ?? data.total_participants ?? 0,
-        totalCompletions: data.totalCompletions ?? data.total_completions ?? 0,
-        prizesRemaining: data.prizesRemaining ?? data.prizes_remaining ?? 0,
-        totalPrizes: data.totalPrizes ?? data.total_prizes ?? 200,
-        prizeAlertThreshold: data.prizeAlertThreshold ?? data.prize_alert_threshold ?? 15,
-        lastUpdated: formatTimestampDisplay(data.lastUpdated ?? data.last_updated)
+        totalParticipants: data.totalParticipants ?? 0,
+        totalCompletions: data.totalCompletions ?? 0,
+        prizesRemaining: data.prizesRemaining ?? 0,
+        totalPrizes: data.totalPrizes ?? 200,
+        prizeAlertThreshold: data.prizeAlertThreshold ?? 15,
+        lastUpdated: formatTimestampDisplay(data.lastUpdated)
       };
     }
     return null;
@@ -748,31 +745,52 @@ export function subscribeToFestivalRealtime(callbacks: {
     return () => {};
   }
 
+  const syncAll = async () => {
+    const [booths, timeline, posts, items, announcements, spots, stats, settings] = await Promise.all([
+      loadBoothsFromSupabase(),
+      loadTimelineFromSupabase(),
+      loadBulletinPostsFromSupabase(),
+      loadLostItemsFromSupabase(),
+      loadAnnouncementsFromSupabase(),
+      loadStampSpotsFromSupabase(),
+      loadStampStatsFromSupabase(),
+      loadFestivalSettingsFromSupabase()
+    ]);
+    if (booths && booths.length > 0) callbacks.onBoothsChange?.(booths);
+    if (timeline && timeline.length > 0) callbacks.onTimelineChange?.(timeline);
+    if (posts !== null) callbacks.onBulletinChange?.(posts);
+    if (items !== null) callbacks.onLostItemsChange?.(items);
+    if (announcements !== null) callbacks.onAnnouncementsChange?.(announcements);
+    if (spots && spots.length > 0) callbacks.onStampSpotChange?.(spots);
+    if (stats) callbacks.onStampStatsChange?.(stats);
+    if (settings) callbacks.onSettingsChange?.(settings);
+  };
+
   const channel: RealtimeChannel = supabase
-    .channel('festival_realtime_sync')
+    .channel(`festival_realtime_sync_${Date.now()}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'booths' }, async () => {
       const booths = await loadBoothsFromSupabase();
-      if (booths) callbacks.onBoothsChange?.(booths);
+      if (booths && booths.length > 0) callbacks.onBoothsChange?.(booths);
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'timeline_events' }, async () => {
       const timeline = await loadTimelineFromSupabase();
-      if (timeline) callbacks.onTimelineChange?.(timeline);
+      if (timeline && timeline.length > 0) callbacks.onTimelineChange?.(timeline);
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'bulletin_posts' }, async () => {
       const posts = await loadBulletinPostsFromSupabase();
-      if (posts) callbacks.onBulletinChange?.(posts);
+      if (posts !== null) callbacks.onBulletinChange?.(posts);
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'lost_items' }, async () => {
       const items = await loadLostItemsFromSupabase();
-      if (items) callbacks.onLostItemsChange?.(items);
+      if (items !== null) callbacks.onLostItemsChange?.(items);
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'announcements' }, async () => {
       const announcements = await loadAnnouncementsFromSupabase();
-      if (announcements) callbacks.onAnnouncementsChange?.(announcements);
+      if (announcements !== null) callbacks.onAnnouncementsChange?.(announcements);
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'stamp_spots' }, async () => {
       const spots = await loadStampSpotsFromSupabase();
-      if (spots) callbacks.onStampSpotChange?.(spots);
+      if (spots && spots.length > 0) callbacks.onStampSpotChange?.(spots);
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'stamp_rally_stats' }, async () => {
       const stats = await loadStampStatsFromSupabase();
@@ -782,10 +800,22 @@ export function subscribeToFestivalRealtime(callbacks: {
       const settings = await loadFestivalSettingsFromSupabase();
       if (settings) callbacks.onSettingsChange?.(settings);
     })
-    .subscribe();
+    .subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        syncAll();
+      }
+    });
+
+  // スマホでタブ切り替え・スリープ復帰した瞬間に最新データを自動取得
+  const handleVisibilityChange = () => {
+    if (document.visibilityState === 'visible') {
+      syncAll();
+    }
+  };
+  document.addEventListener('visibilitychange', handleVisibilityChange);
 
   return () => {
+    document.removeEventListener('visibilitychange', handleVisibilityChange);
     supabase.removeChannel(channel);
   };
 }
-
