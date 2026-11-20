@@ -950,17 +950,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     setTimeout(() => setAnnSuccess(''), 2500);
   };
 
-  // Filter accessible posts for deletion in Bulletin tab
-  const canDeletePost = (post: BulletinPost) => {
-    if (currentUser.role === 'admin') return true;
-    if (currentUser.role === 'booth_staff' && currentUser.assignedBoothId && post.relatedBoothId === currentUser.assignedBoothId) {
-      return true;
-    }
-    if (currentUser.role === 'stage_staff' && currentUser.assignedStageEventId && post.relatedStageEventId === currentUser.assignedStageEventId) {
-      return true;
-    }
-    return false;
-  };
+  
 
   return (
     <div
