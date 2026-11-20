@@ -463,18 +463,30 @@ export default function App() {
     deleteBulletinPostFromSupabase(postId);
   };
 
-  const handleToggleBulletinLike = (postId: string) => {
+ const handleToggleBulletinLike = (postId: string) => {
     soundManager.playPop();
+    let likedIds: string[] = [];
+    try {
+      likedIds = JSON.parse(localStorage.getItem('matsuri_liked_posts') || '[]');
+    } catch {}
+
+    const alreadyLiked = likedIds.includes(postId);
+    const nextLikedIds = alreadyLiked
+      ? likedIds.filter((id) => id !== postId)
+      : [...likedIds, postId];
+    localStorage.setItem('matsuri_liked_posts', JSON.stringify(nextLikedIds));
+
     const updated = bulletinPosts.map((p) => {
       if (p.id === postId) {
-        const liked = !p.likedByMe;
-        const np: BulletinPost = {
+        const nextLikes = alreadyLiked ? Math.max(0, (p.likes || 0) - 1) : (p.likes || 0) + 1;
+        // Supabaseには likes の数値だけ保存し、likedByMe は false で統一する
+        const dbPost: BulletinPost = {
           ...p,
-          likedByMe: liked,
-          likes: liked ? p.likes + 1 : Math.max(0, p.likes - 1)
+          likes: nextLikes,
+          likedByMe: false
         };
-        saveBulletinPostToSupabase(np);
-        return np;
+        saveBulletinPostToSupabase(dbPost);
+        return { ...dbPost, likedByMe: !alreadyLiked };
       }
       return p;
     });
@@ -798,7 +810,14 @@ export default function App() {
                 {/* 5. BULLETIN TAB */}
                 {activeTab === 'bulletin' && (
                   <BulletinBoard
-                    posts={bulletinPosts}
+                    posts={bulletinPosts.map((p) => {
+                      try {
+                        const likedIds = JSON.parse(localStorage.getItem('matsuri_liked_posts') || '[]');
+                        return { ...p, likedByMe: likedIds.includes(p.id) };
+                      } catch {
+                        return p;
+                      }
+                    })}
                     booths={booths}
                     timeline={timeline}
                     currentUser={currentUser}
