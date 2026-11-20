@@ -162,10 +162,11 @@ export const LoginModal: React.FC<LoginModalProps> = ({
     setIsSubmitting(true);
     try {
       const res = await signUpWithSupabaseAuth(
-        email,
-        password,
-        calculatedDisplayName,
-        role
+      email,
+      password,
+      calculatedDisplayName,
+      role,
+      assignedInfo
       );
 
       if (res.success) {
