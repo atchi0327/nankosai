@@ -735,6 +735,19 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   const handleSaveStageDetail = (eventId: string) => {
     if (!onUpdateStageEvent || !editStageTitle.trim()) return;
 
+    const targetEv = timeline.find((t) => t.id === eventId);
+    const canEdit =
+      currentUser.role === 'admin' ||
+      (currentUser.role === 'stage_staff' &&
+        targetEv &&
+        (currentUser.assignedStageEventId === targetEv.id ||
+          currentUser.displayName === targetEv.performer));
+
+    if (!canEdit) {
+      alert('⚠️ 他団体の公演情報は編集できません。');
+      return;
+    }
+
     const locationName =
       editStageVenueId === 'gym1'
         ? settings?.gymCustomName || '第1体育館'
@@ -1873,6 +1886,13 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
               <div className="space-y-3">
                 {timeline
                   .filter((ev) => {
+                    // ステージ係員アカウントは自分の担当公演のみ表示（他団体は非表示・操作不可）
+                    if (currentUser.role === 'stage_staff') {
+                      if (currentUser.assignedStageEventId) {
+                        return ev.id === currentUser.assignedStageEventId;
+                      }
+                      return ev.performer === currentUser.displayName;
+                    }
                     const matchDay = ev.day === stageOpsDayFilter;
                     const matchVenue =
                       stageOpsVenueFilter === 'all'
@@ -1882,7 +1902,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                         : ev.stageId === stageOpsVenueFilter;
                     return matchDay && matchVenue;
                   })
-                  
                   .map((ev) => {
                     const isInProgress = ev.status === 'in_progress';
                     const isEnded = ev.status === 'ended';
@@ -1976,22 +1995,27 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                           </div>
 
                           <div className="flex items-center gap-1.5 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                editingStageId === ev.id
-                                  ? setEditingStageId(null)
-                                  : handleStartEditStageDetail(ev)
-                              }
-                              className={`px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors ${
-                                editingStageId === ev.id
-                                  ? 'bg-slate-700 text-white'
-                                  : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200'
-                              }`}
-                            >
-                              <Edit3 className="w-3.5 h-3.5" />
-                              <span>{editingStageId === ev.id ? '編集を閉じる' : '公演詳細を編集'}</span>
-                            </button>
+                            {(currentUser.role === 'admin' ||
+                              (currentUser.role === 'stage_staff' &&
+                                (currentUser.assignedStageEventId === ev.id ||
+                                  currentUser.displayName === ev.performer))) && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  editingStageId === ev.id
+                                    ? setEditingStageId(null)
+                                    : handleStartEditStageDetail(ev)
+                                }
+                                className={`px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors ${
+                                  editingStageId === ev.id
+                                    ? 'bg-slate-700 text-white'
+                                    : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200'
+                                }`}
+                              >
+                                <Edit3 className="w-3.5 h-3.5" />
+                                <span>{editingStageId === ev.id ? '編集を閉じる' : '公演詳細を編集'}</span>
+                              </button>
+                            )}
 
                             {currentUser.role === 'admin' && (
                               <div>
