@@ -53,6 +53,7 @@ import {
   saveSettingsToSupabase,
   subscribeToFestivalRealtime,
   subscribeToSupabaseAuth,
+  signOutFromSupabase,
   formatTimestampDisplay
 } from './lib/supabase';
 import { Sidebar, NavTabId } from './components/Sidebar';
@@ -676,6 +677,20 @@ export default function App() {
     if (tab === 'stamps' && vis.stampRally === false) return true;
     if (tab === 'lost' && vis.lostAndFound === false) return true;
     return false;
+  };
+
+  const handleLogout = async () => {
+    setCurrentUser(null);
+    setIsLoginModalOpen(false);
+    try {
+      localStorage.removeItem('matsuri_user_session');
+      Object.keys(localStorage).forEach((key) => {
+        if (key.startsWith('sb-') && key.endsWith('-auth-token')) {
+          localStorage.removeItem(key);
+        }
+      });
+    } catch {}
+    await signOutFromSupabase();
   };
 
   return (
