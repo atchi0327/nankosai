@@ -57,16 +57,7 @@ export const EmergencyBanner: React.FC<EmergencyBannerProps> = ({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <button
-            id="emergency-play-sound-btn"
-            onClick={() => soundManager.playEmergencyAlert()}
-            title="通知音をテスト再生"
-            className="p-1.5 rounded-xl hover:bg-black/10 transition-colors text-xs flex items-center gap-1 font-bold opacity-90 hover:opacity-100"
-          >
-            <Volume2 className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">通知音</span>
-          </button>
-
+         
           <button
             id="emergency-view-details-btn"
             onClick={onOpenNotifications}
