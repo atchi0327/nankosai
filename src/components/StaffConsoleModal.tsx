@@ -1592,82 +1592,59 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                 </div>
 
                 {/* Day & Venue Filter Tabs */}
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800 text-xs">
-                  {/* Day Filter */}
-                  <div className="flex items-center gap-1 bg-slate-800 p-1 rounded-xl">
-                    <button
-                      type="button"
-                      onClick={() => setStageOpsDayFilter(1)}
-                      className={`px-3 py-1.5 rounded-lg font-black transition-all cursor-pointer ${
-                        stageOpsDayFilter === 1
-                          ? 'bg-teal-500 text-slate-900 shadow-xs'
-                          : 'text-slate-300 hover:text-white'
-                      }`}
-                    >
-                      Day 1 (7/11 土)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setStageOpsDayFilter(2)}
-                      className={`px-3 py-1.5 rounded-lg font-black transition-all cursor-pointer ${
-                        stageOpsDayFilter === 2
-                          ? 'bg-teal-500 text-slate-900 shadow-xs'
-                          : 'text-slate-300 hover:text-white'
-                      }`}
-                    >
-                      Day 2 (7/12 日)
-                    </button>
-                  </div>
-
-                {/* Venue Filter */}
-                  <div className="flex items-center gap-1 bg-slate-800 p-1 rounded-xl overflow-x-auto">
-                    {[
-                      { id: 'all', label: '全会場' },
-                      { id: 'gym1', label: `🏟️ ${settings?.gymCustomName || '第1体育館'}` },
-                      { id: 'courtyard', label: `🍢 ${settings?.courtyardCustomName || '中庭'}` },
-                      { id: 'hall', label: `🎬 ${settings?.hallCustomName || 'ホール'}` }
-                    ].map((v) => (
+                {currentUser.role === 'admin' && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800 text-xs">
+                    {/* Day Filter */}
+                    <div className="flex items-center gap-1 bg-slate-800 p-1 rounded-xl">
                       <button
-                        key={v.id}
                         type="button"
-                        onClick={() => setStageOpsVenueFilter(v.id as any)}
-                        className={`px-2.5 py-1.5 rounded-lg font-bold transition-all whitespace-nowrap cursor-pointer ${
-                          stageOpsVenueFilter === v.id
-                            ? 'bg-white text-slate-900 font-black shadow-xs'
+                        onClick={() => setStageOpsDayFilter(1)}
+                        className={`px-3 py-1.5 rounded-lg font-black transition-all cursor-pointer ${
+                          stageOpsDayFilter === 1
+                            ? 'bg-teal-500 text-slate-900 shadow-xs'
                             : 'text-slate-300 hover:text-white'
                         }`}
                       >
-                        {v.label}
+                        Day 1 (7/11 土)
                       </button>
-                    ))}
+                      <button
+                        type="button"
+                        onClick={() => setStageOpsDayFilter(2)}
+                        className={`px-3 py-1.5 rounded-lg font-black transition-all cursor-pointer ${
+                          stageOpsDayFilter === 2
+                            ? 'bg-teal-500 text-slate-900 shadow-xs'
+                            : 'text-slate-300 hover:text-white'
+                        }`}
+                      >
+                        Day 2 (7/12 日)
+                      </button>
+                    </div>
+
+                    {/* Venue Filter */}
+                    <div className="flex items-center gap-1 bg-slate-800 p-1 rounded-xl overflow-x-auto">
+                      {[
+                        { id: 'all', label: '全会場' },
+                        { id: 'gym1', label: `🏟️ ${settings?.gymCustomName || '第1体育館'}` },
+                        { id: 'courtyard', label: `🍢 ${settings?.courtyardCustomName || '中庭'}` },
+                        { id: 'hall', label: `🎬 ${settings?.hallCustomName || 'ホール'}` }
+                      ].map((v) => (
+                        <button
+                          key={v.id}
+                          type="button"
+                          onClick={() => setStageOpsVenueFilter(v.id as any)}
+                          className={`px-2.5 py-1.5 rounded-lg font-bold transition-all whitespace-nowrap cursor-pointer ${
+                            stageOpsVenueFilter === v.id
+                              ? 'bg-white text-slate-900 font-black shadow-xs'
+                              : 'text-slate-300 hover:text-white'
+                          }`}
+                        >
+                          {v.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              </div>
-
-
-              {/* Performances List with One-Touch Operation Buttons */}
-              <div className="space-y-3">
-                {timeline
-                  .filter((ev) => {
-                    // ステージ係員アカウントは自分の担当公演のみ表示（他団体は操作不可）
-                    if (currentUser.role === 'stage_staff') {
-                      if (currentUser.assignedStageEventId) {
-                        return ev.id === currentUser.assignedStageEventId;
-                      }
-                      return ev.performer === currentUser.displayName;
-                    }
-                    const matchDay = ev.day === stageOpsDayFilter;
-                    const matchVenue =
-                      stageOpsVenueFilter === 'all'
-                        ? true
-                        : stageOpsVenueFilter === 'gym1'
-                        ? ev.stageId === 'gym1' || (ev.stageId as string) === 'gym'
-                        : ev.stageId === stageOpsVenueFilter;
-                    return matchDay && matchVenue;
-                  })
-
-                
-                {currentUser.role === 'admin' && (     
+                )}
+              </div>     
               {/* Venue Operation Mode Control Cards (Gym / Courtyard / Hall) */}
               <div className="space-y-2.5">
                 {[
