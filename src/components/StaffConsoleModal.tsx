@@ -2187,6 +2187,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                               </button>
                             </div>
 
+                            {currentUser.role === 'admin' && selectedStageEventId && currentStageEvent && (
                             {/* Delay Controls & Quick Status Row */}
                             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                               {/* Delay Adjuster */}
@@ -2221,6 +2222,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                                   +10分
                                 </button>
                               </div>
+                              )}
 
                               {/* Status & Message Quick Toggle */}
                               <div className="flex items-center gap-1.5">
