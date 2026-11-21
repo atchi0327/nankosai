@@ -460,7 +460,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
           }
         }
       }
-    
+    }
   }, [currentUser, initialTab, initialSelectedBoothId, initialSelectedStageEventId, isOpen]);
 
   if (!isOpen) return null;
