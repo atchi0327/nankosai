@@ -323,8 +323,8 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     settings?.courtyardOperationMode || 'manual'
   );
   const [hallCustomName, setHallCustomName] = useState<string>(settings?.hallCustomName || 'ホール');
-  const [gymCustomName, setgymCustomName] = useState<string>(settings?.gymCustomName || '第1体育館');
-  const [courtyardCustomName, setcourtyardCustomName] = useState<string>(settings?.courtyardCustomName || '中庭');
+  const [gymCustomName, setGymCustomName] = useState<string>(settings?.gymCustomName || '第1体育館');
+  const [courtyardCustomName, setCourtyardCustomName] = useState<string>(settings?.courtyardCustomName || '中庭');
 
   const [settingsSuccess, setSettingsSuccess] = useState('');
 
@@ -1553,12 +1553,12 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     </button>
                   </div>
 
-                  {/* Venue Filter */}
+                {/* Venue Filter */}
                   <div className="flex items-center gap-1 bg-slate-800 p-1 rounded-xl overflow-x-auto">
                     {[
                       { id: 'all', label: '全会場' },
-                      { id: 'gym', label: '🏟️ 体育館' },
-                      { id: 'courtyard', label: '🍢 中庭' },
+                      { id: 'gym1', label: `🏟️ ${settings?.gymCustomName || '第1体育館'}` },
+                      { id: 'courtyard', label: `🍢 ${settings?.courtyardCustomName || '中庭'}` },
                       { id: 'hall', label: `🎬 ${settings?.hallCustomName || 'ホール'}` }
                     ].map((v) => (
                       <button
@@ -1582,9 +1582,9 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
               <div className="space-y-2.5">
                 {[
                   {
-                    id: 'gym' as const,
+                    id: 'gym1' as const,
                     icon: '🏟️',
-                    name: '体育館 メインステージ',
+                    name: settings?.gymCustomName || '第1体育館',
                     mode: gymOperationMode,
                     setMode: setGymOperationMode,
                     settingKey: 'gymOperationMode' as const,
@@ -1593,7 +1593,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                   {
                     id: 'courtyard' as const,
                     icon: '🍢',
-                    name: '中庭 特設ステージ',
+                    name: settings?.courtyardCustomName || '中庭',
                     mode: courtyardOperationMode,
                     setMode: setCourtyardOperationMode,
                     settingKey: 'courtyardOperationMode' as const,
@@ -1706,64 +1706,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                   ))}
               </div>
 
-                    {/* Mode Toggle Buttons */}
-                    <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-auto">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setHallOperationMode('auto_schedule');
-                          if (onUpdateSettings) onUpdateSettings({ hallOperationMode: 'auto_schedule' });
-                          soundManager.playPop();
-                          setStageSaveSuccess('ホールを「定刻自動進行モード」に設定しました');
-                          setTimeout(() => setStageSaveSuccess(''), 2500);
-                        }}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                          hallOperationMode === 'auto_schedule'
-                            ? 'bg-teal-700 text-white font-black shadow-xs'
-                            : 'bg-white/80 hover:bg-white text-slate-700 border border-slate-300'
-                        }`}
-                      >
-                        ⏱️ 定刻自動
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setHallOperationMode('manual');
-                          if (onUpdateSettings) onUpdateSettings({ hallOperationMode: 'manual' });
-                          soundManager.playPop();
-                          setStageSaveSuccess('ホールを「手動操作モード」に設定しました');
-                          setTimeout(() => setStageSaveSuccess(''), 2500);
-                        }}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                          hallOperationMode === 'manual'
-                            ? 'bg-blue-700 text-white font-black shadow-xs'
-                            : 'bg-white/80 hover:bg-white text-slate-700 border border-slate-300'
-                        }`}
-                      >
-                        🖐️ 手動操作
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setHallOperationMode('paused');
-                          if (onUpdateSettings) onUpdateSettings({ hallOperationMode: 'paused' });
-                          soundManager.playEmergencyAlert();
-                          setStageSaveSuccess('⚠️ ホール進行を一時停止しました');
-                          setTimeout(() => setStageSaveSuccess(''), 2500);
-                        }}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                          hallOperationMode === 'paused'
-                            ? 'bg-red-600 text-white font-black shadow-xs animate-pulse'
-                            : 'bg-red-100 hover:bg-red-200 text-red-800 border border-red-300'
-                        }`}
-                      >
-                        ⏸️ 一時停止
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-
               {/* Admin New Stage Form */}
               {isCreatingStageEvent && currentUser.role === 'admin' && (
                 <form onSubmit={handleCreateStageEvent} className="p-4 bg-teal-50/70 border-2 border-teal-300 rounded-2xl space-y-3 animate-in fade-in">
@@ -1854,9 +1796,12 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     const matchVenue =
                       stageOpsVenueFilter === 'all'
                         ? true
+                        : stageOpsVenueFilter === 'gym1'
+                        ? ev.stageId === 'gym1' || (ev.stageId as string) === 'gym'
                         : ev.stageId === stageOpsVenueFilter;
                     return matchDay && matchVenue;
                   })
+                  
                   .map((ev) => {
                     const isInProgress = ev.status === 'in_progress';
                     const isEnded = ev.status === 'ended';
@@ -2608,6 +2553,8 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     openHoursDay1,
                     openHoursDay2,
                     publicHours: `${openHoursDay1} / ${openHoursDay2}`,
+                    gymCustomName,
+                    courtyardCustomName,
                     hallCustomName,
                     gymOperationMode,
                     courtyardOperationMode,
@@ -2689,14 +2636,62 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     />
                   </div>
 
+                  <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-2.5 p-3 bg-white border border-slate-200 rounded-xl">
+                    <div>
+                      <label className="font-black text-slate-700 text-[11px]">🏟️ 体育館の名称</label>
+                      <input
+                        value={gymCustomName}
+                        onChange={(e) => setGymCustomName(e.target.value)}
+                        placeholder="第1体育館"
+                        className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-bold mt-1"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="font-black text-slate-700 text-[11px]">🎬 ホールの名称</label>
+                      <input
+                        value={hallCustomName}
+                        onChange={(e) => setHallCustomName(e.target.value)}
+                        placeholder="ホール"
+                        className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-bold mt-1"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="font-black text-slate-700 text-[11px]">🍢 中庭の名称</label>
+                      <input
+                        value={courtyardCustomName}
+                        onChange={(e) => setCourtyardCustomName(e.target.value)}
+                        placeholder="中庭"
+                        className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-bold mt-1"
+                      />
+                    </div>
+                  </div>
+
                   <div>
-                    <label className="font-black text-slate-700">ホール名称設定（デフォルト: ホール）</label>
-                    <input
-                      value={hallCustomName}
-                      onChange={(e) => setHallCustomName(e.target.value)}
-                      placeholder="例: ホール / 第2アリーナ"
+                    <label className="font-black text-slate-700">第1体育館標準運用モード</label>
+                    <select
+                      value={hallOperationMode}
+                      onChange={(e) => setGymOperationMode(e.target.value as any)}
                       className="w-full p-2 bg-white border border-slate-300 rounded-xl font-bold mt-1"
-                    />
+                    >
+                      <option value="auto_schedule">⏱️ 定刻自動進行（基本無人のため）</option>
+                      <option value="manual">🖐️ 手動操作モード（ステージ同様）</option>
+                      <option value="paused">⚠️ 緊急一時停止</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="font-black text-slate-700">中庭標準運用モード</label>
+                    <select
+                      value={hallOperationMode}
+                      onChange={(e) => setCourtyardOperationMode(e.target.value as any)}
+                      className="w-full p-2 bg-white border border-slate-300 rounded-xl font-bold mt-1"
+                    >
+                      <option value="auto_schedule">⏱️ 定刻自動進行（基本無人のため）</option>
+                      <option value="manual">🖐️ 手動操作モード（ステージ同様）</option>
+                      <option value="paused">⚠️ 緊急一時停止</option>
+                    </select>
                   </div>
 
                   <div>
