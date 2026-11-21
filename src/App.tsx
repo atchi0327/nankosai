@@ -165,14 +165,15 @@ export default function App() {
     }
   });
 
-  const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
-    try {
-      const saved = localStorage.getItem('matsuri_my_schedule');
-      return saved ? JSON.parse(saved) : ['time-2', 'time-4'];
-    } catch {
-      return ['time-2', 'time-4'];
-    }
-  });
+  // App.tsx の myScheduleIds 定義部分
+const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
+  try {
+    const saved = localStorage.getItem('minami_my_schedule');
+    return saved ? JSON.parse(saved) : [];
+  } catch {
+    return [];
+  }
+});
 
   // 2. Persistent Authentication State
   const [currentUser, setCurrentUser] = useState<UserSession | null>(() => {
