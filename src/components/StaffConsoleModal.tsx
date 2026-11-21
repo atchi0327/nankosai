@@ -2151,95 +2151,148 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                           </div>
                         )}
 
-                        {/* Core One-Touch Controllers: START / END / DELAY / STATUS */}
-                        <div className="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                          {/* Primary Start & End Buttons */}
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => handleQuickStartStage(ev)}
-                              className={`px-4 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 shadow-xs transition-all active:scale-95 cursor-pointer ${
-                                isInProgress
-                                  ? 'bg-red-600 text-white ring-2 ring-red-400'
-                                  : 'bg-red-500 hover:bg-red-600 text-white'
-                              }`}
-                            >
-                              <Play className="w-3.5 h-3.5 fill-current" />
-                              <span>開始 (NOW)</span>
-                            </button>
+                        {/* Core One-Touch Controllers: START / END / DELAY / STATUS (Admin Only) */}
+                        {currentUser.role === 'admin' ? (
+                          <div className="pt-2 border-t border-slate-100 space-y-2.5">
+                            {/* Primary Action Row: START & END */}
+                            <div className="grid grid-cols-2 gap-2">
+                              <button
+                                type="button"
+                                onClick={() => handleStageStartNow(ev)}
+                                className={`py-2 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-xs ${
+                                  ev.status === 'performing'
+                                    ? 'bg-emerald-600 text-white ring-2 ring-emerald-300'
+                                    : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300'
+                                }`}
+                              >
+                                <Play className="w-3.5 h-3.5 fill-current" />
+                                <span>
+                                  {ev.status === 'performing'
+                                    ? '公演中 (開始時刻を更新)'
+                                    : '公演開始 (今すぐ開始)'}
+                                </span>
+                              </button>
 
-                            <button
-                              type="button"
-                              onClick={() => handleQuickEndStage(ev)}
-                              className={`px-4 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 shadow-xs transition-all active:scale-95 cursor-pointer ${
-                                isEnded
-                                  ? 'bg-slate-700 text-white'
-                                  : 'bg-slate-200 hover:bg-slate-300 text-slate-800'
-                              }`}
-                            >
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              <span>終了</span>
-                            </button>
+                              <button
+                                type="button"
+                                onClick={() => handleStageEndNow(ev)}
+                                className={`py-2 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-xs ${
+                                  ev.status === 'finished'
+                                    ? 'bg-slate-600 text-white'
+                                    : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300'
+                                }`}
+                              >
+                                <Square className="w-3.5 h-3.5 fill-current" />
+                                <span>{ev.status === 'finished' ? '終了済み' : '公演終了'}</span>
+                              </button>
+                            </div>
 
-                            <button
-                              type="button"
-                              onClick={() => handleQuickPreparingStage(ev)}
-                              className="px-2.5 py-2 rounded-xl text-[11px] font-bold text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-all cursor-pointer"
-                              title="ステータスを準備中に戻す"
-                            >
-                              準備中に戻す
-                            </button>
+                            {/* Delay Controls & Quick Status Row */}
+                            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                              {/* Delay Adjuster */}
+                              <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl p-1">
+                                <span className="text-[11px] font-bold text-slate-600 px-1.5">遅延:</span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleAdjustDelay(ev, -5)}
+                                  className="px-2 py-1 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-[11px] font-black text-slate-700 cursor-pointer"
+                                >
+                                  -5分
+                                </button>
+                                <span
+                                  className={`px-2 py-0.5 text-xs font-black min-w-[44px] text-center ${
+                                    delay > 0 ? 'text-amber-700' : 'text-slate-600'
+                                  }`}
+                                >
+                                  {delay > 0 ? `+${delay}分` : '0分'}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleAdjustDelay(ev, 5)}
+                                  className="px-2 py-1 bg-amber-50 hover:bg-amber-100 border border-amber-300 rounded-lg text-[11px] font-black text-amber-800 cursor-pointer"
+                                >
+                                  +5分
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleAdjustDelay(ev, 10)}
+                                  className="px-2 py-1 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-lg text-[11px] font-black text-amber-900 cursor-pointer"
+                                >
+                                  +10分
+                                </button>
+                              </div>
+
+                              {/* Status & Message Quick Toggle */}
+                              <div className="flex items-center gap-1.5">
+                                <select
+                                  value={ev.status || 'preparing'}
+                                  onChange={(e) => {
+                                    if (onUpdateStageEvent) {
+                                      onUpdateStageEvent(ev.id, { status: e.target.value as StageStatus });
+                                    }
+                                    soundManager.playPop();
+                                  }}
+                                  className="p-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-800"
+                                >
+                                  <option value="preparing">準備中</option>
+                                  <option value="standby">まもなく開始</option>
+                                  <option value="performing">公演中</option>
+                                  <option value="delayed">遅延中</option>
+                                  <option value="finished">終了</option>
+                                </select>
+
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedStageEventId(ev.id);
+                                    setStageStatusMessage(ev.statusMessage || '');
+                                  }}
+                                  className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                                  title="アナウンス・詳細備考を編集"
+                                >
+                                  <MessageSquare className="w-3 h-3" />
+                                  <span>アナウンス</span>
+                                </button>
+                              </div>
+                            </div>
+
+                            {/* Inline Announcement Input when selected */}
+                            {selectedStageEventId === ev.id && (
+                              <div className="flex items-center gap-1.5 pt-1 animate-in fade-in">
+                                <input
+                                  value={stageStatusMessage}
+                                  onChange={(e) => setStageStatusMessage(e.target.value)}
+                                  placeholder="例: 機材転換のため5分ほど押しています"
+                                  className="flex-1 p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-medium"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (onUpdateStageEvent) {
+                                      onUpdateStageEvent(ev.id, {
+                                        statusMessage: stageStatusMessage.trim() || undefined
+                                      });
+                                    }
+                                    soundManager.playPop();
+                                    setStageSaveSuccess(`「${ev.title}」のアナウンスを更新しました`);
+                                    setTimeout(() => setStageSaveSuccess(''), 2500);
+                                  }}
+                                  className="px-3 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-xs font-black cursor-pointer shrink-0"
+                                >
+                                  反映
+                                </button>
+                              </div>
+                            )}
                           </div>
-
-                          {/* Delay Quick Adjustments & Announcement */}
-                          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
-                            <span className="text-[10px] font-black text-slate-500 px-1.5">遅延調整:</span>
-                            <button
-                              type="button"
-                              onClick={() => handleQuickAdjustDelay(ev, 5)}
-                              className="px-2 py-1 bg-white hover:bg-amber-100 text-amber-900 border border-slate-300 rounded-lg text-xs font-black cursor-pointer shadow-xs"
-                            >
-                              +5分
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleQuickAdjustDelay(ev, -5)}
-                              className="px-2 py-1 bg-white hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg text-xs font-bold cursor-pointer shadow-xs"
-                            >
-                              -5分
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleQuickResetDelay(ev)}
-                              className="px-2 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-lg text-[11px] font-bold cursor-pointer"
-                            >
-                              定刻(0分)
-                            </button>
+                        ) : (
+                          <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 font-medium">
+                            <span>※進行状況（開始・終了・遅延）の操作は運営委員会が管理しています</span>
                           </div>
-                        </div>
-
-                        {/* Inline Quick Announcement Editor */}
-                        <div className="flex items-center gap-2 pt-1">
-                          <input
-                            type="text"
-                            placeholder="来場者向け一言速報（例: まもなく開演！ / 機材調整中）"
-                            defaultValue={ev.statusMessage || ''}
-                            onBlur={(e) => {
-                              if (e.target.value !== (ev.statusMessage || '')) {
-                                handleQuickUpdateMessage(ev, e.target.value.trim());
-                              }
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                handleQuickUpdateMessage(ev, (e.target as HTMLInputElement).value.trim());
-                              }
-                            }}
-                            className="flex-1 px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-bold text-slate-800 focus:bg-white focus:ring-1 focus:ring-teal-500"
-                          />
-                        </div>
+                        )}
                       </div>
                     );
                   })}
+              </div>
               </div>
             </div>
           )}
