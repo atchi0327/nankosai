@@ -274,7 +274,9 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
             }`}
           >
             <Bookmark className={`w-4 h-4 ${onlyMySchedule ? 'fill-amber-500 text-amber-500' : ''}`} />
-            <span>見たい公演のみ ({myScheduleIds.length})</span>
+            <span>
+              見たい公演のみ ({myScheduleIds.filter((id) => timeline.some((ev) => ev.id === id)).length})
+            </span>
           </button>
 
           <button
