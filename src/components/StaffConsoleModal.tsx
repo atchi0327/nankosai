@@ -957,7 +957,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
       id="staff-console-modal"
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
     >
-      <div className="bg-white rounded-3xl w-full max-w-3xl max-h-[92vh] flex flex-col shadow-2xl border-4 border-[#4ECDC4] overflow-hidden text-[#2F2F2F]">
+      <div className="bg-white rounded-3xl w-full max-w-3xl h-[86vh] sm:h-[84vh] flex flex-col shadow-2xl border-4 border-[#4ECDC4] overflow-hidden text-[#2F2F2F]">
         {/* Utilitarian Plain Header */}
         <div className="px-4 py-3 bg-[#2F2F2F] text-white flex items-center justify-between shrink-0 border-b-2 border-slate-700">
           <div className="flex items-center gap-2.5">
@@ -1102,7 +1102,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
         </div>
 
         {/* Modal Body */}
-        <div className="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1">
+        <div className="p-4 sm:p-5 overflow-y-auto [scrollbar-gutter:stable] space-y-4 flex-1">
           {/* ================= TAB: BOOTH MANAGEMENT ================= */}
           {activeTab === 'booth' && (currentUser.role === 'admin' || currentUser.role === 'booth_staff') && (
             <div className="space-y-4">
