@@ -709,10 +709,7 @@ export default function App() {
         storedLostItemsCount={lostItems.filter((i) => i.status === 'stored').length}
         currentUser={currentUser}
         onOpenLogin={() => setIsLoginModalOpen(true)}
-        onLogout={() => {
-          setCurrentUser(null);
-          setIsLoginModalOpen(false);
-        }}
+        onLogout={handleLogout}
         onOpenStaffConsole={() => handleOpenStaffConsole('booth')}
         onOpenNotifications={() => setIsNotificationOpen(true)}
         settings={settings}
@@ -917,10 +914,7 @@ export default function App() {
           setIsLoginModalOpen(false);
           soundManager.playLoginSuccess();
         }}
-        onLogout={() => {
-          setCurrentUser(null);
-          setIsLoginModalOpen(false);
-        }}
+        onLogout={handleLogout}
       />
 
       {/* Staff Console Modal */}
