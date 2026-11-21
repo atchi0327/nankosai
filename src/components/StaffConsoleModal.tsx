@@ -436,10 +436,12 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
         if (currentUser.assignedBoothId) {
           setSelectedBoothId(currentUser.assignedBoothId);
         }
-      } else if (currentUser.role === 'stage_staff') {
-        setActiveTab('schedule');
-        const targetId = initialSelectedStageEventId || currentUser.assignedStageEventId;
-        if (targetId) {
+     } else if (currentUser.role === 'stage_staff') {
+      setActiveTab('schedule');
+      const targetId =
+        initialSelectedStageEventId ||
+        (initialTab === 'schedule' ? initialSelectedBoothId : undefined) ||
+        currentUser.assignedStageEventId;
           setSelectedStageEventId(targetId);
           const assignedEv = timeline.find((t) => t.id === targetId);
           if (assignedEv) {
@@ -448,19 +450,24 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
             handleStartEditStageDetail(assignedEv);
           }
         }
-      } else {
-        if (initialTab) setActiveTab(initialTab);
-        if (initialSelectedBoothId) setSelectedBoothId(initialSelectedBoothId);
-        if (initialSelectedStageEventId) {
-          setSelectedStageEventId(initialSelectedStageEventId);
-          const targetEv = timeline.find((t) => t.id === initialSelectedStageEventId);
-          if (targetEv) {
-            setStageOpsDayFilter(targetEv.day);
-            setStageOpsVenueFilter(targetEv.stageId as any);
-            handleStartEditStageDetail(targetEv);
-          }
+     } else {
+      if (initialTab) setActiveTab(initialTab);
+      if (initialSelectedBoothId && initialTab !== 'schedule') {
+        setSelectedBoothId(initialSelectedBoothId);
+      }
+      const targetStageId =
+        initialSelectedStageEventId || (initialTab === 'schedule' ? initialSelectedBoothId : undefined);
+      if (targetStageId) {
+        setSelectedStageEventId(targetStageId);
+        const targetEv = timeline.find((t) => t.id === targetStageId);
+        if (targetEv) {
+          setStageOpsDayFilter(targetEv.day);
+          const vId = (targetEv.stageId as string) === 'gym' ? 'gym1' : targetEv.stageId;
+          setStageOpsVenueFilter(vId as any);
+          handleStartEditStageDetail(targetEv);
         }
       }
+    }
     }
   }, [currentUser, initialTab, initialSelectedBoothId, initialSelectedStageEventId, isOpen]);
 
