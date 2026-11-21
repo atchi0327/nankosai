@@ -172,6 +172,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   ) as StaffConsoleTab;
 
   const [activeTab, setActiveTab] = useState<StaffConsoleTab>(defaultTab);
+  const prevIsOpenRef = useRef<boolean>(false);
 
   // Booth Tab state
   const effectiveBoothId =
@@ -430,7 +431,10 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   }, [selectedStageEventId, currentStageEvent?.id, isOpen]);
 
  useEffect(() => {
-    if (!isOpen || !currentUser) return;
+    const justOpened = isOpen && !prevIsOpenRef.current;
+    prevIsOpenRef.current = isOpen;
+
+    if (!justOpened || !currentUser) return;
 
     if (currentUser.role === 'booth_staff') {
       setActiveTab('booth');
