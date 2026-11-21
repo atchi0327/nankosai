@@ -1773,7 +1773,8 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                   ))}
               </div>
               )}
-
+              
+              {currentUser.role === 'admin' && (
               {/* Admin New Stage Form */}
               {isCreatingStageEvent && currentUser.role === 'admin' && (
                 <form onSubmit={handleCreateStageEvent} className="p-4 bg-teal-50/70 border-2 border-teal-300 rounded-2xl space-y-3 animate-in fade-in">
