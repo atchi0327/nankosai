@@ -59,9 +59,12 @@ export const EmergencyBanner: React.FC<EmergencyBannerProps> = ({
         <div className="flex items-center gap-2 shrink-0">
          
           <button
+            type="button"
             id="emergency-view-details-btn"
-            onClick={onOpenNotifications}
-            className={`text-xs font-black px-3 py-1.5 rounded-full transition-all flex items-center gap-1 shadow-xs active:scale-95 ${
+            onClick={() => {
+              if (onOpenNotifications) onOpenNotifications();
+            }}
+            className={`text-xs font-black px-3 py-1.5 rounded-full transition-all flex items-center gap-1 shadow-xs active:scale-95 cursor-pointer shrink-0 ${
               isEmergency
                 ? 'bg-[#FFE66D] text-[#8B4513] hover:bg-white'
                 : 'bg-[#FF6B6B] text-white hover:bg-[#ff5252]'
