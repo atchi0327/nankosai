@@ -815,12 +815,7 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
                     myScheduleIds={myScheduleIds}
                     currentUser={currentUser}
                     settings={settings}
-                    currentUser={currentUser}
-                    onEditStageEvent={(eventId) => {
-                      setConsoleInitialTab('schedule');
-                      setConsoleInitialStageEventId(eventId);
-                      setIsConsoleOpen(true);
-                    }}
+                    onEditStageEvent={(eventId) => handleOpenStaffConsole('schedule', eventId)}
                     onToggleMySchedule={handleToggleMySchedule}
                     onOpenStaffConsole={(tab, targetId) => handleOpenStaffConsole(tab as StaffConsoleTab, targetId)}
                   />
