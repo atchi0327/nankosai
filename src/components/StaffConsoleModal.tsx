@@ -1061,9 +1061,9 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
       id="staff-console-modal"
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
     >
-      <div className="bg-white rounded-3xl w-full max-w-3xl h-[86vh] sm:h-[84vh] flex flex-col shadow-2xl border-4 border-[#4ECDC4] overflow-hidden text-[#2F2F2F]">
+      <div className="bg-white rounded-3xl w-full max-w-6xl h-[90vh] sm:h-[88vh] flex flex-col shadow-2xl border-4 border-[#4ECDC4] overflow-hidden text-[#2F2F2F]">
         {/* Utilitarian Plain Header */}
-        <div className="px-4 py-3 bg-[#2F2F2F] text-white flex items-center justify-between shrink-0 border-b-2 border-slate-700">
+        <div className="px-4 sm:px-6 py-3 bg-[#2F2F2F] text-white flex items-center justify-between shrink-0 border-b-2 border-slate-700">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-slate-800 flex items-center justify-center text-[#FFE66D]">
               <ShieldCheck className="w-5 h-5" />
@@ -1095,7 +1095,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
         </div>
 
         {/* Tab Navigation (STRICTLY ROLE-FILTERED) */}
-        <div className="bg-slate-100 px-3 pt-2.5 border-b border-slate-200 flex items-end gap-1.5 overflow-x-auto whitespace-nowrap shrink-0 text-xs font-black">
+        <div className="bg-slate-100 px-3 sm:px-5 pt-2.5 pb-1.5 md:pb-2 border-b border-slate-200 flex md:flex-wrap items-center gap-1.5 overflow-x-auto md:overflow-x-visible whitespace-nowrap shrink-0 text-xs font-black">
           {/* Booth Staff or Admin: Booth Tab */}
           {(currentUser.role === 'admin' || currentUser.role === 'booth_staff') && (
             <button
