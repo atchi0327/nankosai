@@ -4,19 +4,12 @@ import { formatTimestampDisplay } from '../lib/supabase';
 import { INITIAL_STAMP_STATS } from '../data/initialData';
 import {
   Award,
-  Sparkles,
   QrCode,
-  KeyRound,
   CheckCircle2,
-  Lock,
-  Gift,
   Camera,
-  RotateCcw,
   Check,
-  Trophy,
   PartyPopper,
   Users,
-  Sliders,
   Flame,
   X,
   AlertCircle
@@ -35,18 +28,22 @@ interface StampRallyProps {
   onOpenStaffConsole?: (tab: 'booth' | 'schedule' | 'lost_item' | 'bulletin' | 'emergency' | 'stamp' | 'settings') => void;
 }
 
+interface CelebrationPopup {
+  type: 'single' | 'complete';
+  spotTitle: string;
+  spotNumber: number;
+  collectedCount: number;
+  totalCount: number;
+}
+
 export const StampRally: React.FC<StampRallyProps> = ({
   stampSpots,
-  booths,
   stats,
-  currentUser,
-  onCollectStamp,
-  onResetStamps,
-  onOpenStaffConsole
+  onCollectStamp
 }) => {
   const [inputCode, setInputCode] = useState<string>('');
   const [codeError, setCodeError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [celebration, setCelebration] = useState<CelebrationPopup | null>(null);
   const [showScannerModal, setShowScannerModal] = useState<boolean>(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [certificateName, setCertificateName] = useState<string>('南高祭 探検隊員');
@@ -66,65 +63,107 @@ export const StampRally: React.FC<StampRallyProps> = ({
   const isPrizeSoldOut = currentStats.prizesRemaining <= 0;
   const isPrizeLowStock = !isPrizeSoldOut && currentStats.prizesRemaining <= prizeThreshold;
 
-  const fireConfetti = () => {
+  const fireConfetti = (isGrandFinale: boolean) => {
     try {
-      confetti({
-        particleCount: 100,
-        spread: 70,
-        origin: { y: 0.6 }
-      });
+      if (isGrandFinale) {
+        confetti({
+          particleCount: 120,
+          spread: 85,
+          origin: { y: 0.55 }
+        });
+        setTimeout(() => {
+          confetti({
+            particleCount: 80,
+            angle: 60,
+            spread: 60,
+            origin: { x: 0, y: 0.65 }
+          });
+          confetti({
+            particleCount: 80,
+            angle: 120,
+            spread: 60,
+            origin: { x: 1, y: 0.65 }
+          });
+        }, 300);
+      } else {
+        confetti({
+          particleCount: 65,
+          spread: 65,
+          origin: { y: 0.6 }
+        });
+      }
     } catch {
       // ignore
     }
   };
 
+  // スタンプ1個獲得時の自動クローズ（2.8秒後）
+  useEffect(() => {
+    if (!celebration || celebration.type === 'complete') return;
+    const timer = setTimeout(() => {
+      setCelebration(null);
+    }, 2800);
+    return () => clearTimeout(timer);
+  }, [celebration]);
+
   const processFoundCode = (code: string) => {
     const clean = code.trim();
     if (!clean) return;
 
-    // Check matching secret code or URL query param
-    let matchedSpot = stampSpots.find(
+    let matchedIndex = stampSpots.findIndex(
       (s) => s.secretCode.toLowerCase() === clean.toLowerCase()
     );
 
-    // Support QR encoded as full URL (e.g., https://.../?stamp=1033)
-    if (!matchedSpot && clean.includes('stamp=')) {
+    if (matchedIndex === -1 && clean.includes('stamp=')) {
       const urlCode = clean.split('stamp=')[1]?.split('&')[0];
       if (urlCode) {
-        matchedSpot = stampSpots.find(
+        matchedIndex = stampSpots.findIndex(
           (s) => s.secretCode.toLowerCase() === urlCode.toLowerCase()
         );
       }
     }
 
-    if (!matchedSpot) {
+    if (matchedIndex === -1) {
       setCodeError('QRコードまたは番号が一致しませんでした。ブースの看板をご確認ください。');
       return;
     }
+
+    const matchedSpot = stampSpots[matchedIndex];
 
     if (matchedSpot.collected) {
       setCodeError('このスタンプは既に獲得済みです！');
       return;
     }
 
-    // Success!
+    const nextCollectedCount = collectedCount + 1;
+    const willBeComplete = totalCount > 0 && nextCollectedCount >= totalCount;
+
+    // 効果音 & スマホバイブレーション
     soundManager.playStampSuccess();
-    fireConfetti();
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+      navigator.vibrate(willBeComplete ? [100, 60, 120, 60, 220] : 70);
+    }
+
+    fireConfetti(willBeComplete);
     onCollectStamp(matchedSpot.id);
-    setSuccessMessage(`🎉「${matchedSpot.title}」のスタンプを獲得しました！`);
+
     setInputCode('');
     stopCamera();
     setShowScannerModal(false);
 
-    setTimeout(() => {
-      setSuccessMessage(null);
-    }, 5000);
+    // スマホ最適化アニメーションモーダルを表示
+    setCelebration({
+      type: willBeComplete ? 'complete' : 'single',
+      spotTitle: matchedSpot.title,
+      spotNumber: matchedSpot.order || matchedIndex + 1,
+      collectedCount: nextCollectedCount,
+      totalCount
+    });
   };
 
   const handleCollectByCode = (e: React.FormEvent) => {
     e.preventDefault();
     setCodeError(null);
-    setSuccessMessage(null);
     processFoundCode(inputCode);
   };
 
@@ -186,7 +225,7 @@ export const StampRally: React.FC<StampRallyProps> = ({
 
         if (code && code.data) {
           processFoundCode(code.data);
-          return; // Stop scanning on find
+          return;
         }
       }
     }
@@ -201,6 +240,26 @@ export const StampRally: React.FC<StampRallyProps> = ({
 
   return (
     <div className="space-y-6 animate-fade-in">
+      {/* スタンプ押印アニメーション用CSS */}
+      <style>{`
+        @keyframes mobileStampSlam {
+          0% { transform: scale(2.6) rotate(-20deg); opacity: 0; }
+          55% { transform: scale(0.9) rotate(4deg); opacity: 1; }
+          78% { transform: scale(1.06) rotate(-2deg); }
+          100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        @keyframes mobileRingWave {
+          0% { transform: scale(0.75); opacity: 0.9; }
+          100% { transform: scale(2.15); opacity: 0; }
+        }
+        .stamp-slam-anim {
+          animation: mobileStampSlam 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .stamp-ring-anim {
+          animation: mobileRingWave 0.9s ease-out forwards;
+        }
+      `}</style>
+
       {/* 1. STAMP RALLY BANNER & REAL-TIME PROGRESS */}
       <div className="bg-gradient-to-br from-amber-500 via-orange-500 to-rose-600 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
         <div className="absolute top-0 right-0 -mt-10 -mr-10 w-64 h-64 bg-white/10 rounded-full blur-3xl pointer-events-none" />
@@ -337,6 +396,7 @@ export const StampRally: React.FC<StampRallyProps> = ({
           <div className="flex gap-2">
             <input
               type="text"
+              inputMode="numeric"
               value={inputCode}
               onChange={(e) => {
                 setInputCode(e.target.value);
@@ -358,13 +418,6 @@ export const StampRally: React.FC<StampRallyProps> = ({
             <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs font-bold text-red-700 flex items-center gap-1.5 animate-shake">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{codeError}</span>
-            </div>
-          )}
-
-          {successMessage && (
-            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-bold text-emerald-800 flex items-center gap-1.5 animate-fade-in">
-              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
-              <span>{successMessage}</span>
             </div>
           )}
         </form>
@@ -395,7 +448,6 @@ export const StampRally: React.FC<StampRallyProps> = ({
                 }`}
               >
                 <div className="flex items-center gap-3.5 min-w-0 z-10">
-                  {/* Clean Numerical Spot Badge */}
                   <div className="relative shrink-0">
                     <div
                       className={`w-12 h-12 rounded-xl flex items-center justify-center font-mono font-black text-lg transition-all ${
@@ -404,11 +456,7 @@ export const StampRally: React.FC<StampRallyProps> = ({
                           : 'bg-slate-100 text-slate-600 border border-slate-300'
                       }`}
                     >
-                      {spot.collected ? (
-                        <span>{spotNumber}</span>
-                      ) : (
-                        <span>{spotNumber}</span>
-                      )}
+                      <span>{spotNumber}</span>
                     </div>
                     {spot.collected && (
                       <span className="absolute -bottom-1 -right-1 bg-emerald-600 text-white rounded-full p-0.5 shadow-xs border border-white">
@@ -533,7 +581,6 @@ export const StampRally: React.FC<StampRallyProps> = ({
                   />
                   <canvas ref={canvasRef} className="hidden" />
 
-                  {/* QR Target Frame Overlay */}
                   <div className="absolute inset-8 border-2 border-orange-400 rounded-2xl pointer-events-none animate-pulse flex items-center justify-center">
                     <span className="text-[11px] font-bold text-white bg-black/60 px-2.5 py-1 rounded-lg">
                       QRコードを枠内に収めてください
@@ -546,6 +593,118 @@ export const StampRally: React.FC<StampRallyProps> = ({
                 ブース看板のQRコードをカメラに向けると自動でスタンプが押されます
               </p>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* 7. スマホ最適化 スタンプ獲得＆全制覇 祝福アニメーションモーダル */}
+      {celebration && (
+        <div
+          onClick={() => setCelebration(null)}
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs animate-in fade-in duration-200 select-none"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`relative w-full max-w-[330px] sm:max-w-sm rounded-3xl p-6 text-center shadow-2xl border-4 overflow-hidden ${
+              celebration.type === 'complete'
+                ? 'bg-gradient-to-b from-amber-50 via-white to-orange-50 border-amber-400'
+                : 'bg-white border-orange-400'
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => setCelebration(null)}
+              className="absolute top-3 right-3 p-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 transition-colors cursor-pointer"
+              aria-label="閉じる"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            {/* 押印アニメーション領域 */}
+            <div className="relative w-24 h-24 mx-auto my-2 flex items-center justify-center">
+              <div
+                className={`absolute inset-0 rounded-full border-4 stamp-ring-anim ${
+                  celebration.type === 'complete' ? 'border-amber-400' : 'border-orange-500'
+                }`}
+              />
+              <div
+                className={`stamp-slam-anim w-22 h-22 rounded-full flex flex-col items-center justify-center shadow-lg border-4 text-white ${
+                  celebration.type === 'complete'
+                    ? 'bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 border-amber-200'
+                    : 'bg-gradient-to-br from-orange-500 to-amber-500 border-orange-200'
+                }`}
+              >
+                {celebration.type === 'complete' ? (
+                  <Award className="w-10 h-10 text-white drop-shadow-xs" />
+                ) : (
+                  <span className="font-mono font-black text-2xl leading-none">
+                    No.{celebration.spotNumber}
+                  </span>
+                )}
+                <span className="text-[10px] font-black tracking-widest mt-1 bg-black/20 px-2 py-0.5 rounded-full">
+                  {celebration.type === 'complete' ? 'COMPLETE!' : 'STAMP GET!'}
+                </span>
+              </div>
+            </div>
+
+            {/* テキスト・進捗 */}
+            <div className="mt-4 space-y-1.5">
+              {celebration.type === 'complete' ? (
+                <>
+                  <div className="inline-flex items-center gap-1 px-3 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-black">
+                    <PartyPopper className="w-3.5 h-3.5" />
+                    <span>全スポット完全制覇達成！</span>
+                  </div>
+                  <h3 className="text-xl font-black text-slate-900 tracking-tight">
+                    おめでとうございます！
+                  </h3>
+                  <p className="text-xs text-slate-600 font-medium leading-relaxed px-1">
+                    全 <strong className="text-orange-600">{celebration.totalCount}箇所</strong> のスタンプを集めました！画面下の認定証を本部総合案内所でお見せください。
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-black">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>スタンプ獲得！</span>
+                  </div>
+                  <h3 className="text-lg font-black text-slate-900 line-clamp-2 px-1">
+                    {celebration.spotTitle}
+                  </h3>
+                  <p className="text-xs text-slate-500 font-bold">
+                    現在の達成状況：
+                    <span className="text-base font-black text-orange-600 mx-1">
+                      {celebration.collectedCount}
+                    </span>
+                    / {celebration.totalCount} 個
+                  </p>
+                </>
+              )}
+            </div>
+
+            {/* 進捗ゲージ */}
+            <div className="mt-4">
+              <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200">
+                <div
+                  style={{
+                    width: `${Math.min(100, Math.round((celebration.collectedCount / Math.max(1, celebration.totalCount)) * 100))}%`
+                  }}
+                  className="h-full rounded-full transition-all duration-700 bg-gradient-to-r from-amber-400 to-rose-500"
+                />
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setCelebration(null)}
+              className={`mt-5 w-full py-3 rounded-2xl font-black text-xs sm:text-sm shadow-md active:scale-95 transition-transform cursor-pointer ${
+                celebration.type === 'complete'
+                  ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white'
+                  : 'bg-slate-900 text-white'
+              }`}
+            >
+              {celebration.type === 'complete' ? '認定証を見る' : 'OK（つぎのスポットへ）'}
+            </button>
           </div>
         </div>
       )}
