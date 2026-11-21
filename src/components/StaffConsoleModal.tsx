@@ -323,6 +323,8 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     settings?.courtyardOperationMode || 'manual'
   );
   const [hallCustomName, setHallCustomName] = useState<string>(settings?.hallCustomName || 'ホール');
+  const [gymCustomName, setgymCustomName] = useState<string>(settings?.gymCustomName || '第1体育館');
+  const [courtyardCustomName, setcourtyardCustomName] = useState<string>(settings?.courtyardCustomName || '中庭');
 
   const [settingsSuccess, setSettingsSuccess] = useState('');
 
@@ -373,6 +375,8 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
       setCourtyardOperationMode(settings.courtyardOperationMode || 'manual');
       setHallOperationMode(settings.hallOperationMode || 'auto_schedule');
       setHallCustomName(settings.hallCustomName || 'ホール');
+      setGymCustomName(settings.gymCustomName || '第1体育館');
+      setCourtyardCustomName(settings.courtyardCustomName || '中庭');
       setActiveCountdownId(settings.activeCountdownId || 'cd-1');
 
       if (settings.countdowns && settings.countdowns.length > 0) {
