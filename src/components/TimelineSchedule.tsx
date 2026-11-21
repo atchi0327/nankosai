@@ -38,7 +38,7 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
   onOpenStaffConsole
 }) => {
   const [selectedDay, setSelectedDay] = useState<1 | 2>(1);
-  const [selectedVenue, setSelectedVenue] = useState<'all' | 'gym1' | 'hall'>('all');
+  const [selectedVenue, setSelectedVenue] = useState<'all' | 'gym1' | 'courtyard' | 'hall'>('all');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [onlyMySchedule, setOnlyMySchedule] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -61,9 +61,15 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
     return timeline.find((e) => e.day === selectedDay && e.status === 'in_progress');
   }, [timeline, selectedDay]);
 
-  const getVenueDisplayName = (event: TimelineEvent) => {
+ const getVenueDisplayName = (event: TimelineEvent) => {
     if (event.stageId === 'hall') {
-      return settings?.hallCustomName || event.stageLocation || '視聴覚ホール';
+      return settings?.hallCustomName || event.stageLocation || 'ホール';
+    }
+    if (event.stageId === 'gym1' || (event.stageId as string) === 'gym') {
+      return settings?.gymCustomName || event.stageLocation || '第1体育館';
+    }
+    if ((event.stageId as string) === 'courtyard') {
+      return settings?.courtyardCustomName || event.stageLocation || '中庭';
     }
     return event.stageLocation;
   };
@@ -134,12 +140,12 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
         )}
       </div>
 
-      {/* 2. RECTANGULAR VENUE SEGMENTED CONTROL (第1体育館 ↔ 視聴覚ホール) */}
+      {/* 2. RECTANGULAR VENUE SEGMENTED CONTROL */}
       <div className="w-full bg-white rounded-2xl p-2 border-2 border-slate-300 shadow-xs">
-        <div className="grid grid-cols-3 gap-1">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1">
           <button
             onClick={() => setSelectedVenue('all')}
-            className={`py-3 rounded-xl text-xs sm:text-sm font-black transition-all ${
+            className={`py-3 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer ${
               selectedVenue === 'all'
                 ? 'bg-[#FF6B6B] text-white shadow-md'
                 : 'text-slate-600 hover:bg-slate-100'
@@ -149,17 +155,27 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
           </button>
           <button
             onClick={() => setSelectedVenue('gym1')}
-            className={`py-3 rounded-xl text-xs sm:text-sm font-black transition-all ${
+            className={`py-3 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer ${
               selectedVenue === 'gym1'
                 ? 'bg-[#E11D48] text-white shadow-md'
                 : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
-            🏟️ 第1体育館
+            🏟️ {settings?.gymCustomName || '第1体育館'}
+          </button>
+          <button
+            onClick={() => setSelectedVenue('courtyard' as any)}
+            className={`py-3 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer ${
+              (selectedVenue as string) === 'courtyard'
+                ? 'bg-[#E11D48] text-white shadow-md'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            🍢 {settings?.courtyardCustomName || '中庭'}
           </button>
           <button
             onClick={() => setSelectedVenue('hall')}
-            className={`py-3 rounded-xl text-xs sm:text-sm font-black transition-all ${
+            className={`py-3 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer ${
               selectedVenue === 'hall'
                 ? 'bg-[#E11D48] text-white shadow-md'
                 : 'text-slate-600 hover:bg-slate-100'
@@ -170,6 +186,44 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
         </div>
       </div>
 
+      {/* Venue Status Banner (Paused / Auto Schedule) */}
+      {(() => {
+        const venueKey = selectedVenue as string;
+        const activeMode =
+          venueKey === 'gym1'
+            ? settings?.gymOperationMode
+            : venueKey === 'courtyard'
+            ? settings?.courtyardOperationMode
+            : venueKey === 'hall'
+            ? settings?.hallOperationMode
+            : undefined;
+        const venueTitle =
+          venueKey === 'gym1'
+            ? settings?.gymCustomName || '第1体育館'
+            : venueKey === 'courtyard'
+            ? settings?.courtyardCustomName || '中庭'
+            : settings?.hallCustomName || '視聴覚ホール';
+
+        if (activeMode === 'paused') {
+          return (
+            <div className="p-3.5 rounded-2xl bg-red-50 border-2 border-red-400 text-red-900 text-xs sm:text-sm font-black flex items-center gap-2.5 animate-pulse">
+              <AlertTriangle className="w-5 h-5 text-red-600 shrink-0" />
+              <span>現在「{venueTitle}」のステージ進行は一時停止中です。再開まで今しばらくお待ちください。</span>
+            </div>
+          );
+        }
+        if (activeMode === 'auto_schedule') {
+          return (
+            <div className="px-4 py-2.5 rounded-xl bg-teal-50 border border-teal-200 text-teal-900 text-xs font-bold flex items-center gap-2">
+              <Clock className="w-4 h-4 text-teal-600 shrink-0" />
+              <span>「{venueTitle}」は現在、定刻スケジュール通りに自動進行しています。</span>
+            </div>
+          );
+        }
+        return null;
+      })()}
+
+      
       {/* 3. SEARCH & CATEGORY PILLS */}
       <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4">
         {/* Fuzzy Search Input */}
