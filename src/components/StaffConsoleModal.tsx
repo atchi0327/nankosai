@@ -991,19 +991,19 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
         </div>
 
         {/* Tab Navigation (STRICTLY ROLE-FILTERED) */}
-        <div className="bg-slate-100 px-3 pt-2 border-b border-slate-200 flex items-center gap-1.5 overflow-x-auto text-xs font-black scrollbar-none">
+        <div className="bg-slate-100 px-3 pt-2.5 border-b border-slate-200 flex items-end gap-1.5 overflow-x-auto whitespace-nowrap shrink-0 text-xs font-black">
           {/* Booth Staff or Admin: Booth Tab */}
           {(currentUser.role === 'admin' || currentUser.role === 'booth_staff') && (
             <button
               onClick={() => setActiveTab('booth')}
-              className={`px-3 py-2 rounded-t-xl flex items-center gap-1.5 transition-colors border-t-2 border-x-2 cursor-pointer ${
+              className={`shrink-0 whitespace-nowrap px-3.5 py-2.5 rounded-t-xl flex items-center gap-1.5 transition-colors border-t-2 border-x-2 cursor-pointer ${
                 activeTab === 'booth'
                   ? 'bg-white border-slate-300 text-slate-900 -mb-px shadow-xs'
-                  : 'bg-transparent border-transparent text-slate-600 hover:text-slate-900'
+                  : 'bg-transparent border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
               }`}
             >
-              <Sliders className="w-3.5 h-3.5 text-slate-600" />
-              <span>ブース管理・混雑・ロゴ</span>
+              <Sliders className="w-4 h-4 shrink-0 text-slate-600" />
+              <span>ブース管理</span>
             </button>
           )}
 
@@ -1011,28 +1011,28 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
           {(currentUser.role === 'admin' || currentUser.role === 'stage_staff') && (
             <button
               onClick={() => setActiveTab('schedule')}
-              className={`px-3 py-2 rounded-t-xl flex items-center gap-1.5 transition-colors border-t-2 border-x-2 cursor-pointer ${
+              className={`shrink-0 whitespace-nowrap px-3.5 py-2.5 rounded-t-xl flex items-center gap-1.5 transition-colors border-t-2 border-x-2 cursor-pointer ${
                 activeTab === 'schedule'
                   ? 'bg-white border-slate-300 text-slate-900 -mb-px shadow-xs'
-                  : 'bg-transparent border-transparent text-slate-600 hover:text-slate-900'
+                  : 'bg-transparent border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
               }`}
             >
-              <Calendar className="w-3.5 h-3.5 text-slate-600" />
-              <span>公演進行・ステータス</span>
+              <Calendar className="w-4 h-4 shrink-0 text-slate-600" />
+              <span>公演進行</span>
             </button>
           )}
 
           {/* Bulletin Tab for everyone */}
           <button
             onClick={() => setActiveTab('bulletin')}
-            className={`px-3 py-2 rounded-t-xl flex items-center gap-1.5 transition-colors border-t-2 border-x-2 cursor-pointer ${
+            className={`shrink-0 whitespace-nowrap px-3.5 py-2.5 rounded-t-xl flex items-center gap-1.5 transition-colors border-t-2 border-x-2 cursor-pointer ${
               activeTab === 'bulletin'
                 ? 'bg-white border-slate-300 text-slate-900 -mb-px shadow-xs'
-                : 'bg-transparent border-transparent text-slate-600 hover:text-slate-900'
+                : 'bg-transparent border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
             }`}
           >
-            <MessageSquare className="w-3.5 h-3.5 text-slate-600" />
-            <span>掲示板速報・管理</span>
+            <MessageSquare className="w-4 h-4 shrink-0 text-slate-600" />
+            <span>掲示板管理</span>
           </button>
 
           {/* Admin Only Tabs */}
@@ -1040,61 +1040,61 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
             <>
               <button
                 onClick={() => setActiveTab('settings')}
-                className={`px-3 py-2 rounded-t-xl flex items-center gap-1.5 transition-colors border-t-2 border-x-2 cursor-pointer ${
+                className={`shrink-0 whitespace-nowrap px-3.5 py-2.5 rounded-t-xl flex items-center gap-1.5 transition-colors border-t-2 border-x-2 cursor-pointer ${
                   activeTab === 'settings'
                     ? 'bg-white border-slate-300 text-teal-700 -mb-px shadow-xs font-black'
-                    : 'bg-transparent border-transparent text-slate-600 hover:text-slate-900'
+                    : 'bg-transparent border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
                 }`}
               >
-                <Globe className="w-3.5 h-3.5 text-teal-600" />
-                <span>🌐 全体設定・公開準備中切替</span>
+                <Globe className="w-4 h-4 shrink-0 text-teal-600" />
+                <span>全体設定</span>
               </button>
 
               <button
                 onClick={() => setActiveTab('moderation')}
-                className={`px-3 py-2 rounded-t-xl flex items-center gap-1.5 transition-colors border-t-2 border-x-2 cursor-pointer ${
+                className={`shrink-0 whitespace-nowrap px-3.5 py-2.5 rounded-t-xl flex items-center gap-1.5 transition-colors border-t-2 border-x-2 cursor-pointer ${
                   activeTab === 'moderation'
                     ? 'bg-white border-slate-300 text-purple-700 -mb-px shadow-xs font-black'
-                    : 'bg-transparent border-transparent text-slate-600 hover:text-slate-900'
+                    : 'bg-transparent border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
                 }`}
               >
-                <Ban className="w-3.5 h-3.5 text-purple-600" />
-                <span>🚫 投稿制限管理</span>
+                <Ban className="w-4 h-4 shrink-0 text-purple-600" />
+                <span>投稿制限</span>
               </button>
 
               <button
                 onClick={() => setActiveTab('stamp')}
-                className={`px-3 py-2 rounded-t-xl flex items-center gap-1.5 transition-colors border-t-2 border-x-2 cursor-pointer ${
+                className={`shrink-0 whitespace-nowrap px-3.5 py-2.5 rounded-t-xl flex items-center gap-1.5 transition-colors border-t-2 border-x-2 cursor-pointer ${
                   activeTab === 'stamp'
                     ? 'bg-white border-slate-300 text-[#FF6B6B] -mb-px shadow-xs'
-                    : 'bg-transparent border-transparent text-slate-600 hover:text-slate-900'
+                    : 'bg-transparent border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
                 }`}
               >
-                <Award className="w-3.5 h-3.5 text-[#FF6B6B]" />
-                <span>スタンプ設定・景品残数</span>
+                <Award className="w-4 h-4 shrink-0 text-[#FF6B6B]" />
+                <span>スタンプ・景品</span>
               </button>
 
               <button
                 onClick={() => setActiveTab('lost_item')}
-                className={`px-3 py-2 rounded-t-xl flex items-center gap-1.5 transition-colors border-t-2 border-x-2 cursor-pointer ${
+                className={`shrink-0 whitespace-nowrap px-3.5 py-2.5 rounded-t-xl flex items-center gap-1.5 transition-colors border-t-2 border-x-2 cursor-pointer ${
                   activeTab === 'lost_item'
                     ? 'bg-white border-slate-300 text-slate-900 -mb-px shadow-xs'
-                    : 'bg-transparent border-transparent text-slate-600 hover:text-slate-900'
+                    : 'bg-transparent border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
                 }`}
               >
-                <PackageSearch className="w-3.5 h-3.5 text-slate-600" />
+                <PackageSearch className="w-4 h-4 shrink-0 text-slate-600" />
                 <span>忘れ物管理</span>
               </button>
 
               <button
                 onClick={() => setActiveTab('emergency')}
-                className={`px-3 py-2 rounded-t-xl flex items-center gap-1.5 transition-colors border-t-2 border-x-2 cursor-pointer ${
+                className={`shrink-0 whitespace-nowrap px-3.5 py-2.5 rounded-t-xl flex items-center gap-1.5 transition-colors border-t-2 border-x-2 cursor-pointer ${
                   activeTab === 'emergency'
                     ? 'bg-white border-slate-300 text-red-600 -mb-px shadow-xs'
-                    : 'bg-transparent border-transparent text-slate-600 hover:text-slate-900'
+                    : 'bg-transparent border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
                 }`}
               >
-                <Megaphone className="w-3.5 h-3.5 text-red-600" />
+                <Megaphone className="w-4 h-4 shrink-0 text-red-600" />
                 <span>緊急アナウンス</span>
               </button>
             </>
