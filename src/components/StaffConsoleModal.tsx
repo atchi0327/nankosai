@@ -445,7 +445,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
             setStageOpsVenueFilter(assignedEv.stageId as any);
           }
         }
-      }
       } else {
         if (initialTab) setActiveTab(initialTab);
         if (initialSelectedBoothId) setSelectedBoothId(initialSelectedBoothId);
