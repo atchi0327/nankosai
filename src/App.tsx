@@ -695,7 +695,7 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
   };
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-slate-100 text-slate-900 font-sans">
+    <div className="flex h-dvh w-full overflow-hidden bg-slate-100 text-slate-900 font-sans overscroll-none">
       {/* 1. SIDEBAR (Desktop & Mobile Drawer) */}
       <Sidebar
         activeTab={activeTab}
@@ -741,7 +741,7 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
         />
 
         {/* Main Content Container */}
-        <main className="flex-1 overflow-y-auto p-3 sm:p-5 md:p-6 lg:p-8">
+        <main className="flex-1 overflow-y-auto overscroll-y-contain p-3 sm:p-5 md:p-6 lg:p-8">
           <div className="max-w-6xl mx-auto pb-16 md:pb-8">
             {/* UNDER CONSTRUCTION SCREEN (If module disabled by Admin) */}
             {isTabUnderConstruction(activeTab) ? (
