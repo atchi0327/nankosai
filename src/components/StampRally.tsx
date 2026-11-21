@@ -281,7 +281,7 @@ export const StampRally: React.FC<StampRallyProps> = ({
               校内スタンプラリー 2026
             </h1>
             <p className="text-xs sm:text-sm text-white/90 mt-1 leading-relaxed">
-              校内各所に設置されたQRコードをカメラで読み取るか、看板の4桁シークレットコードを入力してスタンプを集めよう！
+              校内各所に設置されたQRコードをカメラで読み取るか、看板のシークレットコードを入力してスタンプを集めよう！
             </p>
           </div>
 
@@ -388,30 +388,110 @@ export const StampRally: React.FC<StampRallyProps> = ({
           <span>カメラを起動してQRコードを読み取る</span>
         </button>
 
+
+              // ロックアウト管理用 State（localStorageと連動させてリロード回避も防止）
+        const [failedAttempts, setFailedAttempts] = useState<number>(() => {
+          return Number(localStorage.getItem('stamp_failed_attempts') || '0');
+        });
+        const [lockUntil, setLockUntil] = useState<number>(() => {
+          return Number(localStorage.getItem('stamp_lock_until') || '0');
+        });
+        const [remainingSeconds, setRemainingSeconds] = useState<number>(0);
+        const [isVerifying, setIsVerifying] = useState<boolean>(false);
+      
+        // ロック中のカウントダウンタイマー
+        useEffect(() => {
+          const timer = setInterval(() => {
+            const now = Date.now();
+            if (lockUntil > now) {
+              setRemainingSeconds(Math.ceil((lockUntil - now) / 1000));
+            } else {
+              setRemainingSeconds(0);
+              if (lockUntil !== 0) {
+                setLockUntil(0);
+                setFailedAttempts(0);
+                localStorage.removeItem('stamp_lock_until');
+                localStorage.removeItem('stamp_failed_attempts');
+              }
+            }
+          }, 500);
+          return () => clearInterval(timer);
+        }, [lockUntil]);
+      
+        // 暗証番号の照合処理
+        const handleVerifyPasscode = async (e: React.FormEvent) => {
+          e.preventDefault();
+          if (!selectedSpot || !inputCode.trim() || isVerifying) return;
+      
+          // ロック中チェック
+          if (Date.now() < lockUntil) {
+            setErrorMessage(`入力ミスが続いたためロック中です（あと ${remainingSeconds} 秒）`);
+            return;
+          }
+      
+          setIsVerifying(true);
+          setErrorMessage('');
+      
+          try {
+            // ① Supabaseのサーバー側関数(RPC)で照合（ブラウザに正解を持たない）
+            const { data: isValid, error } = await supabase.rpc('verify_stamp_passcode', {
+              target_spot_id: selectedSpot.id,
+              input_code: inputCode.trim(),
+            });
+      
+            if (error) throw error;
+      
+            if (isValid) {
+              // 正解時：失敗カウントをリセットしてスタンプ獲得処理を実行
+              setFailedAttempts(0);
+              setLockUntil(0);
+              localStorage.removeItem('stamp_failed_attempts');
+              localStorage.removeItem('stamp_lock_until');
+              onCollectStamp(selectedSpot.id);
+              setInputCode('');
+            } else {
+              // ② 不正解時：失敗カウントを増やし、3回で30秒ロック
+              const nextAttempts = failedAttempts + 1;
+              setFailedAttempts(nextAttempts);
+              localStorage.setItem('stamp_failed_attempts', String(nextAttempts));
+      
+              if (nextAttempts >= 3) {
+                const until = Date.now() + 30 * 1000; // 30秒ロック
+                setLockUntil(until);
+                localStorage.setItem('stamp_lock_until', String(until));
+                setErrorMessage('3回連続で間違えたため、30秒間入力をロックしました。');
+              } else {
+                setErrorMessage(`シークレットコードが違います（残り試行回数: ${3 - nextAttempts}回）`);
+              }
+            }
+          } catch (err) {
+            console.error(err);
+            setErrorMessage('通信エラーが発生しました。もう一度お試しください。');
+          } finally {
+            setIsVerifying(false);
+          }
+        };
+    
         {/* Manual 4-Digit Code Input */}
-        <form onSubmit={handleCollectByCode} className="pt-2 border-t border-slate-100 space-y-2">
-          <label className="block text-xs font-bold text-slate-600">
-            または 看板の4桁シークレットコードを入力:
-          </label>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              inputMode="numeric"
-              value={inputCode}
-              onChange={(e) => {
-                setInputCode(e.target.value);
-                setCodeError(null);
-              }}
-              placeholder="4桁の数字を入力"
-              className="flex-1 px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-mono focus:ring-2 focus:ring-orange-500 focus:outline-hidden"
-            />
-            <button
-              type="submit"
-              disabled={!inputCode.trim()}
-              className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs disabled:opacity-50"
-            >
-              スタンプを押す
-            </button>
+          <input
+            type="text"
+            value={inputCode}
+            onChange={(e) => setInputCode(e.target.value)}
+            disabled={remainingSeconds > 0 || isVerifying}
+            placeholder="シークレットコードを入力"
+            className="w-full p-3 border-2 border-slate-300 rounded-xl font-bold text-center tracking-wider disabled:bg-slate-100"
+          />
+          <button
+            type="submit"
+            disabled={!inputCode.trim() || remainingSeconds > 0 || isVerifying}
+            className="w-full py-3 bg-[#FF6B6B] text-white font-black rounded-xl disabled:opacity-50"
+          >
+            {remainingSeconds > 0
+              ? `ロック中（あと ${remainingSeconds} 秒）`
+              : isVerifying
+              ? '確認中...'
+              : 'スタンプをゲット！'}
+          </button>
           </div>
 
           {codeError && (
