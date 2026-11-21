@@ -41,6 +41,7 @@ export const StampRally: React.FC<StampRallyProps> = ({
   stats,
   onCollectStamp
 }) => {
+  const [selectedSpotId, setSelectedSpotId] = useState<string>(stampSpots[0]?.id || '');
   const [inputCode, setInputCode] = useState<string>('');
   const [codeError, setCodeError] = useState<string | null>(null);
   const [celebration, setCelebration] = useState<CelebrationPopup | null>(null);
@@ -48,10 +49,43 @@ export const StampRally: React.FC<StampRallyProps> = ({
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [certificateName, setCertificateName] = useState<string>('南高祭 探検隊員');
 
+  const [failedAttempts, setFailedAttempts] = useState<number>(() => {
+    return Number(localStorage.getItem('stamp_failed_attempts') || '0');
+  });
+  const [lockUntil, setLockUntil] = useState<number>(() => {
+    return Number(localStorage.getItem('stamp_lock_until') || '0');
+  });
+  const [remainingSeconds, setRemainingSeconds] = useState<number>(0);
+  const [isVerifying, setIsVerifying] = useState<boolean>(false);
+
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const animationFrameRef = useRef<number | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+
+  useEffect(() => {
+    if (!selectedSpotId && stampSpots.length > 0) {
+      setSelectedSpotId(stampSpots[0].id);
+    }
+  }, [stampSpots, selectedSpotId]);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const now = Date.now();
+      if (lockUntil > now) {
+        setRemainingSeconds(Math.ceil((lockUntil - now) / 1000));
+      } else {
+        setRemainingSeconds(0);
+        if (lockUntil !== 0) {
+          setLockUntil(0);
+          setFailedAttempts(0);
+          localStorage.removeItem('stamp_lock_until');
+          localStorage.removeItem('stamp_failed_attempts');
+        }
+      }
+    }, 500);
+    return () => clearInterval(timer);
+  }, [lockUntil]);
 
   const collectedCount = stampSpots.filter((s) => s.collected).length;
   const totalCount = stampSpots.length;
@@ -106,65 +140,94 @@ export const StampRally: React.FC<StampRallyProps> = ({
     return () => clearTimeout(timer);
   }, [celebration]);
 
-  const processFoundCode = (code: string) => {
-    const clean = code.trim();
-    if (!clean) return;
-
-    let matchedIndex = stampSpots.findIndex(
-      (s) => s.secretCode.toLowerCase() === clean.toLowerCase()
-    );
-
-    if (matchedIndex === -1 && clean.includes('stamp=')) {
+  // サーバー側RPC照合＋ロック判定の共通処理
+  const verifyAndCollectSpot = async (targetId: string, rawCode: string) => {
+    let clean = rawCode.trim();
+    if (clean.includes('stamp=')) {
       const urlCode = clean.split('stamp=')[1]?.split('&')[0];
-      if (urlCode) {
-        matchedIndex = stampSpots.findIndex(
-          (s) => s.secretCode.toLowerCase() === urlCode.toLowerCase()
-        );
-      }
+      if (urlCode) clean = urlCode.trim();
     }
+    if (!targetId || !clean || isVerifying) return;
 
-    if (matchedIndex === -1) {
-      setCodeError('QRコードまたは番号が一致しませんでした。ブースの看板をご確認ください。');
+    if (Date.now() < lockUntil) {
+      setCodeError(`入力ミスが続いたためロック中です（あと ${remainingSeconds} 秒）`);
       return;
     }
 
-    const matchedSpot = stampSpots[matchedIndex];
+    const targetIndex = stampSpots.findIndex((s) => s.id === targetId);
+    const targetSpot = stampSpots[targetIndex];
+    if (!targetSpot) return;
 
-    if (matchedSpot.collected) {
+    if (targetSpot.collected) {
       setCodeError('このスタンプは既に獲得済みです！');
       return;
     }
 
-    const nextCollectedCount = collectedCount + 1;
-    const willBeComplete = totalCount > 0 && nextCollectedCount >= totalCount;
+    setIsVerifying(true);
+    setCodeError(null);
 
-    // 効果音 & スマホバイブレーション
-    soundManager.playStampSuccess();
-    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-      navigator.vibrate(willBeComplete ? [100, 60, 120, 60, 220] : 70);
+    try {
+      const { data: isValid, error } = await supabase.rpc('verify_stamp_passcode', {
+        target_spot_id: targetId,
+        input_code: clean
+      });
+
+      if (error) throw error;
+
+      if (isValid) {
+        setFailedAttempts(0);
+        setLockUntil(0);
+        localStorage.removeItem('stamp_failed_attempts');
+        localStorage.removeItem('stamp_lock_until');
+
+        const nextCollectedCount = collectedCount + 1;
+        const willBeComplete = totalCount > 0 && nextCollectedCount >= totalCount;
+
+        soundManager.playStampSuccess();
+        if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+          navigator.vibrate(willBeComplete ? [100, 60, 120, 60, 220] : 70);
+        }
+
+        fireConfetti(willBeComplete);
+        onCollectStamp(targetSpot.id);
+
+        setInputCode('');
+        stopCamera();
+        setShowScannerModal(false);
+
+        setCelebration({
+          type: willBeComplete ? 'complete' : 'single',
+          spotTitle: targetSpot.title,
+          spotNumber: targetSpot.order || targetIndex + 1,
+          collectedCount: nextCollectedCount,
+          totalCount
+        });
+      } else {
+        const nextAttempts = failedAttempts + 1;
+        setFailedAttempts(nextAttempts);
+        localStorage.setItem('stamp_failed_attempts', String(nextAttempts));
+
+        if (nextAttempts >= 3) {
+          const until = Date.now() + 30 * 1000;
+          setLockUntil(until);
+          localStorage.setItem('stamp_lock_until', String(until));
+          setCodeError('3回連続で間違えたため、30秒間入力をロックしました。');
+        } else {
+          setCodeError(`シークレットコードが違います（残り試行回数: ${3 - nextAttempts}回）`);
+        }
+      }
+    } catch (err) {
+      console.error(err);
+      setCodeError('通信エラーが発生しました。もう一度お試しください。');
+    } finally {
+      setIsVerifying(false);
     }
-
-    fireConfetti(willBeComplete);
-    onCollectStamp(matchedSpot.id);
-
-    setInputCode('');
-    stopCamera();
-    setShowScannerModal(false);
-
-    // スマホ最適化アニメーションモーダルを表示
-    setCelebration({
-      type: willBeComplete ? 'complete' : 'single',
-      spotTitle: matchedSpot.title,
-      spotNumber: matchedSpot.order || matchedIndex + 1,
-      collectedCount: nextCollectedCount,
-      totalCount
-    });
   };
 
-  const handleCollectByCode = (e: React.FormEvent) => {
+  const handleVerifyPasscode = async (e: React.FormEvent) => {
     e.preventDefault();
-    setCodeError(null);
-    processFoundCode(inputCode);
+    const targetId = selectedSpotId || stampSpots[0]?.id;
+    await verifyAndCollectSpot(targetId, inputCode);
   };
 
   // Real Camera QR Code Scanner with jsQR
@@ -224,7 +287,10 @@ export const StampRally: React.FC<StampRallyProps> = ({
         });
 
         if (code && code.data) {
-          processFoundCode(code.data);
+          const targetId = selectedSpotId || stampSpots[0]?.id;
+          stopCamera();
+          setShowScannerModal(false);
+          verifyAndCollectSpot(targetId, code.data);
           return;
         }
       }
@@ -238,93 +304,6 @@ export const StampRally: React.FC<StampRallyProps> = ({
     };
   }, []);
 
-const [selectedSpotId, setSelectedSpotId] = useState<string>(stampSpots[0]?.id || '');
-  const [inputCode, setInputCode] = useState<string>('');
-  const [codeError, setCodeError] = useState<string>('');
-
-  useEffect(() => {
-    if (!selectedSpotId && stampSpots.length > 0) {
-      setSelectedSpotId(stampSpots[0].id);
-    }
-  }, [stampSpots, selectedSpotId]);
-
-  const [failedAttempts, setFailedAttempts] = useState<number>(() => {
-    return Number(localStorage.getItem('stamp_failed_attempts') || '0');
-  });
-  const [lockUntil, setLockUntil] = useState<number>(() => {
-    return Number(localStorage.getItem('stamp_lock_until') || '0');
-  });
-  const [remainingSeconds, setRemainingSeconds] = useState<number>(0);
-  const [isVerifying, setIsVerifying] = useState<boolean>(false);
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      const now = Date.now();
-      if (lockUntil > now) {
-        setRemainingSeconds(Math.ceil((lockUntil - now) / 1000));
-      } else {
-        setRemainingSeconds(0);
-        if (lockUntil !== 0) {
-          setLockUntil(0);
-          setFailedAttempts(0);
-          localStorage.removeItem('stamp_lock_until');
-          localStorage.removeItem('stamp_failed_attempts');
-        }
-      }
-    }, 500);
-    return () => clearInterval(timer);
-  }, [lockUntil]);
-
-  const handleVerifyPasscode = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const targetId = selectedSpotId || stampSpots[0]?.id;
-    if (!targetId || !inputCode.trim() || isVerifying) return;
-
-    if (Date.now() < lockUntil) {
-      setCodeError(`入力ミスが続いたためロック中です（あと ${remainingSeconds} 秒）`);
-      return;
-    }
-
-    setIsVerifying(true);
-    setCodeError('');
-
-    try {
-      const { data: isValid, error } = await supabase.rpc('verify_stamp_passcode', {
-        target_spot_id: targetId,
-        input_code: inputCode.trim(),
-      });
-
-      if (error) throw error;
-
-      if (isValid) {
-        setFailedAttempts(0);
-        setLockUntil(0);
-        localStorage.removeItem('stamp_failed_attempts');
-        localStorage.removeItem('stamp_lock_until');
-        onCollectStamp(targetId);
-        setInputCode('');
-      } else {
-        const nextAttempts = failedAttempts + 1;
-        setFailedAttempts(nextAttempts);
-        localStorage.setItem('stamp_failed_attempts', String(nextAttempts));
-
-        if (nextAttempts >= 3) {
-          const until = Date.now() + 30 * 1000;
-          setLockUntil(until);
-          localStorage.setItem('stamp_lock_until', String(until));
-          setCodeError('3回連続で間違えたため、30秒間入力をロックしました。');
-        } else {
-          setCodeError(`シークレットコードが違います（残り試行回数: ${3 - nextAttempts}回）`);
-        }
-      }
-    } catch (err) {
-      console.error(err);
-      setCodeError('通信エラーが発生しました。もう一度お試しください。');
-    } finally {
-      setIsVerifying(false);
-    }
-  }
-  
   return (
     <div className="space-y-6 animate-fade-in">
       {/* スタンプ押印アニメーション用CSS */}
@@ -459,10 +438,17 @@ const [selectedSpotId, setSelectedSpotId] = useState<string>(stampSpots[0]?.id |
         </div>
       </div>
 
+      {/* 3. QR SCAN & CODE INPUT ACTIONS */}
+      <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
+        <h2 className="text-sm font-extrabold text-slate-800 flex items-center gap-2">
+          <QrCode className="w-4 h-4 text-orange-500" />
+          スタンプを押す（QRスキャン または コード入力）
+        </h2>
+
         {/* QR Camera Scan Trigger Button */}
         <button
           onClick={startCamera}
-          className="w-full py-4 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all active:scale-98"
+          className="w-full py-4 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all active:scale-98 cursor-pointer"
         >
           <Camera className="w-5 h-5 animate-pulse" />
           <span>カメラを起動してQRコードを読み取る</span>
@@ -474,7 +460,7 @@ const [selectedSpotId, setSelectedSpotId] = useState<string>(stampSpots[0]?.id |
             <select
               value={selectedSpotId}
               onChange={(e) => setSelectedSpotId(e.target.value)}
-              className="w-full p-3 border-2 border-slate-300 rounded-xl font-bold text-slate-800 bg-slate-50"
+              className="w-full p-3 border-2 border-slate-300 rounded-xl font-bold text-slate-800 bg-slate-50 text-xs sm:text-sm"
             >
               {stampSpots.map((spot, idx) => (
                 <option key={spot.id} value={spot.id}>
@@ -512,7 +498,6 @@ const [selectedSpotId, setSelectedSpotId] = useState<string>(stampSpots[0]?.id |
           )}
         </form>
       </div>
-
       {/* 4. STAMP SPOTS LIST */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
