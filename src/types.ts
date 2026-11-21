@@ -288,11 +288,13 @@ export interface FestivalSettings {
   activeCountdownId?: string;
   countdownTargetDate?: string;
   countdownLabel?: string;
+  gymCustomName?: string;
+  courtyardCustomName?: string;
+  hallCustomName?: string;
   hallOperationMode?: 'auto' | 'manual' | 'paused';
   gymOperationMode?: 'auto_schedule' | 'manual' | 'paused';
   courtyardOperationMode?: 'auto_schedule' | 'manual' | 'paused';
   hallOperationMode?: 'auto_schedule' | 'manual' | 'paused';
-  hallCustomName?: string; // e.g. "ホール"
   greetings?: GreetingMessage[];
   moduleVisibility?: ModuleVisibility;
   maintenanceMode?: boolean; // 公開準備中切り替え
