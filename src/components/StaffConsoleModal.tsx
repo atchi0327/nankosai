@@ -1643,138 +1643,139 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                       ))}
                     </div>
                   </div>
-                )}
-              </div>     
-              {/* Venue Operation Mode Control Cards (Gym / Courtyard / Hall) */}
-              <div className="space-y-2.5">
-                {[
-                  {
-                    id: 'gym1' as const,
-                    icon: '🏟️',
-                    name: settings?.gymCustomName || '第1体育館',
-                    mode: gymOperationMode,
-                    setMode: setGymOperationMode,
-                    settingKey: 'gymOperationMode' as const,
-                    defaultNote: 'ステージ係員による手動操作、または定刻自動進行に切替可能'
-                  },
-                  {
-                    id: 'courtyard' as const,
-                    icon: '🍢',
-                    name: settings?.courtyardCustomName || '中庭',
-                    mode: courtyardOperationMode,
-                    setMode: setCourtyardOperationMode,
-                    settingKey: 'courtyardOperationMode' as const,
-                    defaultNote: '天候や進行状況に応じて手動・定刻自動・一時停止を切替可能'
-                  },
-                  {
-                    id: 'hall' as const,
-                    icon: '🎬',
-                    name: settings?.hallCustomName || 'ホール',
-                    mode: hallOperationMode,
-                    setMode: setHallOperationMode,
-                    settingKey: 'hallOperationMode' as const,
-                    defaultNote: '基本無人のため定刻スケジュール通り自動進行中（不測の事態時は停止または手動に切替可能）'
-                  }
-                ]
-                  .filter((v) => stageOpsVenueFilter === 'all' || stageOpsVenueFilter === v.id)
-                  .map((venue) => (
-                    <div
-                      key={venue.id}
-                      className="p-3.5 bg-amber-50 border-2 border-amber-300 rounded-2xl space-y-2"
-                    >
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="text-lg">{venue.icon}</span>
-                          <div>
-                            <div className="text-xs font-black text-amber-950 flex items-center gap-2 flex-wrap">
-                              <span>{venue.name} 進行ステータス</span>
-                              <span
-                                className={`text-[10px] px-2 py-0.5 rounded-md font-black ${
-                                  venue.mode === 'auto_schedule'
-                                    ? 'bg-teal-600 text-white'
+               )}
+              </div>
+
+              {/* Venue Operation Mode Control Cards (Gym / Courtyard / Hall) - Admin Only */}
+              {currentUser.role === 'admin' && (
+                <div className="space-y-2.5">
+                  {[
+                    {
+                      id: 'gym1' as const,
+                      icon: '🏟️',
+                      name: settings?.gymCustomName || '第1体育館',
+                      mode: gymOperationMode,
+                      setMode: setGymOperationMode,
+                      settingKey: 'gymOperationMode' as const,
+                      defaultNote: 'ステージ係員による手動操作、または定刻自動進行に切替可能'
+                    },
+                    {
+                      id: 'courtyard' as const,
+                      icon: '🍢',
+                      name: settings?.courtyardCustomName || '中庭',
+                      mode: courtyardOperationMode,
+                      setMode: setCourtyardOperationMode,
+                      settingKey: 'courtyardOperationMode' as const,
+                      defaultNote: '天候や進行状況に応じて手動・定刻自動・一時停止を切替可能'
+                    },
+                    {
+                      id: 'hall' as const,
+                      icon: '🎬',
+                      name: settings?.hallCustomName || 'ホール',
+                      mode: hallOperationMode,
+                      setMode: setHallOperationMode,
+                      settingKey: 'hallOperationMode' as const,
+                      defaultNote: '基本無人のため定刻スケジュール通り自動進行中（不測の事態時は停止または手動に切替可能）'
+                    }
+                  ]
+                    .filter((v) => stageOpsVenueFilter === 'all' || stageOpsVenueFilter === v.id)
+                    .map((venue) => (
+                      <div
+                        key={venue.id}
+                        className="p-3.5 bg-amber-50 border-2 border-amber-300 rounded-2xl space-y-2"
+                      >
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="text-lg">{venue.icon}</span>
+                            <div>
+                              <div className="text-xs font-black text-amber-950 flex items-center gap-2 flex-wrap">
+                                <span>{venue.name} 進行ステータス</span>
+                                <span
+                                  className={`text-[10px] px-2 py-0.5 rounded-md font-black ${
+                                    venue.mode === 'auto_schedule'
+                                      ? 'bg-teal-600 text-white'
+                                      : venue.mode === 'manual'
+                                      ? 'bg-blue-600 text-white'
+                                      : 'bg-red-600 text-white animate-pulse'
+                                  }`}
+                                >
+                                  {venue.mode === 'auto_schedule'
+                                    ? '⏱️ 定刻自動進行中'
                                     : venue.mode === 'manual'
-                                    ? 'bg-blue-600 text-white'
-                                    : 'bg-red-600 text-white animate-pulse'
-                                }`}
-                              >
+                                    ? '🖐️ 手動操作モード'
+                                    : '⚠️ 一時停止中'}
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-amber-900 font-medium mt-0.5">
                                 {venue.mode === 'auto_schedule'
-                                  ? '⏱️ 定刻自動進行中'
+                                  ? venue.defaultNote
                                   : venue.mode === 'manual'
-                                  ? '🖐️ 手動操作モード'
-                                  : '⚠️ 一時停止中'}
-                              </span>
+                                  ? '各公演の「開始」「終了」ボタンによる手動制御中'
+                                  : '🚨 不測の事態・天候等によりプログラムが一時停止されています'}
+                              </p>
                             </div>
-                            <p className="text-[11px] text-amber-900 font-medium mt-0.5">
-                              {venue.mode === 'auto_schedule'
-                                ? venue.defaultNote
-                                : venue.mode === 'manual'
-                                ? '各公演の「開始」「終了」ボタンによる手動制御中'
-                                : '🚨 不測の事態・天候等によりプログラムが一時停止されています'}
-                            </p>
+                          </div>
+
+                          {/* Mode Toggle Buttons */}
+                          <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-auto">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                venue.setMode('auto_schedule');
+                                if (onUpdateSettings) onUpdateSettings({ [venue.settingKey]: 'auto_schedule' });
+                                soundManager.playPop();
+                                setStageSaveSuccess(`${venue.name}を「定刻自動進行モード」に設定しました`);
+                                setTimeout(() => setStageSaveSuccess(''), 2500);
+                              }}
+                              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                                venue.mode === 'auto_schedule'
+                                  ? 'bg-teal-700 text-white font-black shadow-xs'
+                                  : 'bg-white/80 hover:bg-white text-slate-700 border border-slate-300'
+                              }`}
+                            >
+                              ⏱️ 定刻自動
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                venue.setMode('manual');
+                                if (onUpdateSettings) onUpdateSettings({ [venue.settingKey]: 'manual' });
+                                soundManager.playPop();
+                                setStageSaveSuccess(`${venue.name}を「手動操作モード」に設定しました`);
+                                setTimeout(() => setStageSaveSuccess(''), 2500);
+                              }}
+                              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                                venue.mode === 'manual'
+                                  ? 'bg-blue-700 text-white font-black shadow-xs'
+                                  : 'bg-white/80 hover:bg-white text-slate-700 border border-slate-300'
+                              }`}
+                            >
+                              🖐️ 手動操作
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                venue.setMode('paused');
+                                if (onUpdateSettings) onUpdateSettings({ [venue.settingKey]: 'paused' });
+                                soundManager.playEmergencyAlert();
+                                setStageSaveSuccess(`⚠️ ${venue.name}の進行を一時停止しました`);
+                                setTimeout(() => setStageSaveSuccess(''), 2500);
+                              }}
+                              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                                venue.mode === 'paused'
+                                  ? 'bg-red-600 text-white font-black shadow-xs animate-pulse'
+                                  : 'bg-red-100 hover:bg-red-200 text-red-800 border border-red-300'
+                              }`}
+                            >
+                              ⏸️ 一時停止
+                            </button>
                           </div>
                         </div>
-
-                        {/* Mode Toggle Buttons */}
-                        <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-auto">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              venue.setMode('auto_schedule');
-                              if (onUpdateSettings) onUpdateSettings({ [venue.settingKey]: 'auto_schedule' });
-                              soundManager.playPop();
-                              setStageSaveSuccess(`${venue.name}を「定刻自動進行モード」に設定しました`);
-                              setTimeout(() => setStageSaveSuccess(''), 2500);
-                            }}
-                            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                              venue.mode === 'auto_schedule'
-                                ? 'bg-teal-700 text-white font-black shadow-xs'
-                                : 'bg-white/80 hover:bg-white text-slate-700 border border-slate-300'
-                            }`}
-                          >
-                            ⏱️ 定刻自動
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              venue.setMode('manual');
-                              if (onUpdateSettings) onUpdateSettings({ [venue.settingKey]: 'manual' });
-                              soundManager.playPop();
-                              setStageSaveSuccess(`${venue.name}を「手動操作モード」に設定しました`);
-                              setTimeout(() => setStageSaveSuccess(''), 2500);
-                            }}
-                            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                              venue.mode === 'manual'
-                                ? 'bg-blue-700 text-white font-black shadow-xs'
-                                : 'bg-white/80 hover:bg-white text-slate-700 border border-slate-300'
-                            }`}
-                          >
-                            🖐️ 手動操作
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              venue.setMode('paused');
-                              if (onUpdateSettings) onUpdateSettings({ [venue.settingKey]: 'paused' });
-                              soundManager.playEmergencyAlert();
-                              setStageSaveSuccess(`⚠️ ${venue.name}の進行を一時停止しました`);
-                              setTimeout(() => setStageSaveSuccess(''), 2500);
-                            }}
-                            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                              venue.mode === 'paused'
-                                ? 'bg-red-600 text-white font-black shadow-xs animate-pulse'
-                                : 'bg-red-100 hover:bg-red-200 text-red-800 border border-red-300'
-                            }`}
-                          >
-                            ⏸️ 一時停止
-                          </button>
-                        </div>
                       </div>
-                    </div>
-                  ))}
-              </div>
+                    ))}
+                </div>
               )}
-              
-              {currentUser.role === 'admin' && (
+
               {/* Admin New Stage Form */}
               {isCreatingStageEvent && currentUser.role === 'admin' && (
                 <form onSubmit={handleCreateStageEvent} className="p-4 bg-teal-50/70 border-2 border-teal-300 rounded-2xl space-y-3 animate-in fade-in">
