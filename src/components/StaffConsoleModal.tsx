@@ -316,6 +316,12 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   const [hallOperationMode, setHallOperationMode] = useState<'auto_schedule' | 'manual' | 'paused'>(
     settings?.hallOperationMode || 'auto_schedule'
   );
+  const [gymOperationMode, setGymOperationMode] = useState<'auto_schedule' | 'manual' | 'paused'>(
+    settings?.gymOperationMode || 'manual'
+  );
+  const [courtyardOperationMode, setCourtyardOperationMode] = useState<'auto_schedule' | 'manual' | 'paused'>(
+    settings?.courtyardOperationMode || 'manual'
+  );
   const [hallCustomName, setHallCustomName] = useState<string>(settings?.hallCustomName || 'ホール');
 
   const [settingsSuccess, setSettingsSuccess] = useState('');
@@ -363,6 +369,8 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
       setOpenHoursDay1(settings.openHoursDay1 || '7/11(土) 9:00 - 16:00');
       setOpenHoursDay2(settings.openHoursDay2 || '7/12(日) 9:00 - 15:30');
       setPublicHours(settings.publicHours || '9:00 - 16:00');
+      setGymOperationMode(settings.gymOperationMode || 'manual');
+      setCourtyardOperationMode(settings.courtyardOperationMode || 'manual');
       setHallOperationMode(settings.hallOperationMode || 'auto_schedule');
       setHallCustomName(settings.hallCustomName || 'ホール');
       setActiveCountdownId(settings.activeCountdownId || 'cd-1');
@@ -1566,40 +1574,133 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                 </div>
               </div>
 
-              {/* Hall Dedicated Control Card */}
-              {(stageOpsVenueFilter === 'all' || stageOpsVenueFilter === 'hall') && (
-                <div className="p-3.5 bg-amber-50 border-2 border-amber-300 rounded-2xl space-y-2.5">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-lg">🎬</span>
-                      <div>
-                        <div className="text-xs font-black text-amber-950 flex items-center gap-2">
-                          <span>{settings?.hallCustomName || 'ホール'} 進行ステータス</span>
-                          <span
-                            className={`text-[10px] px-2 py-0.5 rounded-md font-black ${
-                              hallOperationMode === 'auto_schedule'
-                                ? 'bg-teal-600 text-white'
-                                : hallOperationMode === 'manual'
-                                ? 'bg-blue-600 text-white'
-                                : 'bg-red-600 text-white animate-pulse'
+              {/* Venue Operation Mode Control Cards (Gym / Courtyard / Hall) */}
+              <div className="space-y-2.5">
+                {[
+                  {
+                    id: 'gym' as const,
+                    icon: '🏟️',
+                    name: '体育館 メインステージ',
+                    mode: gymOperationMode,
+                    setMode: setGymOperationMode,
+                    settingKey: 'gymOperationMode' as const,
+                    defaultNote: 'ステージ係員による手動操作、または定刻自動進行に切替可能'
+                  },
+                  {
+                    id: 'courtyard' as const,
+                    icon: '🍢',
+                    name: '中庭 特設ステージ',
+                    mode: courtyardOperationMode,
+                    setMode: setCourtyardOperationMode,
+                    settingKey: 'courtyardOperationMode' as const,
+                    defaultNote: '天候や進行状況に応じて手動・定刻自動・一時停止を切替可能'
+                  },
+                  {
+                    id: 'hall' as const,
+                    icon: '🎬',
+                    name: settings?.hallCustomName || 'ホール',
+                    mode: hallOperationMode,
+                    setMode: setHallOperationMode,
+                    settingKey: 'hallOperationMode' as const,
+                    defaultNote: '基本無人のため定刻スケジュール通り自動進行中（不測の事態時は停止または手動に切替可能）'
+                  }
+                ]
+                  .filter((v) => stageOpsVenueFilter === 'all' || stageOpsVenueFilter === v.id)
+                  .map((venue) => (
+                    <div
+                      key={venue.id}
+                      className="p-3.5 bg-amber-50 border-2 border-amber-300 rounded-2xl space-y-2"
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="text-lg">{venue.icon}</span>
+                          <div>
+                            <div className="text-xs font-black text-amber-950 flex items-center gap-2 flex-wrap">
+                              <span>{venue.name} 進行ステータス</span>
+                              <span
+                                className={`text-[10px] px-2 py-0.5 rounded-md font-black ${
+                                  venue.mode === 'auto_schedule'
+                                    ? 'bg-teal-600 text-white'
+                                    : venue.mode === 'manual'
+                                    ? 'bg-blue-600 text-white'
+                                    : 'bg-red-600 text-white animate-pulse'
+                                }`}
+                              >
+                                {venue.mode === 'auto_schedule'
+                                  ? '⏱️ 定刻自動進行中'
+                                  : venue.mode === 'manual'
+                                  ? '🖐️ 手動操作モード'
+                                  : '⚠️ 一時停止中'}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-amber-900 font-medium mt-0.5">
+                              {venue.mode === 'auto_schedule'
+                                ? venue.defaultNote
+                                : venue.mode === 'manual'
+                                ? '各公演の「開始」「終了」ボタンによる手動制御中'
+                                : '🚨 不測の事態・天候等によりプログラムが一時停止されています'}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Mode Toggle Buttons */}
+                        <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-auto">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              venue.setMode('auto_schedule');
+                              if (onUpdateSettings) onUpdateSettings({ [venue.settingKey]: 'auto_schedule' });
+                              soundManager.playPop();
+                              setStageSaveSuccess(`${venue.name}を「定刻自動進行モード」に設定しました`);
+                              setTimeout(() => setStageSaveSuccess(''), 2500);
+                            }}
+                            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                              venue.mode === 'auto_schedule'
+                                ? 'bg-teal-700 text-white font-black shadow-xs'
+                                : 'bg-white/80 hover:bg-white text-slate-700 border border-slate-300'
                             }`}
                           >
-                            {hallOperationMode === 'auto_schedule'
-                              ? '⏱️ 定刻自動進行中'
-                              : hallOperationMode === 'manual'
-                              ? '🖐️ 手動操作モード'
-                              : '⚠️ 一時停止中'}
-                          </span>
+                            ⏱️ 定刻自動
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              venue.setMode('manual');
+                              if (onUpdateSettings) onUpdateSettings({ [venue.settingKey]: 'manual' });
+                              soundManager.playPop();
+                              setStageSaveSuccess(`${venue.name}を「手動操作モード」に設定しました`);
+                              setTimeout(() => setStageSaveSuccess(''), 2500);
+                            }}
+                            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                              venue.mode === 'manual'
+                                ? 'bg-blue-700 text-white font-black shadow-xs'
+                                : 'bg-white/80 hover:bg-white text-slate-700 border border-slate-300'
+                            }`}
+                          >
+                            🖐️ 手動操作
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              venue.setMode('paused');
+                              if (onUpdateSettings) onUpdateSettings({ [venue.settingKey]: 'paused' });
+                              soundManager.playEmergencyAlert();
+                              setStageSaveSuccess(`⚠️ ${venue.name}の進行を一時停止しました`);
+                              setTimeout(() => setStageSaveSuccess(''), 2500);
+                            }}
+                            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                              venue.mode === 'paused'
+                                ? 'bg-red-600 text-white font-black shadow-xs animate-pulse'
+                                : 'bg-red-100 hover:bg-red-200 text-red-800 border border-red-300'
+                            }`}
+                          >
+                            ⏸️ 一時停止
+                          </button>
                         </div>
-                        <p className="text-[11px] text-amber-900 font-medium">
-                          {hallOperationMode === 'auto_schedule'
-                            ? '基本無人のため定刻スケジュール通り自動進行中（不測の事態時は停止または手動に切替可能）'
-                            : hallOperationMode === 'manual'
-                            ? '各公演の開始・終了ボタンによる手動制御中'
-                            : '🚨 不測の事態によりプログラムが一時停止されています'}
-                        </p>
                       </div>
                     </div>
+                  ))}
+              </div>
 
                     {/* Mode Toggle Buttons */}
                     <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-auto">
@@ -2504,6 +2605,8 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     openHoursDay2,
                     publicHours: `${openHoursDay1} / ${openHoursDay2}`,
                     hallCustomName,
+                    gymOperationMode,
+                    courtyardOperationMode,
                     hallOperationMode,
                     activeCountdownId,
                     countdownLabel: activeSlot?.title || '南高祭 開催まで',
