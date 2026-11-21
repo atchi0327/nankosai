@@ -2660,7 +2660,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                       />
                       <input
                         required
-                        placeholder="4桁暗証コード"
+                        placeholder="シークレットコード"
                         value={newSpotCode}
                         onChange={(e) => setNewSpotCode(e.target.value)}
                         className="p-2 bg-slate-50 border rounded-lg font-bold font-mono"
