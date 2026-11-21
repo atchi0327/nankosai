@@ -737,7 +737,7 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
         {/* Emergency Banner (Top Alert) */}
         <EmergencyBanner
           announcements={enrichedAnnouncements}
-          onOpenAllAnnouncements={() => setIsNotificationOpen(true)}
+          onOpenNotifications={() => setIsNotificationOpen(true)}
         />
 
         {/* Main Content Container */}
