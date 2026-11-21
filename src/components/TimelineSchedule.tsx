@@ -371,14 +371,15 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
                         (currentUser.role === 'admin' ||
                           (currentUser.role === 'stage_staff' &&
                             (currentUser.assignedStageEventId === event.id ||
-                              currentUser.displayName === event.performer))) && (
+                              currentUser.displayName?.trim() === event.performer?.trim()))) && (
                           <button
                             type="button"
                             onClick={(e) => {
+                              e.preventDefault();
                               e.stopPropagation();
                               onEditStageEvent(event.id);
                             }}
-                            className="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-black flex items-center gap-1 shrink-0 transition-all cursor-pointer"
+                            className="relative z-10 px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-black flex items-center gap-1 shrink-0 transition-all cursor-pointer"
                             title="関係者用：この公演の詳細を編集"
                           >
                             <span>✏️ 詳細編集</span>
