@@ -289,6 +289,9 @@ export interface FestivalSettings {
   countdownTargetDate?: string;
   countdownLabel?: string;
   hallOperationMode?: 'auto' | 'manual' | 'paused';
+  gymOperationMode?: 'auto_schedule' | 'manual' | 'paused';
+  courtyardOperationMode?: 'auto_schedule' | 'manual' | 'paused';
+  hallOperationMode?: 'auto_schedule' | 'manual' | 'paused';
   hallCustomName?: string; // e.g. "ホール"
   greetings?: GreetingMessage[];
   moduleVisibility?: ModuleVisibility;
