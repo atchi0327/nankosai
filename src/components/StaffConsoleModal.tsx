@@ -56,7 +56,8 @@ import {
   ToggleRight,
   HelpCircle,
   Edit3,
-  Play
+  Play,
+  Square
 } from 'lucide-react';
 import { soundManager } from '../utils/soundEffects';
 
@@ -2168,16 +2169,16 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                             <div className="grid grid-cols-2 gap-2">
                               <button
                                 type="button"
-                                onClick={() => handleStageStartNow(ev)}
+                                onClick={() => handleQuickStartStage(ev)}
                                 className={`py-2 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-xs ${
-                                  ev.status === 'performing'
+                                  ev.status === 'in_progress'
                                     ? 'bg-emerald-600 text-white ring-2 ring-emerald-300'
                                     : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300'
                                 }`}
                               >
                                 <Play className="w-3.5 h-3.5 fill-current" />
                                 <span>
-                                  {ev.status === 'performing'
+                                  {ev.status === 'in_progress'
                                     ? '公演中 (開始時刻を更新)'
                                     : '公演開始 (今すぐ開始)'}
                                 </span>
@@ -2185,19 +2186,18 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
 
                               <button
                                 type="button"
-                                onClick={() => handleStageEndNow(ev)}
+                                onClick={() => handleQuickEndStage(ev)}
                                 className={`py-2 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-xs ${
-                                  ev.status === 'finished'
+                                  ev.status === 'ended'
                                     ? 'bg-slate-600 text-white'
                                     : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300'
                                 }`}
                               >
                                 <Square className="w-3.5 h-3.5 fill-current" />
-                                <span>{ev.status === 'finished' ? '終了済み' : '公演終了'}</span>
+                                <span>{ev.status === 'ended' ? '終了済み' : '公演終了'}</span>
                               </button>
                             </div>
 
-                           
                             {/* Delay Controls & Quick Status Row */}
                             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                               {/* Delay Adjuster */}
@@ -2205,28 +2205,28 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                                 <span className="text-[11px] font-bold text-slate-600 px-1.5">遅延:</span>
                                 <button
                                   type="button"
-                                  onClick={() => handleAdjustDelay(ev, -5)}
+                                  onClick={() => handleQuickAdjustDelay(ev, -5)}
                                   className="px-2 py-1 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-[11px] font-black text-slate-700 cursor-pointer"
                                 >
                                   -5分
                                 </button>
                                 <span
                                   className={`px-2 py-0.5 text-xs font-black min-w-[44px] text-center ${
-                                    delay > 0 ? 'text-amber-700' : 'text-slate-600'
+                                    (ev.delayMinutes || 0) > 0 ? 'text-amber-700' : 'text-slate-600'
                                   }`}
                                 >
-                                  {delay > 0 ? `+${delay}分` : '0分'}
+                                  {(ev.delayMinutes || 0) > 0 ? `+${ev.delayMinutes}分` : '0分'}
                                 </span>
                                 <button
                                   type="button"
-                                  onClick={() => handleAdjustDelay(ev, 5)}
+                                  onClick={() => handleQuickAdjustDelay(ev, 5)}
                                   className="px-2 py-1 bg-amber-50 hover:bg-amber-100 border border-amber-300 rounded-lg text-[11px] font-black text-amber-800 cursor-pointer"
                                 >
                                   +5分
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => handleAdjustDelay(ev, 10)}
+                                  onClick={() => handleQuickAdjustDelay(ev, 10)}
                                   className="px-2 py-1 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-lg text-[11px] font-black text-amber-900 cursor-pointer"
                                 >
                                   +10分
