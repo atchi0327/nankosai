@@ -442,10 +442,10 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
                 </div>
 
                 {/* Staff Quick Edit */}
-                {canStaffEdit && onOpenStaffConsole && (
+                {canStaffEdit && onEditStageEvent && (
                   <div className="mt-4 pt-3 border-t border-slate-100 flex justify-end">
                     <button
-                      onClick={() => onOpenStaffConsole('schedule', event.id)}
+                      onClick={() => onEditStageEvent('schedule', event.id)}
                       className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1 shadow-xs"
                     >
                       <Sliders className="w-3.5 h-3.5" />
