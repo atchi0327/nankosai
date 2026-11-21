@@ -437,20 +437,30 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
         }
       } else if (currentUser.role === 'stage_staff') {
         setActiveTab('schedule');
-        if (currentUser.assignedStageEventId) {
-          setSelectedStageEventId(currentUser.assignedStageEventId);
-          const assignedEv = timeline.find((t) => t.id === currentUser.assignedStageEventId);
+        const targetId = initialSelectedStageEventId || currentUser.assignedStageEventId;
+        if (targetId) {
+          setSelectedStageEventId(targetId);
+          const assignedEv = timeline.find((t) => t.id === targetId);
           if (assignedEv) {
             setStageOpsDayFilter(assignedEv.day);
             setStageOpsVenueFilter(assignedEv.stageId as any);
+            handleStartEditStageDetail(assignedEv);
           }
         }
       } else {
         if (initialTab) setActiveTab(initialTab);
         if (initialSelectedBoothId) setSelectedBoothId(initialSelectedBoothId);
-        if (initialSelectedStageEventId) setSelectedStageEventId(initialSelectedStageEventId);
+        if (initialSelectedStageEventId) {
+          setSelectedStageEventId(initialSelectedStageEventId);
+          const targetEv = timeline.find((t) => t.id === initialSelectedStageEventId);
+          if (targetEv) {
+            setStageOpsDayFilter(targetEv.day);
+            setStageOpsVenueFilter(targetEv.stageId as any);
+            handleStartEditStageDetail(targetEv);
+          }
+        }
       }
-    }
+    
   }, [currentUser, initialTab, initialSelectedBoothId, initialSelectedStageEventId, isOpen]);
 
   if (!isOpen) return null;
