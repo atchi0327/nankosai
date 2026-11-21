@@ -23,19 +23,19 @@ import { FESTIVAL_OFFICIAL_GUIDE } from '../data/initialData';
 interface TimelineScheduleProps {
   timeline: TimelineEvent[];
   myScheduleIds: string[];
-  currentUser?: UserSession | null;
-  settings?: FestivalSettings;
   onToggleMySchedule: (eventId: string) => void;
-  onOpenStaffConsole?: (tab: 'booth' | 'schedule' | 'lost_item' | 'bulletin' | 'emergency' | 'stamp' | 'settings', targetId?: string) => void;
+  settings?: FestivalSettings;
+  currentUser?: { role: string; assignedStageEventId?: string; displayName?: string } | null;
+  onEditStageEvent?: (eventId: string) => void;
 }
 
 export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
   timeline,
   myScheduleIds,
-  currentUser,
-  settings,
   onToggleMySchedule,
-  onOpenStaffConsole
+  settings,
+  currentUser,
+  onEditStageEvent
 }) => {
   const [selectedDay, setSelectedDay] = useState<1 | 2>(1);
   const [selectedVenue, setSelectedVenue] = useState<'all' | 'gym1' | 'courtyard' | 'hall'>('all');
@@ -365,9 +365,29 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
                       {isInProgress ? '● 開演中' : isEnded ? '終演' : '開演予定'}
                     </span>
 
-                    <button
-                      onClick={() => onToggleMySchedule(event.id)}
-                      className={`p-2 rounded-xl border transition-all ${
+                    
+                    {currentUser &&
+                        onEditStageEvent &&
+                        (currentUser.role === 'admin' ||
+                          (currentUser.role === 'stage_staff' &&
+                            (currentUser.assignedStageEventId === event.id ||
+                              currentUser.displayName === event.performer))) && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onEditStageEvent(event.id);
+                            }}
+                            className="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-black flex items-center gap-1 shrink-0 transition-all cursor-pointer"
+                            title="関係者用：この公演の詳細を編集"
+                          >
+                            <span>✏️ 詳細編集</span>
+                          </button>
+                        )}
+
+                      <button
+                        onClick={() => onToggleMySchedule(event.id)}
+                        className={`p-2 rounded-xl transition-all shrink-0 ${
                         isBookmarked
                           ? 'bg-amber-50 text-amber-600 border-amber-200'
                           : 'bg-slate-50 hover:bg-slate-100 text-slate-400 border-slate-200'
