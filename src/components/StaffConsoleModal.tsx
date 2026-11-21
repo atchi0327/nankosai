@@ -429,37 +429,33 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     }
   }, [selectedStageEventId, currentStageEvent?.id, isOpen]);
 
-  useEffect(() => {
-    if (currentUser) {
-      if (currentUser.role === 'booth_staff') {
-        setActiveTab('booth');
-        if (currentUser.assignedBoothId) {
-          setSelectedBoothId(currentUser.assignedBoothId);
-        }
-     } else if (currentUser.role === 'stage_staff') {
-      setActiveTab('schedule');
-      const targetId =
-        initialSelectedStageEventId ||
-        (initialTab === 'schedule' ? initialSelectedBoothId : undefined) ||
-        currentUser.assignedStageEventId;
-          setSelectedStageEventId(targetId);
-          const assignedEv = timeline.find((t) => t.id === targetId);
-          if (assignedEv) {
-            setStageOpsDayFilter(assignedEv.day);
-            setStageOpsVenueFilter(assignedEv.stageId as any);
-            handleStartEditStageDetail(assignedEv);
-          }
-        }
-     } else {
-      if (initialTab) setActiveTab(initialTab);
-      if (initialSelectedBoothId && initialTab !== 'schedule') {
-        setSelectedBoothId(initialSelectedBoothId);
+ useEffect(() => {
+    if (!isOpen || !currentUser) return;
+
+    if (currentUser.role === 'booth_staff') {
+      setActiveTab('booth');
+      if (currentUser.assignedBoothId) {
+        setSelectedBoothId(currentUser.assignedBoothId);
       }
-      const targetStageId =
-        initialSelectedStageEventId || (initialTab === 'schedule' ? initialSelectedBoothId : undefined);
-      if (targetStageId) {
-        setSelectedStageEventId(targetStageId);
-        const targetEv = timeline.find((t) => t.id === targetStageId);
+    } else if (currentUser.role === 'stage_staff') {
+      setActiveTab('schedule');
+      const targetId = initialSelectedStageEventId || currentUser.assignedStageEventId;
+      if (targetId) {
+        setSelectedStageEventId(targetId);
+        const assignedEv = timeline.find((t) => t.id === targetId);
+        if (assignedEv) {
+          setStageOpsDayFilter(assignedEv.day);
+          const vId = (assignedEv.stageId as string) === 'gym' ? 'gym1' : assignedEv.stageId;
+          setStageOpsVenueFilter(vId as any);
+          handleStartEditStageDetail(assignedEv);
+        }
+      }
+    } else {
+      if (initialTab) setActiveTab(initialTab);
+      if (initialSelectedBoothId) setSelectedBoothId(initialSelectedBoothId);
+      if (initialSelectedStageEventId) {
+        setSelectedStageEventId(initialSelectedStageEventId);
+        const targetEv = timeline.find((t) => t.id === initialSelectedStageEventId);
         if (targetEv) {
           setStageOpsDayFilter(targetEv.day);
           const vId = (targetEv.stageId as string) === 'gym' ? 'gym1' : targetEv.stageId;
@@ -468,8 +464,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
         }
       }
     }
-    }
-  }, [currentUser, initialTab, initialSelectedBoothId, initialSelectedStageEventId, isOpen]);
+  }, [isOpen, currentUser, initialTab, initialSelectedBoothId, initialSelectedStageEventId]);
 
   if (!isOpen) return null;
 
@@ -2270,62 +2265,65 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                                 <select
                                   value={ev.status || 'preparing'}
                                   onChange={(e) => {
+                                    const nextStatus = e.target.value as StageStatus;
                                     if (onUpdateStageEvent) {
-                                      onUpdateStageEvent(ev.id, { status: e.target.value as StageStatus });
+                                      onUpdateStageEvent(ev.id, { status: nextStatus });
                                     }
                                     soundManager.playPop();
+                                    setStageSaveSuccess(`「${ev.title}」のステータスを更新しました`);
+                                    setTimeout(() => setStageSaveSuccess(''), 2000);
                                   }}
-                                  className="p-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-800"
+                                  className="p-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-800 cursor-pointer"
                                 >
-                                  <option value="preparing">準備中</option>
-                                  <option value="standby">まもなく開始</option>
-                                  <option value="performing">公演中</option>
-                                  <option value="delayed">遅延中</option>
-                                  <option value="finished">終了</option>
+                                  <option value="preparing">⏳ 準備中</option>
+                                  <option value="in_progress">🔴 進行中 (NOW)</option>
+                                  <option value="ended">⚪ 終了</option>
                                 </select>
-
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setSelectedStageEventId(ev.id);
-                                    setStageStatusMessage(ev.statusMessage || '');
-                                  }}
-                                  className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer"
-                                  title="アナウンス・詳細備考を編集"
-                                >
-                                  <MessageSquare className="w-3 h-3" />
-                                  <span>アナウンス</span>
-                                </button>
                               </div>
                             </div>
 
-                            {/* Inline Announcement Input when selected */}
-                            {selectedStageEventId === ev.id && (
-                              <div className="flex items-center gap-1.5 pt-1 animate-in fade-in">
-                                <input
-                                  value={stageStatusMessage}
-                                  onChange={(e) => setStageStatusMessage(e.target.value)}
-                                  placeholder="例: 機材転換のため5分ほど押しています"
-                                  className="flex-1 p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-medium"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() => {
+                            {/* Direct Inline Announcement & Delay Message Editor */}
+                            <div className="flex items-center gap-1.5 pt-1">
+                              <input
+                                type="text"
+                                defaultValue={ev.statusMessage || ''}
+                                key={`${ev.id}-${ev.statusMessage || ''}`}
+                                onChange={(e) => {
+                                  setSelectedStageEventId(ev.id);
+                                  setStageStatusMessage(e.target.value);
+                                }}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    const val = (e.target as HTMLInputElement).value.trim();
                                     if (onUpdateStageEvent) {
-                                      onUpdateStageEvent(ev.id, {
-                                        statusMessage: stageStatusMessage.trim() || undefined
-                                      });
+                                      onUpdateStageEvent(ev.id, { statusMessage: val || '' });
                                     }
                                     soundManager.playPop();
-                                    setStageSaveSuccess(`「${ev.title}」のアナウンスを更新しました`);
+                                    setStageSaveSuccess(`「${ev.title}」の進行・遅延メッセージを更新しました`);
                                     setTimeout(() => setStageSaveSuccess(''), 2500);
-                                  }}
-                                  className="px-3 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-xs font-black cursor-pointer shrink-0"
-                                >
-                                  反映
-                                </button>
-                              </div>
-                            )}
+                                  }
+                                }}
+                                placeholder="進行・遅延メッセージを入力（例: 機材転換のため5分押しています）"
+                                className="flex-1 p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-bold text-slate-800 focus:bg-white focus:ring-1 focus:ring-teal-500"
+                              />
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  const inputEl = e.currentTarget.previousElementSibling as HTMLInputElement | null;
+                                  const val = (inputEl ? inputEl.value : stageStatusMessage).trim();
+                                  if (onUpdateStageEvent) {
+                                    onUpdateStageEvent(ev.id, { statusMessage: val || '' });
+                                  }
+                                  soundManager.playPop();
+                                  setStageSaveSuccess(`「${ev.title}」の進行・遅延メッセージを更新しました`);
+                                  setTimeout(() => setStageSaveSuccess(''), 2500);
+                                }}
+                                className="px-3 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-xs font-black cursor-pointer shrink-0"
+                              >
+                                反映
+                              </button>
+                            </div>
                           </div>
                         ) : (
                           <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 font-medium">
