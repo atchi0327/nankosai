@@ -420,7 +420,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
       setLogoUrl(currentBooth.logoUrl);
       setLogoIcon(currentBooth.logoIcon || '🎪');
     }
-  }, [selectedBoothId, currentBooth?.id, isOpen]);
+  }, [selectedBoothId, currentBooth?.id, currentBooth?.congestion, isOpen]);
 
   useEffect(() => {
     if (currentStageEvent) {
