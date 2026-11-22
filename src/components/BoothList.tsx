@@ -1,4 +1,4 @@
-const [onlyFavoritesimport React, { useState } from 'react';
+import React, { useState } from 'react';
 import { Booth, Building, CongestionLevel, UserSession, BoothCategory } from '../types';
 import { FESTIVAL_OFFICIAL_GUIDE } from '../data/initialData';
 import { CongestionBadge } from './CongestionBadge';
