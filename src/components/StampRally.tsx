@@ -561,17 +561,11 @@ export const StampRally: React.FC<StampRallyProps> = ({
                     <p className="text-xs text-slate-500 truncate mt-0.5 flex items-center gap-1">
                       <span>📍 {spot.location}</span>
                       {spot.hint && !spot.collected && (
-                        <span className="text-[11px] text-amber-800 bg-amber-50 px-1.5 py-0.2 rounded font-medium truncate max-w-[150px]">
+                        <span className="text-[11px] text-amber-800 bg-amber-50 px-1.5 py-0.2 rounded font-medium truncate max-w-[180px]">
                           💡 {spot.hint}
                         </span>
                       )}
                     </p>
-                  </div>
-                </div>
-
-                <div className="text-right shrink-0 z-10">
-                  <div className="text-[11px] font-bold text-orange-700 bg-orange-50 border border-orange-200 px-2.5 py-1 rounded-xl">
-                    {spot.rewardTag || '記念品対象'}
                   </div>
                 </div>
               </div>
