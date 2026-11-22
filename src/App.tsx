@@ -744,12 +744,12 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
     setActiveTab('map');
   };
 
-  // Open staff console helper
+ // Open staff console helper
   const handleOpenStaffConsole = (tab?: StaffConsoleTab, boothId?: string, stageEventId?: string) => {
     setSelectedBoothForDetail(null);
-    if (tab) setStaffConsoleTab(tab);
-    if (boothId) setStaffConsoleBoothId(boothId);
-    if (stageEventId) setStaffConsoleStageEventId(stageEventId);
+    if (tab) setStaffConsoleInitialTab(tab);
+    if (boothId) setStaffConsoleInitialBoothId(boothId);
+    if (stageEventId) setStaffConsoleInitialStageEventId(stageEventId);
     setIsStaffConsoleOpen(true);
   };
 
@@ -1011,7 +1011,7 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
       {/* Staff Console Modal */}
       <StaffConsoleModal
         isOpen={isStaffConsoleOpen}
-        onClose={() => setIsStaffConsoleOpen(false)}
+        onClose={() => set(false)}
         initialTab={staffConsoleInitialTab}
         initialSelectedBoothId={staffConsoleInitialBoothId}
         initialSelectedStageEventId={staffConsoleInitialStageEventId}
