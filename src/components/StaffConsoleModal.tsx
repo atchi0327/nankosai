@@ -1362,8 +1362,14 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                       key={level.id}
                       type="button"
                       onClick={() => {
+                        const nextCongestion = level.id as CongestionLevel;
                         soundManager.playPop();
-                        setCongestion(level.id as CongestionLevel);
+                        setCongestion(nextCongestion);
+                        if (selectedBoothId) {
+                          onUpdateBooth(selectedBoothId, { congestion: nextCongestion });
+                          setBoothSaveSuccess(`混雑状況を「${level.label}」に即時反映しました`);
+                          setTimeout(() => setBoothSaveSuccess(''), 2000);
+                        }
                       }}
                       className={`p-2 rounded-xl border-2 transition-all text-center cursor-pointer ${level.color} ${
                         congestion === level.id ? 'ring-2 ring-slate-800 font-black shadow-xs' : 'opacity-65 hover:opacity-100'
