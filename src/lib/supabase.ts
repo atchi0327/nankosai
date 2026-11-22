@@ -620,7 +620,18 @@ export async function loadStampSpotsFromSupabase(): Promise<StampSpot[] | null> 
       console.warn('Supabase fetch stamp_spots error:', error.message);
       return null;
     }
-    return (data || []) as StampSpot[];
+
+    return (data || []).map((row: any) => ({
+      id: row.id,
+      title: row.title,
+      location: row.location,
+      hint: row.hint || '',
+      icon: row.icon || '🏆',
+      secretCode: row.secret_code ?? row.secretCode ?? '',
+      collected: false,
+      order: row.order ?? 1,
+      rewardTag: row.reward_tag ?? row.rewardTag ?? '景品引換',
+    }));
   } catch (err) {
     console.warn('Supabase loadStampSpots failed:', err);
     return null;
@@ -630,9 +641,20 @@ export async function loadStampSpotsFromSupabase(): Promise<StampSpot[] | null> 
 export async function saveStampSpotToSupabase(spot: StampSpot): Promise<boolean> {
   if (!supabase) return false;
   try {
+    const payload = {
+      id: spot.id,
+      title: spot.title,
+      location: spot.location,
+      hint: spot.hint || '',
+      icon: spot.icon || '🏆',
+      secret_code: spot.secretCode || '',
+      order: spot.order ?? 1,
+      reward_tag: spot.rewardTag || '景品引換',
+    };
+
     const { error } = await supabase
       .from('stamp_spots')
-      .upsert(spot, { onConflict: 'id' });
+      .upsert(payload, { onConflict: 'id' });
     if (error) throw error;
     return true;
   } catch (err) {
