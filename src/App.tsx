@@ -964,8 +964,8 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
       {/* Booth Detail Modal (Menu / Highlights / Allergens / SNS) */}
       <BoothDetailModal
         isOpen={selectedBoothForDetail !== null}
-        onClose={() => setSelectedBoothForDetail(null)}
-        booth={selectedBoothForDetail}
+        onClose={() => setSelectedBooth(null)}
+        booth={booths.find((b) => b.id === selectedBooth.id) || selectedBooth}
         isFavorite={selectedBoothForDetail ? favorites.includes(selectedBoothForDetail.id) : false}
         onToggleFavorite={handleToggleFavorite}
         onViewOnMap={handleViewBoothOnMap}
