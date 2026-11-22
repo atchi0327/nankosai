@@ -132,7 +132,24 @@ export const HomeView: React.FC<HomeViewProps> = ({
   }, [settings.countdowns, settings.activeCountdownId, settings.countdownTargetDate, settings.countdownLabel]);
 
   // Featured booths (high favorite or vacant)
-  const popularBooths = [...booths].sort((a, b) => b.favoriteCount - a.favoriteCount).slice(0, 3);
+  const congestionPriority: Record<string, number> = {
+    vacant: 1,
+    moderate: 2,
+    crowded: 3,
+    very_crowded: 4,
+    sold_out: 5,
+  };
+
+  const popularBooths = [...booths]
+    .sort((a, b) => {
+      const pA = congestionPriority[a.congestion] ?? 99;
+      const pB = congestionPriority[b.congestion] ?? 99;
+      if (pA !== pB) {
+        return pA - pB;
+      }
+      return (b.favoriteCount || 0) - (a.favoriteCount || 0);
+    })
+    .slice(0, 3);
   const unreadAnnouncements = announcements.slice(0, 2);
 
   return (
@@ -356,16 +373,20 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <span
                   className={`font-black ${
                     booth.congestion === 'vacant'
-                      ? 'text-emerald-600'
+                      ? 'text-[#00796B]'
                       : booth.congestion === 'moderate'
-                      ? 'text-blue-600'
+                      ? 'text-[#8B4513]'
                       : booth.congestion === 'crowded'
-                      ? 'text-amber-600'
-                      : 'text-red-600'
+                      ? 'text-[#E65100]'
+                      : booth.congestion === 'very_crowded'
+                      ? 'text-[#C62828]'
+                      : 'text-[#6A1B9A]'
                   }`}
                 >
-                  {booth.congestion === 'vacant'
-                    ? 'すぐ入れる'
+                  {booth.congestion === 'sold_out'
+                    ? '整理券 / 完売'
+                    : booth.congestion === 'vacant'
+                    ? '空いている'
                     : `${booth.waitTimeMinutes}分待ち`}
                 </span>
               </div>
