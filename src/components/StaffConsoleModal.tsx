@@ -1352,11 +1352,11 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                 <label className="text-xs font-black text-slate-700">混雑状況（リアルタイム反映）</label>
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 text-xs font-bold">
                   {[
-                    { id: 'vacant', label: '🟢 空きあり', color: 'border-emerald-400 text-emerald-800 bg-emerald-50' },
-                    { id: 'moderate', label: '🟡 やや混雑', color: 'border-amber-400 text-amber-800 bg-amber-50' },
-                    { id: 'crowded', label: '🟠 混雑中', color: 'border-orange-400 text-orange-800 bg-orange-50' },
+                    { id: 'vacant', label: '🟢 すぐ体験・購入可', color: 'border-emerald-400 text-emerald-800 bg-emerald-50' },
+                    { id: 'moderate', label: '🔵 やや混雑', color: 'border-sky-400 text-sky-800 bg-sky-50' },
+                    { id: 'crowded', label: '🟡 混雑', color: 'border-amber-400 text-amber-800 bg-amber-50' },
                     { id: 'very_crowded', label: '🔴 大混雑', color: 'border-red-400 text-red-800 bg-red-50' },
-                    { id: 'sold_out', label: '⚫ 完売・終了', color: 'border-slate-400 text-slate-800 bg-slate-100' }
+                    { id: 'sold_out', label: '⚫ 完売・本日分終了', color: 'border-slate-400 text-slate-800 bg-slate-100' }
                   ].map((level) => (
                     <button
                       key={level.id}
