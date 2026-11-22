@@ -77,6 +77,7 @@ interface StaffConsoleModalProps {
   initialTab?: StaffConsoleTab;
   initialSelectedBoothId?: string;
   initialSelectedStageEventId?: string;
+  isDirectBoothEdit?: boolean;
   currentUser: UserSession | null;
   onOpenLogin: () => void;
   booths: Booth[];
@@ -128,8 +129,9 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   isOpen,
   onClose,
   initialTab = 'booth',
-  initialSelectedBoothId,
+ initialSelectedBoothId,
   initialSelectedStageEventId,
+  isDirectBoothEdit = false,
   currentUser,
   onOpenLogin,
   booths,
@@ -1236,7 +1238,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     <Store className="w-4 h-4 text-[#FF6B6B]" />
                     <span>対象ブース</span>
                   </label>
-                  {currentUser.role === 'admin' && (
+                 {currentUser.role === 'admin' && !isDirectBoothEdit && (
                     <button
                       onClick={() => setIsCreatingBooth((p) => !p)}
                       className="px-2.5 py-1 bg-[#2F2F2F] text-white hover:bg-black rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer"
@@ -1247,7 +1249,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                   )}
                 </div>
 
-                {currentUser.role === 'admin' ? (
+                {currentUser.role === 'admin' && !isDirectBoothEdit ? (
                   <select
                     value={selectedBoothId}
                     onChange={(e) => setSelectedBoothId(e.target.value)}
