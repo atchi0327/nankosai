@@ -513,9 +513,9 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   }
 
   // --- Handlers for Booth management ---
-  const handleSaveBooth = () => {
+    const handleSaveBooth = () => {
     if (!currentBooth) return;
-    onUpdateBooth(selectedBoothId, {
+    onUpdateBooth(currentBooth.id, {
       congestion,
       waitTimeMinutes: waitTime,
       statusMessage: statusMessage.trim() || '混雑状況を更新しました',
@@ -1368,11 +1368,13 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                       key={level.id}
                       type="button"
                       onClick={() => {
+                        const targetId = currentBooth?.id || selectedBoothId;
                         const nextCongestion = level.id as CongestionLevel;
                         soundManager.playPop();
                         setCongestion(nextCongestion);
-                        if (selectedBoothId) {
-                          onUpdateBooth(selectedBoothId, { congestion: nextCongestion });
+                        if (targetId) {
+                          if (!selectedBoothId) setSelectedBoothId(targetId);
+                          onUpdateBooth(targetId, { congestion: nextCongestion });
                           setBoothSaveSuccess(`混雑状況を「${level.label}」に即時反映しました`);
                           setTimeout(() => setBoothSaveSuccess(''), 2000);
                         }
