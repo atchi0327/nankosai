@@ -185,6 +185,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   const [selectedBoothId, setSelectedBoothId] = useState<string>(effectiveBoothId);
   const [congestion, setCongestion] = useState<CongestionLevel>('moderate');
   const [waitTime, setWaitTime] = useState<number>(10);
+  const [statusMessage, setStatusMessage] = useState<string>('');
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [highlightsText, setHighlightsText] = useState<string>('');
   const [newBoothHighlights, setNewBoothHighlights] = useState<string>('');
