@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import {
   Home,
   Flame,
@@ -59,11 +59,34 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onLogout = () => {},
   onOpenStaffConsole = () => {},
   onOpenNotifications = () => {},
-  unreadNotificationsCount = 0,
+unreadNotificationsCount = 0,
   storedLostItemsCount = 0,
   stampCollectedCount = 0,
   totalStampCount = 0
 }) => {
+  const touchStartXRef = useRef<number | null>(null);
+  const touchStartYRef = useRef<number | null>(null);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (!isOpenMobile) return;
+    touchStartXRef.current = e.touches[0].clientX;
+    touchStartYRef.current = e.touches[0].clientY;
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (!isOpenMobile || touchStartXRef.current === null || touchStartYRef.current === null) return;
+    const deltaX = e.changedTouches[0].clientX - touchStartXRef.current;
+    const deltaY = e.changedTouches[0].clientY - touchStartYRef.current;
+
+    // 右から左へ50px以上スワイプし、かつ縦スクロールよりも横移動が大きい場合に閉じる
+    if (deltaX < -50 && Math.abs(deltaX) > Math.abs(deltaY)) {
+      onCloseMobile();
+    }
+
+    touchStartXRef.current = null;
+    touchStartYRef.current = null;
+  };
+
   const menuItems: {
     id: NavTabId;
     label: string;
@@ -129,16 +152,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <>
-      {/* Mobile Backdrop */}
+     {/* Mobile Backdrop */}
       {isOpenMobile && (
         <div
           onClick={onCloseMobile}
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
           className="fixed inset-0 bg-black/60 z-40 lg:hidden backdrop-blur-xs transition-opacity"
         />
       )}
 
       {/* Sidebar Container */}
       <aside
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
         className={`fixed top-0 bottom-0 left-0 z-50 lg:static lg:z-auto bg-[#2F2F2F] text-white flex flex-col transition-all duration-300 ease-in-out shrink-0 ${
           isOpenMobile ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         } ${
