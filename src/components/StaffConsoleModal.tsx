@@ -260,7 +260,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   const [stampSaveSuccess, setStampSaveSuccess] = useState('');
 
   // Sync stamp stats from props
-  useEffect(() => {
+  (() => {
     if (stampStats) {
       if (typeof stampStats.totalParticipants === 'number') setStatParticipants(stampStats.totalParticipants);
       if (typeof stampStats.totalCompletions === 'number') setStatCompletions(stampStats.totalCompletions);
@@ -431,7 +431,9 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   }, [selectedStageEventId, currentStageEvent?.id, isOpen]);
 
  useEffect(() => {
-    if (isOpen && initialSelectedBoothId && currentUser?.role !== 'booth_staff') {
+    if (!isOpen) return;
+    if (initialSelectedBoothId && currentUser?.role !== 'booth_staff') {
+      setActiveTab('booth');
       setSelectedBoothId(initialSelectedBoothId);
     }
   }, [isOpen, initialSelectedBoothId, currentUser?.role]);
