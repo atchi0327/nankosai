@@ -146,7 +146,7 @@ export const INITIAL_BOOTHS: Booth[] = [
     congestion: 'crowded',
     waitTimeMinutes: 20,
     statusMessage: '鉄板フル稼働中！出来立てアツアツをご提供しています。',
-    lastUpdated: 'たった今',
+    lastUpdated: 'ちょうど今',
     hasStamp: false,
     stampSecretCode: '2044',
     favoriteCount: 98,
