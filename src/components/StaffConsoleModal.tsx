@@ -185,8 +185,14 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   const [selectedBoothId, setSelectedBoothId] = useState<string>(effectiveBoothId);
   const [congestion, setCongestion] = useState<CongestionLevel>('moderate');
   const [waitTime, setWaitTime] = useState<number>(10);
-  const [statusMessage, setStatusMessage] = useState<string>('');
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
+  const [highlightsText, setHighlightsText] = useState<string>('');
+  const [newBoothHighlights, setNewBoothHighlights] = useState<string>('');
+  const [editingMenuId, setEditingMenuId] = useState<string | null>(null);
+  const [editMenuName, setEditMenuName] = useState<string>('');
+  const [editMenuPrice, setEditMenuPrice] = useState<string>('');
+  const [editMenuDesc, setEditMenuDesc] = useState<string>('');
+  const [editMenuAllergens, setEditMenuAllergens] = useState<string>('');
   const [logoUrl, setLogoUrl] = useState<string | undefined>(undefined);
   const [logoIcon, setLogoIcon] = useState<string>('🎪');
   const [boothSaveSuccess, setBoothSaveSuccess] = useState<string>('');
@@ -419,6 +425,8 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
       setWaitTime(currentBooth.waitTimeMinutes);
       setStatusMessage(currentBooth.statusMessage);
       setMenuItems(currentBooth.menuItems || []);
+      setHighlightsText((currentBooth.menuOrHighlights || []).join(', '));
+      setEditingMenuId(null);
       setLogoUrl(currentBooth.logoUrl);
       setLogoIcon(currentBooth.logoIcon || '🎪');
     }
@@ -519,10 +527,16 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   // --- Handlers for Booth management ---
     const handleSaveBooth = () => {
     if (!currentBooth) return;
+    const parsedHighlights = highlightsText
+      .split(/[,、]/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+
     onUpdateBooth(currentBooth.id, {
       congestion,
       waitTimeMinutes: waitTime,
       statusMessage: statusMessage.trim() || '混雑状況を更新しました',
+      menuOrHighlights: parsedHighlights,
       menuItems,
       logoUrl,
       logoIcon
@@ -601,7 +615,10 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
       mapCoordinates: { x: 50, y: 50 },
       description: newBoothDesc.trim() || '展示・販売を行います！ぜひお越しください！',
       priceRange: '¥100〜¥500',
-      menuOrHighlights: ['イチオシ商品', 'お気軽にお立ち寄りください'],
+      menuOrHighlights: newBoothHighlights
+        .split(/[,、]/)
+        .map((s) => s.trim())
+        .filter(Boolean),
       menuItems: [],
       logoIcon: '🎪',
       congestion: 'vacant',
@@ -1338,6 +1355,12 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                       onChange={(e) => setNewBoothLocation(e.target.value)}
                       className="p-2 bg-white border border-slate-300 rounded-xl font-bold"
                     />
+                    <input
+                      placeholder="サービス内容・特徴タグ（カンマ「,」区切り 例: Meta Quest 3使用, ランキング表示）"
+                      value={newBoothHighlights}
+                      onChange={(e) => setNewBoothHighlights(e.target.value)}
+                      className="sm:col-span-2 p-2 bg-white border border-slate-300 rounded-xl font-bold"
+                    />
                   </div>
                   <div className="flex justify-end gap-2 pt-1">
                     <button
@@ -1416,6 +1439,22 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     placeholder="例: 只今焼き立てをご提供中！残りわずかです"
                     className="w-full p-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-bold mt-1"
                   />
+                </div>
+                
+                {/* Service / Feature Tags (menuOrHighlights) */}
+                <div className="space-y-1.5">
+                  <label className="text-xs font-black text-slate-700">
+                    サービス内容・特徴タグ（カンマ「,」区切りで複数入力）
+                  </label>
+                  <input
+                    value={highlightsText}
+                    onChange={(e) => setHighlightsText(e.target.value)}
+                    placeholder="例: Meta Quest 3使用, ランキング表示, 自作ゲーム体験"
+                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm font-bold text-slate-800"
+                  />
+                  <p className="text-[11px] text-slate-500 font-medium">
+                    ※詳細画面に「✓ タグ名」のバッジとして表示されます（下の「変更を保存」で反映）
+                  </p>
                 </div>
               </div>
 
@@ -1520,43 +1559,153 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                 {menuItems.length === 0 ? (
                   <p className="text-xs text-slate-400 font-medium py-2">登録されたメニューはありません。</p>
                 ) : (
-                  <div className="space-y-1.5">
-                    {menuItems.map((item) => (
-                      <div
-                        key={item.id}
-                        className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-2 text-xs"
-                      >
-                        <div className="min-w-0">
-                          <span className={`font-black ${item.isSoldOut ? 'line-through text-slate-400' : 'text-slate-800'}`}>
-                            {item.name}
-                          </span>
-                          <span className="ml-2 font-mono text-slate-500 font-bold">{item.price}</span>
+                  <div className="space-y-2">
+                    {menuItems.map((item) => {
+                      const isEditing = editingMenuId === item.id;
+                      return (
+                        <div
+                          key={item.id}
+                          className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-xs"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <span className={`font-black ${item.isSoldOut ? 'line-through text-slate-400' : 'text-slate-800'}`}>
+                                {item.name}
+                              </span>
+                              <span className="ml-2 font-mono text-slate-500 font-bold">{item.price}</span>
+                              {item.description && (
+                                <p className="text-[11px] text-slate-600 mt-0.5 line-clamp-1">{item.description}</p>
+                              )}
+                              {item.allergens && item.allergens.length > 0 && (
+                                <p className="text-[10px] text-amber-700 font-bold mt-0.5">
+                                  アレルギー: {item.allergens.join(', ')}
+                                </p>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (isEditing) {
+                                    setEditingMenuId(null);
+                                  } else {
+                                    setEditingMenuId(item.id);
+                                    setEditMenuName(item.name);
+                                    setEditMenuPrice(item.price);
+                                    setEditMenuDesc(item.description || '');
+                                    setEditMenuAllergens((item.allergens || []).join(', '));
+                                  }
+                                }}
+                                className="px-2.5 py-1 rounded-lg font-bold text-xs bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 cursor-pointer"
+                              >
+                                {isEditing ? '閉じる' : '編集'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleToggleSoldOut(item.id)}
+                                className={`px-2.5 py-1 rounded-lg font-black text-xs cursor-pointer transition-colors ${
+                                  item.isSoldOut
+                                    ? 'bg-red-600 text-white'
+                                    : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
+                                }`}
+                              >
+                                {item.isSoldOut ? '完売中 (解除)' : '完売にする'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteMenuItem(item.id)}
+                                className="p-1 text-slate-400 hover:text-red-600 cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+
+                          {isEditing && (
+                            <div className="pt-2 border-t border-slate-200 space-y-2 bg-white p-2.5 rounded-lg">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <div>
+                                  <label className="text-[11px] font-bold text-slate-600">商品名</label>
+                                  <input
+                                    value={editMenuName}
+                                    onChange={(e) => setEditMenuName(e.target.value)}
+                                    className="w-full p-1.5 border border-slate-300 rounded-lg font-bold mt-0.5"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="text-[11px] font-bold text-slate-600">価格</label>
+                                  <input
+                                    value={editMenuPrice}
+                                    onChange={(e) => setEditMenuPrice(e.target.value)}
+                                    className="w-full p-1.5 border border-slate-300 rounded-lg font-bold mt-0.5"
+                                  />
+                                </div>
+                              </div>
+                              <div>
+                                <label className="text-[11px] font-bold text-slate-600">紹介文</label>
+                                <input
+                                  value={editMenuDesc}
+                                  onChange={(e) => setEditMenuDesc(e.target.value)}
+                                  placeholder="例: 焼きたて熱々！特製ソースたっぷり"
+                                  className="w-full p-1.5 border border-slate-300 rounded-lg font-medium mt-0.5"
+                                />
+                              </div>
+                              <div>
+                                <label className="text-[11px] font-bold text-slate-600">
+                                  アレルギー表示（カンマ「,」区切り）
+                                </label>
+                                <input
+                                  value={editMenuAllergens}
+                                  onChange={(e) => setEditMenuAllergens(e.target.value)}
+                                  placeholder="例: 卵, 乳, 小麦（ない場合は なし）"
+                                  className="w-full p-1.5 border border-slate-300 rounded-lg font-bold mt-0.5"
+                                />
+                              </div>
+                              <div className="flex justify-end gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingMenuId(null)}
+                                  className="px-2.5 py-1 bg-slate-200 text-slate-700 rounded-lg font-bold cursor-pointer"
+                                >
+                                  キャンセル
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const targetId = currentBooth?.id || selectedBoothId;
+                                    const parsedAllergens = editMenuAllergens
+                                      .split(/[,、]/)
+                                      .map((s) => s.trim())
+                                      .filter(Boolean);
+                                    const updated = menuItems.map((m) =>
+                                      m.id === item.id
+                                        ? {
+                                            ...m,
+                                            name: editMenuName.trim() || m.name,
+                                            price: editMenuPrice.trim() || m.price,
+                                            description: editMenuDesc.trim() || undefined,
+                                            allergens: parsedAllergens.length > 0 ? parsedAllergens : ['なし']
+                                          }
+                                        : m
+                                    );
+                                    setMenuItems(updated);
+                                    if (targetId) {
+                                      onUpdateBooth(targetId, { menuItems: updated });
+                                    }
+                                    setEditingMenuId(null);
+                                    soundManager.playPop();
+                                  }}
+                                  className="px-3 py-1 bg-teal-600 hover:bg-teal-700 text-white rounded-lg font-black cursor-pointer"
+                                >
+                                  メニューを保存
+                                </button>
+                              </div>
+                            </div>
+                          )}
                         </div>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => handleToggleSoldOut(item.id)}
-                            className={`px-2.5 py-1 rounded-lg font-black text-xs cursor-pointer transition-colors ${
-                              item.isSoldOut
-                                ? 'bg-red-600 text-white'
-                                : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
-                            }`}
-                          >
-                            {item.isSoldOut ? '完売中 (解除)' : '完売にする'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteMenuItem(item.id)}
-                            className="p-1 text-slate-400 hover:text-red-600 cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
-                )}
-              </div>
 
               {/* Action Buttons */}
               <div className="flex items-center justify-between pt-3 border-t border-slate-200">
@@ -2180,7 +2329,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
 
                               <div className="sm:col-span-2">
                                 <label className="font-bold text-slate-700 text-[11px]">
-                                  演奏曲目・見どころタグ（カンマ「、」区切りで複数入力）
+                                  演奏曲目・見どころタグ（カンマ「,」区切りで複数入力）
                                 </label>
                                 <input
                                   value={editStageHighlights}
