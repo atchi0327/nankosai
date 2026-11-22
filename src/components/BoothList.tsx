@@ -154,9 +154,6 @@ if (onlyStamps && !booth.hasStamp) {
     return true;
   });
 
-    return true;
-  });
-
   // Smart Recommended Score Calculation:
   // Vacancy (+100) > Moderate (+60) > Crowded (+20) > Very Crowded (0) > Sold out (-50)
   // + Favorite count weighting + wait time penalty
