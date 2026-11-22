@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+const [onlyFavoritesimport React, { useState } from 'react';
 import { Booth, Building, CongestionLevel, UserSession, BoothCategory } from '../types';
 import { FESTIVAL_OFFICIAL_GUIDE } from '../data/initialData';
 import { CongestionBadge } from './CongestionBadge';
@@ -64,17 +64,37 @@ export const BoothList: React.FC<BoothListProps> = ({
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedBuilding, setSelectedBuilding] = useState<string>('all');
   const [selectedCongestionFilter, setSelectedCongestionFilter] = useState<string>('all');
-  const [onlyFavorites, setOnlyFavorites] = useState(false);
+const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [onlyStamps, setOnlyStamps] = useState(false);
-  const [excludedAllergens, setExcludedAllergens] = useState<string[]>([]);
+  const [excludedAllergens, setExcludedAllergens] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('nankosai_excluded_allergens');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
   const [sortBy, setSortBy] = useState<'recommended' | 'waitTimeAsc' | 'favorites' | 'name'>('recommended');
 
   const allergenOptions = ['卵', '乳', '小麦', 'そば', '落花生', 'えび', 'かに', 'くるみ', '大豆'];
 
   const toggleExcludedAllergen = (allergen: string) => {
-    setExcludedAllergens((prev) =>
-      prev.includes(allergen) ? prev.filter((a) => a !== allergen) : [...prev, allergen]
-    );
+    setExcludedAllergens((prev) => {
+      const next = prev.includes(allergen)
+        ? prev.filter((a) => a !== allergen)
+        : [...prev, allergen];
+      try {
+        localStorage.setItem('nankosai_excluded_allergens', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const clearExcludedAllergens = () => {
+    setExcludedAllergens([]);
+    try {
+      localStorage.removeItem('nankosai_excluded_allergens');
+    } catch {}
   };
 
   // Accordion state for official rules
@@ -422,68 +442,8 @@ if (onlyStamps && !booth.hasStamp) {
               <span>スタンプ対象のみ</span>
             </button>
           </div>
-        </div>
 
-        {/* Allergen Exclusion Filter */}
-        <div className="pt-2.5 border-t border-slate-100 space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-              <Utensils className="w-3.5 h-3.5 text-amber-600" />
-              アレルギー除外絞り込み（選択したアレルゲンを含まないメニューがあるブースを表示）
-            </span>
-            {excludedAllergens.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setExcludedAllergens([])}
-                className="text-[11px] font-bold text-rose-600 hover:text-rose-700"
-              >
-                アレルギー選択を解除
-              </button>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {allergenOptions.map((allergen) => {
-              const isSelected = excludedAllergens.includes(allergen);
-              return (
-                <button
-                  key={allergen}
-                  type="button"
-                  onClick={() => toggleExcludedAllergen(allergen)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    isSelected
-                      ? 'bg-amber-600 text-white shadow-xs'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  {isSelected ? `✓ ${allergen} 除外` : allergen}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-{/* Sort Control */}
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-500 font-medium flex items-center gap-1">
-              <ArrowUpDown className="w-3.5 h-3.5" /> 並び替え:
-            </span>
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
-              className="px-3 py-1.5 rounded-lg bg-slate-100 border-none text-xs font-bold text-slate-800 focus:ring-2 focus:ring-[#FF6B6B]"
-            >
-              <option value="recommended">✨ おすすめ順（空き状況・人気度）</option>
-              <option value="waitTimeAsc">⏱️ 待ち時間が短い順</option>
-              <option value="favorites">★ お気に入り数が多い順</option>
-              <option value="name">🔤 50音順</option>
-            </select>
-          </div>
-        </div>
-
-        {/* Allergen Exclusion Filter */}
-        <div className="pt-2.5 border-t border-slate-100 space-y-2">
-          <div className="flex items-center justify-between">
-{/* Sort Control */}
+          {/* Sort Control */}
           <div className="flex items-center gap-2">
             <span className="text-xs text-slate-500 font-medium flex items-center gap-1">
               <ArrowUpDown className="w-3.5 h-3.5" /> 並び替え:
@@ -511,7 +471,7 @@ if (onlyStamps && !booth.hasStamp) {
             {excludedAllergens.length > 0 && (
               <button
                 type="button"
-                onClick={() => setExcludedAllergens([])}
+                onClick={clearExcludedAllergens}
                 className="text-[11px] font-bold text-rose-600 hover:text-rose-700"
               >
                 アレルギー選択を解除
@@ -566,7 +526,7 @@ if (onlyStamps && !booth.hasStamp) {
               setSelectedCongestionFilter('all');
               setOnlyFavorites(false);
               setOnlyStamps(false);
-              setExcludedAllergens([]);
+              clearExcludedAllergens();
             }}
             className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold"
           >
