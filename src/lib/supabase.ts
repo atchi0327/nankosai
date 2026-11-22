@@ -44,8 +44,8 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured()
  * E.g., "8/31 14:30" or "8/30 18:15" so Day 1 and Day 2 announcements never mix up!
  */
 export function formatTimestampDisplay(raw: string | undefined | null): string {
-  if (!raw) return 'たった今 更新';
-  if (raw.includes('分前') || raw.includes('更新') || raw.includes('たった今')) {
+  if (!raw) return 'ちょうど今 更新';
+  if (raw.includes('分前') || raw.includes('更新') || raw.includes('ちょうど今')) {
     return raw;
   }
   try {
