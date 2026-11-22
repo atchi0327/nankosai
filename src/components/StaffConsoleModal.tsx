@@ -764,50 +764,20 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   };
 
   const handleSaveStageDetail = (eventId: string) => {
-    if (!onUpdateStageEvent || !editStageTitle.trim()) return;
-
-    const targetEv = timeline.find((t) => t.id === eventId);
-    const canEdit =
-      currentUser.role === 'admin' ||
-      (currentUser.role === 'stage_staff' &&
-        targetEv &&
-        (currentUser.assignedStageEventId === targetEv.id ||
-          currentUser.displayName === targetEv.performer));
-
-    if (!canEdit) {
-      alert('⚠️ 他団体の公演情報は編集できません。');
-      return;
-    }
-
-    const locationName =
-      editStageVenueId === 'gym1'
-        ? settings?.gymCustomName || '第1体育館'
-        : editStageVenueId === 'courtyard'
-        ? settings?.courtyardCustomName || '中庭'
-        : settings?.hallCustomName || '視聴覚ホール';
-
     const parsedHighlights = editStageHighlights
-      .split(/[,、\n]/)
+      .split(/[,、]/)
       .map((s) => s.trim())
       .filter(Boolean);
 
     onUpdateStageEvent(eventId, {
       title: editStageTitle.trim(),
-      performer: editStagePerformer.trim() || '出演団体',
-      day: editStageDay,
-      startTime: editStageStartTime.trim(),
-      endTime: editStageEndTime.trim(),
-      stageId: editStageVenueId as any,
-      stageLocation: locationName,
-      category: editStageCategory as any,
+      performer: editStagePerformer.trim(),
       description: editStageDesc.trim(),
       highlights: parsedHighlights
     });
 
-    soundManager.playPop();
     setEditingStageId(null);
-    setStageSaveSuccess(`「${editStageTitle.trim()}」の公演詳細情報を更新しました`);
-    setTimeout(() => setStageSaveSuccess(''), 3000);
+    soundManager.playSuccess();
   };
 
   const handleCreateStageEvent = (e: React.FormEvent) => {
