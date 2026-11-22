@@ -258,7 +258,7 @@ export function checkIsBanned(
 
 export interface AccountCredential {
   id: string; // e.g. "acc-admin", "acc-booth-3c"
-  emailOrId: string; // "t26221mv@sapporo-minami-hs.info" or "atchi0327@gmail.com"
+  emailOrId: string; // e.g. "admin@festival.local" or "booth-3c"
   password: string;
   role: StaffRole;
   displayName: string;
