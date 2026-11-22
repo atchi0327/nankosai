@@ -626,16 +626,9 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
 // --- Supabase スタンプスポット同期・管理ハンドラ ---
   const fetchStampSpots = async () => {
     const isAdmin = currentUser?.role === 'admin';
-    const columns = isAdmin
-      ? 'id, title, location, hint, icon, secret_code, "order", reward_tag'
-      : 'id, title, location, hint, icon, "order", reward_tag';
+    const spots = await loadStampSpotsFromSupabase();
 
-    const { data, error } = await supabase
-      .from('stamp_spots')
-      .select(columns)
-      .order('order', { ascending: true });
-
-    if (!error && data && data.length > 0) {
+    if (spots && spots.length > 0) {
       let savedIds: string[] = [];
       try {
         savedIds = JSON.parse(localStorage.getItem('minami_collected_stamp_ids') || '[]');
@@ -643,16 +636,10 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
 
       setStampSpots((prev) => {
         const collectedMap = new Map(prev.map((s) => [s.id, s.collected]));
-        return data.map((row: any) => ({
-          id: row.id,
-          title: row.title,
-          location: row.location,
-          hint: row.hint || '',
-          icon: row.icon || '🏆',
-          secretCode: row.secret_code || '',
-          collected: collectedMap.get(row.id) || savedIds.includes(row.id) || false,
-          order: row.order || 1,
-          rewardTag: row.reward_tag || '景品引換',
+        return spots.map((spot: any) => ({
+          ...spot,
+          secretCode: isAdmin ? spot.secretCode || '' : '',
+          collected: collectedMap.get(spot.id) || savedIds.includes(spot.id) || false,
         }));
       });
     }
@@ -661,8 +648,9 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
   useEffect(() => {
     fetchStampSpots();
 
+    const channelName = `stamp_spots_sync_${Date.now()}`;
     const channel = supabase
-      .channel('stamp_spots_realtime')
+      .channel(channelName)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'stamp_spots' },
@@ -677,41 +665,33 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
     };
   }, [currentUser?.role]);
 
-  // スポット新規追加
+// スポット新規追加
   const handleAddNewStampSpot = async (newSpot: StampSpot) => {
     setStampSpots((prev) => [...prev, newSpot]);
-    await supabase.from('stamp_spots').insert({
-      id: newSpot.id,
-      title: newSpot.title,
-      location: newSpot.location,
-      hint: newSpot.hint,
-      icon: newSpot.icon || '🎯',
-      secret_code: newSpot.secretCode,
-      order: newSpot.order,
-      reward_tag: newSpot.rewardTag || '景品引換',
-    });
+    await saveStampSpotToSupabase(newSpot);
   };
 
   // スポット更新（アイコン変更など）
   const handleUpdateStampSpot = async (spotId: string, updates: Partial<StampSpot>) => {
+    let updatedTarget: StampSpot | null = null;
     setStampSpots((prev) =>
-      prev.map((s) => (s.id === spotId ? { ...s, ...updates } : s))
+      prev.map((s) => {
+        if (s.id === spotId) {
+          updatedTarget = { ...s, ...updates };
+          return updatedTarget;
+        }
+        return s;
+      })
     );
-    const dbUpdates: any = {};
-    if (updates.title !== undefined) dbUpdates.title = updates.title;
-    if (updates.location !== undefined) dbUpdates.location = updates.location;
-    if (updates.hint !== undefined) dbUpdates.hint = updates.hint;
-    if (updates.icon !== undefined) dbUpdates.icon = updates.icon || '';
-    if (updates.secretCode !== undefined) dbUpdates.secret_code = updates.secretCode;
-    if (updates.order !== undefined) dbUpdates.order = updates.order;
-
-    await supabase.from('stamp_spots').update(dbUpdates).eq('id', spotId);
+    if (updatedTarget) {
+      await saveStampSpotToSupabase(updatedTarget);
+    }
   };
 
   // スポット削除
   const handleDeleteStampSpot = async (spotId: string) => {
     setStampSpots((prev) => prev.filter((s) => s.id !== spotId));
-    await supabase.from('stamp_spots').delete().eq('id', spotId);
+    await deleteStampSpotFromSupabase(spotId);
   };
 
   // スポット並び替え
@@ -723,13 +703,9 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
     setStampSpots(reordered);
 
     for (const spot of reordered) {
-      await supabase
-        .from('stamp_spots')
-        .update({ order: spot.order })
-        .eq('id', spot.id);
+      await saveStampSpotToSupabase(spot);
     }
   };
-
   // 投稿制限（BAN）切り替え
   const handleToggleBanAuthor = (authorName: string) => {
     const rawBanned = settings.moderation?.bannedAuthors;
