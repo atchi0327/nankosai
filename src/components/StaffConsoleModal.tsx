@@ -81,15 +81,18 @@ interface StaffConsoleModalProps {
   currentUser: UserSession | null;
   onOpenLogin: () => void;
   booths: Booth[];
-  onUpdateBooth: (
+onUpdateBooth: (
     boothId: string,
     updates: {
       congestion?: CongestionLevel;
       waitTimeMinutes?: number;
       statusMessage?: string;
+      menuOrHighlights?: string[];
       menuItems?: MenuItem[];
       logoUrl?: string;
       logoIcon?: string;
+      hasStamp?: boolean;
+      stampSecretCode?: string;
     }
   ) => void;
   onAddNewBooth?: (newBooth: Booth) => void;
@@ -196,15 +199,18 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   const [editMenuAllergens, setEditMenuAllergens] = useState<string>('');
   const [logoUrl, setLogoUrl] = useState<string | undefined>(undefined);
   const [logoIcon, setLogoIcon] = useState<string>('🎪');
+  const [hasStamp, setHasStamp] = useState<boolean>(false);
+  const [stampSecretCode, setStampSecretCode] = useState<string>('');
   const [boothSaveSuccess, setBoothSaveSuccess] = useState<string>('');
 
-  // Admin New Booth Creation
+// Admin New Booth Creation
   const [isCreatingBooth, setIsCreatingBooth] = useState(false);
   const [newBoothName, setNewBoothName] = useState('');
   const [newBoothOrg, setNewBoothOrg] = useState('');
   const [newBoothCategory, setNewBoothCategory] = useState<BoothCategory>('food');
   const [newBoothLocation, setNewBoothLocation] = useState('');
   const [newBoothDesc, setNewBoothDesc] = useState('');
+  const [newBoothHasStamp, setNewBoothHasStamp] = useState(false);
 
   // Menu Item creation inside booth
   const [newMenuName, setNewMenuName] = useState('');
@@ -420,18 +426,20 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   const currentBooth = booths.find((b) => b.id === selectedBoothId) || booths[0];
   const currentStageEvent = timeline.find((t) => t.id === selectedStageEventId) || timeline[0];
 
-  useEffect(() => {
-    if (currentBooth) {
-      setCongestion(currentBooth.congestion);
-      setWaitTime(currentBooth.waitTimeMinutes);
-      setStatusMessage(currentBooth.statusMessage);
-      setMenuItems(currentBooth.menuItems || []);
-      setHighlightsText((currentBooth.menuOrHighlights || []).join(', '));
-      setEditingMenuId(null);
-      setLogoUrl(currentBooth.logoUrl);
-      setLogoIcon(currentBooth.logoIcon || '🎪');
-    }
-  }, [selectedBoothId, currentBooth?.id, currentBooth?.congestion, isOpen]);
+    useEffect(() => {
+        if (currentBooth) {
+          setCongestion(currentBooth.congestion);
+          setWaitTime(currentBooth.waitTimeMinutes);
+          setStatusMessage(currentBooth.statusMessage);
+          setMenuItems(currentBooth.menuItems || []);
+          setHighlightsText((currentBooth.menuOrHighlights || []).join(', '));
+          setEditingMenuId(null);
+          setLogoUrl(currentBooth.logoUrl);
+          setLogoIcon(currentBooth.logoIcon || '🎪');
+          setHasStamp(Boolean(currentBooth.hasStamp));
+          setStampSecretCode(currentBooth.stampSecretCode || '');
+        }
+      }, [selectedBoothId, currentBooth?.id, currentBooth?.congestion, isOpen]);
 
   useEffect(() => {
     if (currentStageEvent) {
@@ -525,8 +533,8 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     );
   }
 
-  // --- Handlers for Booth management ---
-    const handleSaveBooth = () => {
+// --- Handlers for Booth management ---
+  const handleSaveBooth = () => {
     if (!currentBooth) return;
     const parsedHighlights = highlightsText
       .split(/[,、]/)
@@ -540,13 +548,15 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
       menuOrHighlights: parsedHighlights,
       menuItems,
       logoUrl,
-      logoIcon
+      logoIcon,
+      hasStamp,
+      stampSecretCode: stampSecretCode.trim() || currentBooth.stampSecretCode || `ST-${Math.floor(1000 + Math.random() * 9000)}`
     });
 
-    setBoothSaveSuccess('ブース情報（混雑・完売・ロゴ）を保存しました');
+    setBoothSaveSuccess('ブース情報（混雑・スタンプ設定・ロゴ）を保存しました');
     setTimeout(() => setBoothSaveSuccess(''), 2500);
   };
-
+  
   const handleToggleSoldOut = (menuId: string) => {
     const updated = menuItems.map((m) =>
       m.id === menuId ? { ...m, isSoldOut: !m.isSoldOut } : m
@@ -625,7 +635,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
       waitTimeMinutes: 0,
       statusMessage: 'オープンしました！ぜひお越しください！',
       lastUpdated: new Date().toISOString(),
-      hasStamp: false,
+      hasStamp: newBoothHasStamp,
       stampSecretCode: `ST-${Math.floor(1000 + Math.random() * 9000)}`,
       favoriteCount: 0
     };
@@ -636,6 +646,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     setNewBoothOrg('');
     setNewBoothLocation('');
     setNewBoothHighlights('');
+    setNewBoothHasStamp(false);
     setIsCreatingBooth(false);
     soundManager.playSuccess();
   };
@@ -1330,6 +1341,15 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                       onChange={(e) => setNewBoothHighlights(e.target.value)}
                       className="sm:col-span-2 p-2 bg-white border border-slate-300 rounded-xl font-bold"
                     />
+                    <label className="sm:col-span-2 flex items-center gap-2 p-2 bg-white border border-slate-300 rounded-xl font-bold text-amber-900 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={newBoothHasStamp}
+                        onChange={(e) => setNewBoothHasStamp(e.target.checked)}
+                        className="rounded text-amber-600 focus:ring-amber-500"
+                      />
+                      <span>スタンプラリー対象施設にする</span>
+                    </label>
                   </div>
                   <div className="flex justify-end gap-2 pt-1">
                     <button
@@ -1457,7 +1477,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                       <Upload className="w-3.5 h-3.5" />
                       <span>画像を選択してアップロード</span>
                     </button>
-                    {logoUrl && (
+{logoUrl && (
                       <button
                         type="button"
                         onClick={() => {
@@ -1471,6 +1491,77 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     )}
                   </div>
                 </div>
+              </div>
+
+              {/* Stamp Rally Target Setting */}
+              <div className="p-3.5 bg-amber-50/60 border border-amber-200 rounded-2xl space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-xs font-black text-amber-900 flex items-center gap-1.5">
+                    <Award className="w-4 h-4 text-amber-600" />
+                    <span>スタンプラリー対象施設の設定</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextHasStamp = !hasStamp;
+                      setHasStamp(nextHasStamp);
+                      const nextCode =
+                        stampSecretCode.trim() ||
+                        currentBooth?.stampSecretCode ||
+                        `ST-${Math.floor(1000 + Math.random() * 9000)}`;
+                      if (!stampSecretCode.trim()) setStampSecretCode(nextCode);
+                      if (currentBooth) {
+                        onUpdateBooth(currentBooth.id, {
+                          hasStamp: nextHasStamp,
+                          stampSecretCode: nextCode
+                        });
+                        setBoothSaveSuccess(
+                          nextHasStamp
+                            ? 'スタンプラリー対象施設に設定しました'
+                            : 'スタンプラリー対象から解除しました'
+                        );
+                        setTimeout(() => setBoothSaveSuccess(''), 2000);
+                      }
+                      soundManager.playClick();
+                    }}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer ${
+                      hasStamp
+                        ? 'bg-amber-600 text-white shadow-xs'
+                        : 'bg-white border border-slate-300 text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    {hasStamp ? (
+                      <>
+                        <ToggleRight className="w-4 h-4" />
+                        <span>対象施設 ON</span>
+                      </>
+                    ) : (
+                      <>
+                        <ToggleLeft className="w-4 h-4" />
+                        <span>対象外 OFF</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                {hasStamp && (
+                  <div className="pt-2 border-t border-amber-200/80 space-y-1">
+                    <label className="text-[11px] font-black text-amber-900 flex items-center gap-1">
+                      <KeyRound className="w-3.5 h-3.5 text-amber-600" />
+                      <span>チェックイン合言葉（シークレットコード）</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={stampSecretCode}
+                      onChange={(e) => setStampSecretCode(e.target.value)}
+                      placeholder="例: ST-1234 または 任意の合言葉"
+                      className="w-full p-2 bg-white border border-amber-300 rounded-xl text-xs font-bold text-slate-800"
+                    />
+                    <p className="text-[11px] text-amber-800/80 font-medium">
+                      ※来場者がこのブースでスタンプを取得する際に入力するコードです（下の「変更を保存」でコード確定）
+                    </p>
+                  </div>
+                )}
               </div>
 
               {/* Menu Items & Sold Out Management */}
