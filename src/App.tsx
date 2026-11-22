@@ -745,13 +745,11 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
   };
 
   // Open staff console helper
-  const handleOpenStaffConsole = (
-    tab: StaffConsoleTab,
-    targetId?: string
-  ) => {
-    setStaffConsoleInitialTab(tab);
-    if (tab === 'booth' && targetId) setStaffConsoleInitialBoothId(targetId);
-    if (tab === 'schedule' && targetId) setStaffConsoleInitialStageEventId(targetId);
+  const handleOpenStaffConsole = (tab?: StaffConsoleTab, boothId?: string, stageEventId?: string) => {
+    setSelectedBoothForDetail(null);
+    if (tab) setStaffConsoleTab(tab);
+    if (boothId) setStaffConsoleBoothId(boothId);
+    if (stageEventId) setStaffConsoleStageEventId(stageEventId);
     setIsStaffConsoleOpen(true);
   };
 
