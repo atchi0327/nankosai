@@ -431,6 +431,12 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   }, [selectedStageEventId, currentStageEvent?.id, isOpen]);
 
  useEffect(() => {
+    if (isOpen && initialSelectedBoothId && currentUser?.role !== 'booth_staff') {
+      setSelectedBoothId(initialSelectedBoothId);
+    }
+  }, [isOpen, initialSelectedBoothId, currentUser?.role]);
+
+  useEffect(() => {
     const justOpened = isOpen && !prevIsOpenRef.current;
     prevIsOpenRef.current = isOpen;
 
