@@ -29,6 +29,7 @@ import {
   BannedAuthorRecord
 } from './types';
 import {
+  supabase,
   isSupabaseConfigured,
   loadBoothsFromSupabase,
   saveBoothToSupabase,
