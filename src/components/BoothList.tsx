@@ -147,9 +147,22 @@ export const BoothList: React.FC<BoothListProps> = ({
     return score;
   };
 
+  const congestionPriority: Record<string, number> = {
+    vacant: 1,
+    moderate: 2,
+    crowded: 3,
+    very_crowded: 4,
+    sold_out: 5,
+  };
+
   // Sorting
   const sortedBooths = [...filteredBooths].sort((a, b) => {
     if (sortBy === 'recommended') {
+      const pA = congestionPriority[a.congestion] ?? 99;
+      const pB = congestionPriority[b.congestion] ?? 99;
+      if (pA !== pB) {
+        return pA - pB;
+      }
       return calculateRecommendedScore(b) - calculateRecommendedScore(a);
     }
     if (sortBy === 'waitTimeAsc') {
