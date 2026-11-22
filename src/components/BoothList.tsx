@@ -483,6 +483,27 @@ if (onlyStamps && !booth.hasStamp) {
         {/* Allergen Exclusion Filter */}
         <div className="pt-2.5 border-t border-slate-100 space-y-2">
           <div className="flex items-center justify-between">
+{/* Sort Control */}
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-slate-500 font-medium flex items-center gap-1">
+              <ArrowUpDown className="w-3.5 h-3.5" /> 並び替え:
+            </span>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as any)}
+              className="px-3 py-1.5 rounded-lg bg-slate-100 border-none text-xs font-bold text-slate-800 focus:ring-2 focus:ring-[#FF6B6B]"
+            >
+              <option value="recommended">✨ おすすめ順（空き状況・人気度）</option>
+              <option value="waitTimeAsc">⏱️ 待ち時間が短い順</option>
+              <option value="favorites">★ お気に入り数が多い順</option>
+              <option value="name">🔤 50音順</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Allergen Exclusion Filter */}
+        <div className="pt-2.5 border-t border-slate-100 space-y-2">
+          <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
               <Utensils className="w-3.5 h-3.5 text-amber-600" />
               アレルギー除外絞り込み（選択したアレルゲンを含まないメニューがあるブースを表示）
@@ -518,7 +539,6 @@ if (onlyStamps && !booth.hasStamp) {
           </div>
         </div>
       </div>
-    </div>
 
       {/* 3. BOOTH COUNT & RECOMMENDED INFO */}
       <div className="flex items-center justify-between text-xs text-slate-500 px-1">
