@@ -607,14 +607,13 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     const newBooth: Booth = {
       id: `booth-${Date.now()}`,
       name: newBoothName.trim(),
-      organization: newBoothOrg.trim() || '参加団体',
+      organization: newBoothOrg.trim() || '有志団体',
       category: newBoothCategory,
       buildingId: 'building-1',
       floor: 1,
       locationName: newBoothLocation.trim() || '本館 1F',
       mapCoordinates: { x: 50, y: 50 },
-      description: newBoothDesc.trim() || '展示・販売を行います！ぜひお越しください！',
-      priceRange: '¥100〜¥500',
+      description: `${newBoothOrg.trim() || '有志団体'}による企画「${newBoothName.trim()}」です！`,
       menuOrHighlights: newBoothHighlights
         .split(/[,、]/)
         .map((s) => s.trim())
@@ -623,24 +622,23 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
       logoIcon: '🎪',
       congestion: 'vacant',
       waitTimeMinutes: 0,
-      statusMessage: '新設ブースです！準備完了！',
-      lastUpdated: 'たった今',
-      hasStamp: true,
-      stampSecretCode: `${Math.floor(1000 + Math.random() * 9000)}`,
+      statusMessage: 'オープンしました！ぜひお越しください！',
+      lastUpdated: new Date().toISOString(),
+      hasStamp: false,
+      stampSecretCode: `ST-${Math.floor(1000 + Math.random() * 9000)}`,
       favoriteCount: 0
     };
 
     onAddNewBooth(newBooth);
     setSelectedBoothId(newBooth.id);
-    setIsCreatingBooth(false);
     setNewBoothName('');
     setNewBoothOrg('');
     setNewBoothLocation('');
-    setNewBoothDesc('');
-    setBoothSaveSuccess(`🎉 新規ブース「${newBooth.name}」を登録しました！`);
-    setTimeout(() => setBoothSaveSuccess(''), 3000);
+    setNewBoothHighlights('');
+    setIsCreatingBooth(false);
+    soundManager.playSuccess();
   };
-
+  
   const handleDeleteCurrentBooth = () => {
     if (!currentBooth || !onDeleteBooth) return;
     onDeleteBooth(currentBooth.id);
