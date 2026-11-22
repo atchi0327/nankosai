@@ -208,6 +208,7 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
   const [staffConsoleInitialTab, setStaffConsoleInitialTab] = useState<StaffConsoleTab>('booth');
   const [staffConsoleInitialBoothId, setStaffConsoleInitialBoothId] = useState<string>('booth-1');
   const [staffConsoleInitialStageEventId, setStaffConsoleInitialStageEventId] = useState<string>('time-1');
+  const [isDirectBoothEdit, setIsDirectBoothEdit] = useState<boolean>(false);
 
   // Supabase Initial Hydration & Realtime Synchronization
   useEffect(() => {
@@ -744,11 +745,16 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
     setActiveTab('map');
   };
 
- // Open staff console helper
+// Open staff console helper
   const handleOpenStaffConsole = (tab?: StaffConsoleTab, boothId?: string, stageEventId?: string) => {
     setSelectedBoothForDetail(null);
     if (tab) setStaffConsoleInitialTab(tab);
-    if (boothId) setStaffConsoleInitialBoothId(boothId);
+    if (boothId) {
+      setStaffConsoleInitialBoothId(boothId);
+      setIsDirectBoothEdit(true);
+    } else {
+      setIsDirectBoothEdit(false);
+    }
     if (stageEventId) setStaffConsoleInitialStageEventId(stageEventId);
     setIsStaffConsoleOpen(true);
   };
@@ -1011,10 +1017,11 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
       {/* Staff Console Modal */}
       <StaffConsoleModal
         isOpen={isStaffConsoleOpen}
-        onClose={() => set(false)}
+        onClose={() => setIsStaffConsoleOpen(false)}
         initialTab={staffConsoleInitialTab}
         initialSelectedBoothId={staffConsoleInitialBoothId}
         initialSelectedStageEventId={staffConsoleInitialStageEventId}
+        isDirectBoothEdit={isDirectBoothEdit}
         currentUser={currentUser}
         onOpenLogin={() => setIsLoginModalOpen(true)}
         booths={booths}
