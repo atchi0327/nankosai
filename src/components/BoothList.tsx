@@ -518,6 +518,7 @@ if (onlyStamps && !booth.hasStamp) {
           </div>
         </div>
       </div>
+    </div>
 
       {/* 3. BOOTH COUNT & RECOMMENDED INFO */}
       <div className="flex items-center justify-between text-xs text-slate-500 px-1">
