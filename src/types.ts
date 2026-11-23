@@ -303,5 +303,6 @@ export interface FestivalSettings {
   accountCredentials?: AccountCredential[];
   logoText?: string;
   logoUrl?: string;
+  themeColor?: 'coral' | 'indigo' | 'emerald' | 'amber' | 'rose';
 }
 
