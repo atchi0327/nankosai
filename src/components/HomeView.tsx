@@ -235,6 +235,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </a>
             </div>
           )}
+        </div>
       </div>
 
       {/* 2. RECENT ANNOUNCEMENTS SUMMARY */}
