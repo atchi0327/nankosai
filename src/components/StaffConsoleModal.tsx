@@ -309,6 +309,7 @@ const [logoUrl, setLogoUrl] = useState<string | undefined>(undefined);
   const [siteTitle, setSiteTitle] = useState(settings?.siteTitle || '第74回南高祭 公式ポータル');
   const [siteLogoText, setSiteLogoText] = useState(settings?.logoText || '祭');
   const [siteLogoUrl, setSiteLogoUrl] = useState<string | undefined>(settings?.logoUrl);
+  const [themeColor, setThemeColor] = useState<'coral' | 'indigo' | 'emerald' | 'amber' | 'rose'>(settings?.themeColor || 'coral');
   const siteLogoInputRef = useRef<HTMLInputElement>(null);
   const [editionNumber, setEditionNumber] = useState(settings?.editionNumber || 74);
   const [subTitle, setSubTitle] = useState(settings?.subTitle || '南じゃもんじゃ');
@@ -393,6 +394,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
       setSiteTitle(settings.siteTitle);
       setSiteLogoText(settings.logoText || '祭');
       setSiteLogoUrl(settings.logoUrl);
+      setThemeColor(settings.themeColor || 'coral');
       setEditionNumber(settings.editionNumber);
       setSubTitle(settings.subTitle);
       setAcademicYear(settings.academicYear);
@@ -3074,10 +3076,11 @@ onUpdateBooth(currentBooth.id, {
 
                   const activeSlot = countdownsList.find((c) => c.id === activeCountdownId) || countdownsList[0];
 
-onUpdateSettings({
+                  onUpdateSettings({
                     siteTitle,
                     logoText: siteLogoText.trim() || '祭',
                     logoUrl: siteLogoUrl,
+                    themeColor,
                     editionNumber: Number(editionNumber),
                     subTitle,
                     academicYear,
@@ -3162,7 +3165,7 @@ onUpdateSettings({
                         <span>ロゴ画像を選択</span>
                       </button>
 
-                      {siteLogoUrl && (
+{siteLogoUrl && (
                         <button
                           type="button"
                           onClick={() => setSiteLogoUrl(undefined)}
@@ -3172,6 +3175,37 @@ onUpdateSettings({
                         </button>
                       )}
                     </div>
+                  </div>
+                </div>
+
+                {/* Theme Color Setting */}
+                <div className="p-3 bg-white border border-slate-200 rounded-xl space-y-2">
+                  <label className="font-black text-slate-700 flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4 text-teal-600" />
+                    <span>ポータル全体のテーマカラー</span>
+                  </label>
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                    {[
+                      { id: 'coral', label: 'コーラル＆ミント', dot: 'bg-[#FF6B6B]' },
+                      { id: 'indigo', label: 'インディゴブルー', dot: 'bg-indigo-600' },
+                      { id: 'emerald', label: 'エメラルドグリーン', dot: 'bg-emerald-600' },
+                      { id: 'amber', label: 'サンセットアンバー', dot: 'bg-amber-500' },
+                      { id: 'rose', label: 'ローズ＆パープル', dot: 'bg-pink-600' }
+                    ].map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => setThemeColor(c.id as any)}
+                        className={`p-2 rounded-xl border-2 text-xs font-black flex items-center gap-2 transition-all cursor-pointer ${
+                          themeColor === c.id
+                            ? 'border-slate-900 bg-slate-100 text-slate-900 shadow-xs'
+                            : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                        }`}
+                      >
+                        <span className={`w-3.5 h-3.5 rounded-full shrink-0 ${c.dot}`} />
+                        <span className="truncate">{c.label}</span>
+                      </button>
+                    ))}
                   </div>
                 </div>
 
