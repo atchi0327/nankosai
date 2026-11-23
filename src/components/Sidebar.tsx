@@ -177,8 +177,12 @@ const vis = (settings.moduleVisibility || {}) as any;
         {/* Brand Header */}
         <div className="p-4 sm:p-5 border-b border-[#404040] flex items-center justify-between">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FF6B6B] to-[#FF8E53] flex items-center justify-center font-black text-xl shadow-md text-white shrink-0">
-              祭
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FF6B6B] to-[#FF8E53] flex items-center justify-center font-black text-xl shadow-md text-white shrink-0 overflow-hidden">
+              {settings.logoUrl ? (
+                <img src={settings.logoUrl} alt="Logo" className="w-full h-full object-cover" />
+              ) : (
+                <span>{settings.logoText || '祭'}</span>
+              )}
             </div>
             {!isCollapsedDesktop && (
               <div className="min-w-0 transition-opacity duration-200">
