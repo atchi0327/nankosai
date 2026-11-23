@@ -301,5 +301,7 @@ export interface FestivalSettings {
   prizeAlertThreshold?: number; // 景品残数アラート閾値（例: 15個以下）
   moderation?: ModerationSettings;
   accountCredentials?: AccountCredential[];
+  logoText?: string;
+  logoUrl?: string;
 }
 
