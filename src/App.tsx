@@ -303,6 +303,9 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
   // Save changes to localStorage as fallback
   useEffect(() => {
     localStorage.setItem('matsuri_festival_settings', JSON.stringify(settings));
+    if (settings.siteTitle) {
+      document.title = settings.siteTitle;
+    }
   }, [settings]);
 
   useEffect(() => {
