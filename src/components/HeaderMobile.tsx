@@ -69,8 +69,17 @@ export const HeaderMobile: React.FC<HeaderMobileProps> = ({
       ? '落とし物'
       : '南高祭ポータル');
 
+const mobileHeaderThemeMap: Record<string, string> = {
+    coral: 'bg-[#FF6B6B] border-[#4ECDC4]',
+    indigo: 'bg-indigo-600 border-sky-400',
+    emerald: 'bg-emerald-600 border-amber-300',
+    amber: 'bg-amber-600 border-orange-300',
+    rose: 'bg-pink-600 border-purple-300'
+  };
+  const headerThemeClass = mobileHeaderThemeMap[settings?.themeColor || 'coral'] || mobileHeaderThemeMap.coral;
+
   return (
-    <header className="lg:hidden sticky top-0 z-20 bg-[#FF6B6B] text-white shadow-md border-b-4 border-[#4ECDC4]">
+    <header className={`lg:hidden sticky top-0 z-20 ${headerThemeClass} text-white shadow-md border-b-4`}>
       <div className="px-3 sm:px-4 h-14 flex items-center justify-between gap-2">
         {/* Left: Hamburger menu toggle + Logo */}
         <div className="flex items-center gap-2 min-w-0">
