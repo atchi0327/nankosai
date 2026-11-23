@@ -875,7 +875,7 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
                   />
                 )}
 
-                {/* 2. BOOTHS TAB */}
+{/* 2. BOOTHS TAB */}
                 {activeTab === 'booths' && (
                   <BoothList
                     booths={booths}
@@ -885,6 +885,7 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
                     onSelectBoothForDetail={(b) => setSelectedBoothForDetail(b)}
                     onOpenStaffConsole={(boothId) => handleOpenStaffConsole('booth', boothId)}
                     currentUser={currentUser}
+                    themeColor={settings.themeColor}
                   />
                 )}
 
@@ -899,6 +900,7 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
                     onOpenBoothManager={(id) => handleOpenStaffConsole('booth', id)}
                     favorites={favorites}
                     onToggleFavorite={handleToggleFavorite}
+                    themeColor={settings.themeColor}
                   />
                 )}
 
