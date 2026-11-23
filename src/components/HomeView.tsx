@@ -150,12 +150,23 @@ export const HomeView: React.FC<HomeViewProps> = ({
       return (b.favoriteCount || 0) - (a.favoriteCount || 0);
     })
     .slice(0, 3);
-  const unreadAnnouncements = announcements.slice(0, 2);
+const unreadAnnouncements = announcements.slice(0, 2);
+  const vis = (settings.moduleVisibility || {}) as any;
+  const isBoothListVisible = vis.boothList !== false && vis.congestionList !== false;
+
+  const heroGradientMap: Record<string, string> = {
+    coral: 'from-rose-900 via-slate-900 to-indigo-950 border-rose-800/40',
+    indigo: 'from-indigo-900 via-slate-900 to-sky-950 border-indigo-800/40',
+    emerald: 'from-emerald-900 via-slate-900 to-teal-950 border-emerald-800/40',
+    amber: 'from-amber-900 via-slate-900 to-orange-950 border-amber-800/40',
+    rose: 'from-pink-900 via-slate-900 to-purple-950 border-pink-800/40'
+  };
+  const heroThemeClass = heroGradientMap[settings.themeColor || 'coral'] || heroGradientMap.coral;
 
   return (
     <div className="space-y-6 animate-fade-in">
       {/* 1. HERO HEADER WITH COUNTDOWN & FESTIVAL THEME */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-rose-900 via-slate-900 to-indigo-950 text-white p-6 sm:p-8 shadow-xl border border-rose-800/40">
+      <div className={`relative overflow-hidden rounded-2xl bg-gradient-to-br ${heroThemeClass} text-white p-6 sm:p-8 shadow-xl border`}>
         <div className="absolute top-0 right-0 -mt-10 -mr-10 w-64 h-64 bg-rose-500/20 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 left-0 -mb-10 -ml-10 w-64 h-64 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none" />
 
@@ -337,63 +348,65 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </button>
       </div>
 
-      {/* 4. POPULAR BOOTHS PREVIEW */}
-      <div className="bg-white rounded-2xl p-5 shadow-xs border border-slate-200">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-            <Flame className="w-5 h-5 text-rose-500" />
-            注目・人気ブース PICKUP
-          </h2>
-          <button
-            onClick={() => handleNav('booths')}
-            className="text-xs font-bold text-rose-600 hover:text-rose-700 flex items-center gap-0.5"
-          >
-            全ブースを見る
-            <ChevronRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {popularBooths.map((booth) => (
-            <div
-              key={booth.id}
-              onClick={() => handleOpenDetail(booth)}
-              className="p-3.5 rounded-xl bg-slate-50 hover:bg-rose-50/50 border border-slate-200/80 cursor-pointer transition-all hover:border-rose-300"
+{/* 4. POPULAR BOOTHS PREVIEW */}
+      {isBoothListVisible && (
+        <div className="bg-white rounded-2xl p-5 shadow-xs border border-slate-200">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+              <Flame className="w-5 h-5 text-rose-500" />
+              注目・人気ブース PICKUP
+            </h2>
+            <button
+              onClick={() => handleNav('booths')}
+              className="text-xs font-bold text-rose-600 hover:text-rose-700 flex items-center gap-0.5"
             >
-              <div className="flex items-center justify-between mb-1.5">
-                <span className="text-lg">{booth.logoIcon || '🎪'}</span>
-                <span className="text-[11px] font-bold text-rose-600 bg-rose-100/70 px-2 py-0.5 rounded-full">
-                  ★ {booth.favoriteCount}
-                </span>
+              全ブースを見る
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {popularBooths.map((booth) => (
+              <div
+                key={booth.id}
+                onClick={() => handleOpenDetail(booth)}
+                className="p-3.5 rounded-xl bg-slate-50 hover:bg-rose-50/50 border border-slate-200/80 cursor-pointer transition-all hover:border-rose-300"
+              >
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-lg">{booth.logoIcon || '🎪'}</span>
+                  <span className="text-[11px] font-bold text-rose-600 bg-rose-100/70 px-2 py-0.5 rounded-full">
+                    ★ {booth.favoriteCount}
+                  </span>
+                </div>
+                <h3 className="font-bold text-slate-800 text-sm line-clamp-1">{booth.name}</h3>
+                <p className="text-xs text-slate-500 line-clamp-1 mt-0.5">{booth.organization} • {booth.locationName}</p>
+                <div className="mt-2 flex items-center justify-between text-xs">
+                  <span className="font-bold text-slate-700">{booth.category}</span>
+                  <span
+                    className={`font-black ${
+                      booth.congestion === 'vacant'
+                        ? 'text-[#00796B]'
+                        : booth.congestion === 'moderate'
+                        ? 'text-[#8B4513]'
+                        : booth.congestion === 'crowded'
+                        ? 'text-[#E65100]'
+                        : booth.congestion === 'very_crowded'
+                        ? 'text-[#C62828]'
+                        : 'text-[#6A1B9A]'
+                    }`}
+                  >
+                    {booth.congestion === 'sold_out'
+                      ? '整理券 / 完売'
+                      : booth.congestion === 'vacant'
+                      ? '空いている'
+                      : `${booth.waitTimeMinutes}分待ち`}
+                  </span>
+                </div>
               </div>
-              <h3 className="font-bold text-slate-800 text-sm line-clamp-1">{booth.name}</h3>
-              <p className="text-xs text-slate-500 line-clamp-1 mt-0.5">{booth.organization} • {booth.locationName}</p>
-              <div className="mt-2 flex items-center justify-between text-xs">
-                <span className="font-bold text-slate-700">{booth.category}</span>
-                <span
-                  className={`font-black ${
-                    booth.congestion === 'vacant'
-                      ? 'text-[#00796B]'
-                      : booth.congestion === 'moderate'
-                      ? 'text-[#8B4513]'
-                      : booth.congestion === 'crowded'
-                      ? 'text-[#E65100]'
-                      : booth.congestion === 'very_crowded'
-                      ? 'text-[#C62828]'
-                      : 'text-[#6A1B9A]'
-                  }`}
-                >
-                  {booth.congestion === 'sold_out'
-                    ? '整理券 / 完売'
-                    : booth.congestion === 'vacant'
-                    ? '空いている'
-                    : `${booth.waitTimeMinutes}分待ち`}
-                </span>
-              </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* 5. GREETINGS & MESSAGES (Principal, Chairman, Departments) */}
       <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200 space-y-4">
