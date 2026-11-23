@@ -87,6 +87,8 @@ unreadNotificationsCount = 0,
     touchStartYRef.current = null;
   };
 
+const vis = (settings.moduleVisibility || {}) as any;
+
   const menuItems: {
     id: NavTabId;
     label: string;
@@ -107,21 +109,21 @@ unreadNotificationsCount = 0,
       label: 'ブース混雑状況',
       description: 'リアルタイム待ち時間',
       icon: Flame,
-      isLocked: !settings.moduleVisibility?.boothList
+      isLocked: vis.boothList === false || vis.congestionList === false
     },
     {
       id: 'map',
       label: '校内マップ',
       description: '施設・模擬店の位置図',
       icon: MapPin,
-      isLocked: !settings.moduleVisibility?.map
+      isLocked: vis.campusMap === false || vis.map === false
     },
     {
       id: 'schedule',
       label: 'タイムスケジュール',
       description: '第1体育館・ホール日程',
       icon: Clock,
-      isLocked: !settings.moduleVisibility?.timetable
+      isLocked: vis.timeline === false || vis.timelineSchedule === false || vis.timetable === false
     },
     {
       id: 'lost',
@@ -130,14 +132,14 @@ unreadNotificationsCount = 0,
       icon: PackageSearch,
       badge: storedLostItemsCount > 0 ? `${storedLostItemsCount}件` : undefined,
       badgeColor: 'bg-[#FF6B6B] text-white',
-      isLocked: !settings.moduleVisibility?.lostAndFound
+      isLocked: vis.lostAndFound === false
     },
     {
       id: 'bulletin',
       label: '掲示板',
       description: '公式・ブース情報速報',
       icon: MessageSquare,
-      isLocked: !settings.moduleVisibility?.bulletin
+      isLocked: vis.bulletin === false || vis.bulletinBoard === false
     },
     {
       id: 'stamps',
@@ -146,7 +148,7 @@ unreadNotificationsCount = 0,
       icon: Award,
       badge: totalStampCount > 0 ? `${stampCollectedCount}/${totalStampCount}` : undefined,
       badgeColor: stampCollectedCount === totalStampCount && totalStampCount > 0 ? 'bg-emerald-500 text-white' : 'bg-amber-400 text-slate-900',
-      isLocked: !settings.moduleVisibility?.stampRally
+      isLocked: vis.stampRally === false
     }
   ];
 
