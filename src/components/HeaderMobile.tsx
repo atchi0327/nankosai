@@ -30,7 +30,8 @@ export const HeaderMobile: React.FC<HeaderMobileProps> = ({
   isMobileMenuOpen,
   setIsMobileMenuOpen,
   unreadNotificationsCount,
-  onOpenStaffConsole
+  onOpenStaffConsole,
+  settings
 }) => {
   const handleToggleMenu = () => {
     if (typeof onOpenMenu === 'function') {
@@ -84,12 +85,16 @@ export const HeaderMobile: React.FC<HeaderMobileProps> = ({
           </button>
 
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-8 h-8 rounded-full bg-white text-[#FF6B6B] font-black flex items-center justify-center text-sm shadow-xs shrink-0">
-              祭
+            <div className="w-8 h-8 rounded-full bg-white text-[#FF6B6B] font-black flex items-center justify-center text-sm shadow-xs shrink-0 overflow-hidden">
+              {settings?.logoUrl ? (
+                <img src={settings.logoUrl} alt="Logo" className="w-full h-full object-cover" />
+              ) : (
+                <span>{settings?.logoText || '祭'}</span>
+              )}
             </div>
             <div className="min-w-0">
               <span className="font-black text-sm tracking-tight text-white block truncate">
-                祭Navi
+                {settings?.siteTitle || '南高祭ポータル'}
               </span>
               <span className="text-[10px] text-white/90 font-bold block -mt-0.5 truncate">
                 {displayTabTitle}
