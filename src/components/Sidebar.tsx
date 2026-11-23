@@ -177,7 +177,17 @@ const vis = (settings.moduleVisibility || {}) as any;
         {/* Brand Header */}
         <div className="p-4 sm:p-5 border-b border-[#404040] flex items-center justify-between">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FF6B6B] to-[#FF8E53] flex items-center justify-center font-black text-xl shadow-md text-white shrink-0 overflow-hidden">
+            <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${
+              settings.themeColor === 'indigo'
+                ? 'from-indigo-500 to-sky-500'
+                : settings.themeColor === 'emerald'
+                ? 'from-emerald-500 to-teal-500'
+                : settings.themeColor === 'amber'
+                ? 'from-amber-500 to-orange-500'
+                : settings.themeColor === 'rose'
+                ? 'from-pink-500 to-purple-500'
+                : 'from-[#FF6B6B] to-[#FF8E53]'
+            } flex items-center justify-center font-black text-xl shadow-md text-white shrink-0 overflow-hidden`}>
               {settings.logoUrl ? (
                 <img src={settings.logoUrl} alt="Logo" className="w-full h-full object-cover" />
               ) : (
@@ -239,7 +249,17 @@ const vis = (settings.moduleVisibility || {}) as any;
                   isCollapsedDesktop ? 'justify-center px-2 py-3' : 'justify-between px-3.5 py-3'
                 } rounded-xl text-left transition-all ${
                   isActive
-                    ? 'bg-gradient-to-r from-[#FF6B6B] to-[#FF8E53] text-white font-bold shadow-md'
+                    ? `bg-gradient-to-r ${
+                        settings.themeColor === 'indigo'
+                          ? 'from-indigo-600 to-sky-500'
+                          : settings.themeColor === 'emerald'
+                          ? 'from-emerald-600 to-teal-500'
+                          : settings.themeColor === 'amber'
+                          ? 'from-amber-500 to-orange-500'
+                          : settings.themeColor === 'rose'
+                          ? 'from-pink-600 to-purple-500'
+                          : 'from-[#FF6B6B] to-[#FF8E53]'
+                      } text-white font-bold shadow-md`
                     : 'text-slate-300 hover:bg-[#3D3D3D] hover:text-white'
                 }`}
               >
