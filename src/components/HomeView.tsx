@@ -221,21 +221,20 @@ export const HomeView: React.FC<HomeViewProps> = ({
           )}
 
           {/* VOTE FORM BUTTON (Google Form) */}
-          {settings.voteFormUrl && (
+          {(settings.votingFormUrl || settings.voteFormUrl) && (
             <div className="pt-2">
               <a
-                href={settings.voteFormUrl}
+                href={settings.votingFormUrl || settings.voteFormUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black text-sm sm:text-base shadow-lg hover:from-amber-400 hover:to-orange-400 transition-transform active:scale-95"
               >
                 <Vote className="w-5 h-5" />
-                <span>{settings.voteFormLabel || 'みなみ大賞に投票する！'}</span>
+                <span>{settings.votingButtonLabel || settings.voteFormLabel || 'みなみ大賞に投票する！'}</span>
                 <ExternalLink className="w-4 h-4 ml-1 opacity-80" />
               </a>
             </div>
           )}
-        </div>
       </div>
 
       {/* 2. RECENT ANNOUNCEMENTS SUMMARY */}
