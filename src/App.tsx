@@ -764,7 +764,7 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
     const vis = (settings.moduleVisibility || {}) as any;
     if (tab === 'booths' && (vis.boothList === false || vis.congestionList === false)) return true;
     if (tab === 'map' && (vis.campusMap === false || vis.map === false)) return true;
-    if (tab === 'schedule' && (vis.timeline === false || vis.timelineSchedule === false)) return true;
+    if (tab === 'schedule' && (vis.timeline === false || vis.timelineSchedule === false || vis.timetable === false)) return true;
     if (tab === 'bulletin' && (vis.bulletin === false || vis.bulletinBoard === false)) return true;
     if (tab === 'stamps' && vis.stampRally === false) return true;
     if (tab === 'lost' && vis.lostAndFound === false) return true;
