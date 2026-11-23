@@ -307,6 +307,9 @@ const [logoUrl, setLogoUrl] = useState<string | undefined>(undefined);
 
   // Settings Tab State (Admin only)
   const [siteTitle, setSiteTitle] = useState(settings?.siteTitle || '第74回南高祭 公式ポータル');
+  const [siteLogoText, setSiteLogoText] = useState(settings?.logoText || '祭');
+  const [siteLogoUrl, setSiteLogoUrl] = useState<string | undefined>(settings?.logoUrl);
+  const siteLogoInputRef = useRef<HTMLInputElement>(null);
   const [editionNumber, setEditionNumber] = useState(settings?.editionNumber || 74);
   const [subTitle, setSubTitle] = useState(settings?.subTitle || '南じゃもんじゃ');
   const [academicYear, setAcademicYear] = useState(settings?.academicYear || '2026年度');
@@ -388,6 +391,8 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
   useEffect(() => {
     if (settings) {
       setSiteTitle(settings.siteTitle);
+      setSiteLogoText(settings.logoText || '祭');
+      setSiteLogoUrl(settings.logoUrl);
       setEditionNumber(settings.editionNumber);
       setSubTitle(settings.subTitle);
       setAcademicYear(settings.academicYear);
@@ -3069,8 +3074,10 @@ onUpdateBooth(currentBooth.id, {
 
                   const activeSlot = countdownsList.find((c) => c.id === activeCountdownId) || countdownsList[0];
 
-                  onUpdateSettings({
+onUpdateSettings({
                     siteTitle,
+                    logoText: siteLogoText.trim() || '祭',
+                    logoUrl: siteLogoUrl,
                     editionNumber: Number(editionNumber),
                     subTitle,
                     academicYear,
@@ -3101,6 +3108,71 @@ onUpdateBooth(currentBooth.id, {
                 <div className="font-black text-slate-800 text-xs sm:text-sm flex items-center gap-1.5">
                   <Settings className="w-4 h-4 text-teal-600" />
                   <span>サイト基本情報・ヘッダー・開催時間・テーマ編集</span>
+                </div>
+
+                {/* Site Logo Setting */}
+                <div className="p-3 bg-white border border-slate-200 rounded-xl space-y-2">
+                  <label className="font-black text-slate-700 flex items-center gap-1.5">
+                    <ImageIcon className="w-4 h-4 text-teal-600" />
+                    <span>ポータルロゴ（文字アイコン または 画像アップロード）</span>
+                  </label>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#FF6B6B] to-[#FF8E53] text-white font-black text-lg flex items-center justify-center shadow-xs shrink-0 overflow-hidden border border-slate-200">
+                      {siteLogoUrl ? (
+                        <img src={siteLogoUrl} alt="Site Logo" className="w-full h-full object-cover" />
+                      ) : (
+                        <span>{siteLogoText || '祭'}</span>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        type="text"
+                        maxLength={2}
+                        value={siteLogoText}
+                        onChange={(e) => setSiteLogoText(e.target.value)}
+                        placeholder="祭"
+                        className="w-16 p-2 bg-slate-50 border border-slate-300 rounded-lg font-black text-center text-sm"
+                        title="ロゴ文字（1〜2文字）"
+                      />
+
+                      <input
+                        type="file"
+                        ref={siteLogoInputRef}
+                        accept="image/*"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          const reader = new FileReader();
+                          reader.onload = (ev) => {
+                            const dataUrl = ev.target?.result as string;
+                            setSiteLogoUrl(dataUrl);
+                          };
+                          reader.readAsDataURL(file);
+                        }}
+                        className="hidden"
+                      />
+
+                      <button
+                        type="button"
+                        onClick={() => siteLogoInputRef.current?.click()}
+                        className="px-3 py-2 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-lg font-bold text-slate-700 flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>ロゴ画像を選択</span>
+                      </button>
+
+                      {siteLogoUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setSiteLogoUrl(undefined)}
+                          className="px-2.5 py-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg font-bold cursor-pointer"
+                        >
+                          画像を解除
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
