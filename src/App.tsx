@@ -433,6 +433,33 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
     );
   };
 
+  const handleCloseAllBooths = async () => {
+    const nowTime = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+    setBooths((prev) =>
+      prev.map((b) => ({
+        ...b,
+        congestion: 'sold_out' as const,
+        waitTimeMinutes: 0,
+        statusMessage: '本日の一般公開は終了しました',
+        lastUpdated: nowTime
+      }))
+    );
+
+    try {
+      await supabase
+        .from('booths')
+        .update({
+          congestion: 'sold_out',
+          wait_time_minutes: 0,
+          status_message: '本日の一般公開は終了しました',
+          last_updated: nowTime
+        })
+        .neq('id', '');
+    } catch (err) {
+      console.error('Failed to close all booths:', err);
+    }
+  };
+
   const handleUpdateBooth = (
     boothId: string,
     updates: {
@@ -1053,6 +1080,7 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
         onOpenLogin={() => setIsLoginModalOpen(true)}
         booths={booths}
         onUpdateBooth={handleUpdateBooth}
+        onCloseAllBooths={handleCloseAllBooths}
         onAddNewBooth={handleAddNewBooth}
         onDeleteBooth={handleDeleteBooth}
         timeline={timeline}
