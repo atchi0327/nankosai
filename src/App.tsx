@@ -446,7 +446,7 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
     );
 
     try {
-      await supabase
+      const { error } = await supabase
         .from('booths')
         .update({
           congestion: 'sold_out',
@@ -455,6 +455,11 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
           last_updated: nowTime
         })
         .neq('id', '');
+
+      if (error) {
+        console.error('Supabase update error:', error);
+        alert(`DB保存エラー: ${error.message}`);
+      }
     } catch (err) {
       console.error('Failed to close all booths:', err);
     }
