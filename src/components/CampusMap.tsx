@@ -1,29 +1,19 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Booth, Building, FacilityMarker, CongestionLevel } from '../types';
-import { CongestionBadge, getCongestionConfig } from './CongestionBadge';
+import { Booth, Building, FacilityMarker } from '../types';
+import { getCongestionConfig } from './CongestionBadge';
 import {
-  MapPin,
   Building2,
   Navigation,
   Layers,
   Sparkles,
   Info,
-  Clock,
   Heart,
   Edit3,
-  Search,
-  CheckCircle2,
   Shield,
-  Coffee,
-  Trash2,
-  HelpCircle,
-  Maximize2,
   ZoomIn,
   ZoomOut,
   RotateCcw,
-  Image as ImageIcon,
   Move,
-  Upload,
   Utensils
 } from 'lucide-react';
 import { soundManager } from '../utils/soundEffects';
@@ -42,21 +32,17 @@ interface CampusMapProps {
 
 export const CampusMap: React.FC<CampusMapProps> = ({
   booths,
-  buildings,
   facilities,
   selectedBoothId,
   onSelectBooth,
   onOpenBoothManager,
-  onCollectStamp,
   favorites,
   onToggleFavorite
 }) => {
-  const [selectedView, setSelectedView] = useState<string>('building-1'); // 'building-1' | 'gym' | 'courtyard' | 'all'
+  const [selectedView, setSelectedView] = useState<string>('building-1'); // 'building-1' | 'gym' | 'courtyard'
   const [selectedFloor, setSelectedFloor] = useState<number>(1);
   const [showFacilities, setShowFacilities] = useState<boolean>(true);
   const [showEvacuationRoutes, setShowEvacuationRoutes] = useState<boolean>(false);
-  const [mapMode, setMapMode] = useState<'vector' | 'image'>('vector');
-  const [customFloorMapUrl, setCustomFloorMapUrl] = useState<string | null>(null);
 
   // Pan and Zoom state
   const [scale, setScale] = useState<number>(1);
@@ -65,56 +51,39 @@ export const CampusMap: React.FC<CampusMapProps> = ({
   const dragStartRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
   const touchStartDistRef = useRef<number | null>(null);
-  const touchCenterRef = useRef<{ x: number; y: number } | null>(null);
 
-  const activeBuilding = buildings.find((b) => b.id === selectedView);
   const currentBooth = booths.find((b) => b.id === selectedBoothId);
 
-  // Native non-passive Wheel Event & Touch Pinch Handler for desktop wheel / trackpad / mobile
+  // Native non-passive Wheel Event for desktop wheel / trackpad zoom
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
 
     const handleWheelNative = (e: WheelEvent) => {
       e.preventDefault();
-      
       const rect = el.getBoundingClientRect();
       const cursorX = e.clientX - rect.left - rect.width / 2;
       const cursorY = e.clientY - rect.top - rect.height / 2;
-
-      // Sensitivity: Ctrl+Wheel (Pinch) or standard mouse wheel
       const zoomIntensity = e.ctrlKey ? 0.01 : 0.0018;
       const zoomDelta = -e.deltaY * zoomIntensity;
-      
+
       setScale((prevScale) => {
-        const newScale = Math.min(Math.max(prevScale * (1 + zoomDelta), 0.5), 4.0);
+        const newScale = Math.min(Math.max(prevScale * (1 + zoomDelta), 0.6), 4.0);
         const scaleRatio = newScale / prevScale;
-        
-        // Adjust position so zoom centers around cursor
         setPosition((prevPos) => ({
           x: cursorX - (cursorX - prevPos.x) * scaleRatio,
           y: cursorY - (cursorY - prevPos.y) * scaleRatio
         }));
-        
         return newScale;
       });
     };
 
     el.addEventListener('wheel', handleWheelNative, { passive: false });
-    return () => {
-      el.removeEventListener('wheel', handleWheelNative);
-    };
+    return () => el.removeEventListener('wheel', handleWheelNative);
   }, []);
 
-  // Zoom handlers
-  const handleZoomIn = () => {
-    setScale((prev) => Math.min(prev * 1.25, 4.0));
-  };
-
-  const handleZoomOut = () => {
-    setScale((prev) => Math.max(prev * 0.8, 0.5));
-  };
-
+  const handleZoomIn = () => setScale((prev) => Math.min(prev * 1.25, 4.0));
+  const handleZoomOut = () => setScale((prev) => Math.max(prev * 0.8, 0.6));
   const handleResetZoom = () => {
     setScale(1);
     setPosition({ x: 0, y: 0 });
@@ -124,25 +93,17 @@ export const CampusMap: React.FC<CampusMapProps> = ({
   const handleMouseDown = (e: React.MouseEvent) => {
     if (e.button !== 0) return;
     setIsDragging(true);
-    dragStartRef.current = {
-      x: e.clientX - position.x,
-      y: e.clientY - position.y
-    };
+    dragStartRef.current = { x: e.clientX - position.x, y: e.clientY - position.y };
   };
 
   const handleMouseMove = (e: React.MouseEvent) => {
     if (!isDragging) return;
-    setPosition({
-      x: e.clientX - dragStartRef.current.x,
-      y: e.clientY - dragStartRef.current.y
-    });
+    setPosition({ x: e.clientX - dragStartRef.current.x, y: e.clientY - dragStartRef.current.y });
   };
 
-  const handleMouseUp = () => {
-    setIsDragging(false);
-  };
+  const handleMouseUp = () => setIsDragging(false);
 
-  // Touch Handlers for Mobile (Single finger pan & two finger pinch)
+  // Touch Handlers
   const handleTouchStart = (e: React.TouchEvent) => {
     if (e.touches.length === 1) {
       setIsDragging(true);
@@ -155,12 +116,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
       setIsDragging(false);
       const t1 = e.touches[0];
       const t2 = e.touches[1];
-      const dist = Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
-      touchStartDistRef.current = dist;
-      touchCenterRef.current = {
-        x: (t1.clientX + t2.clientX) / 2,
-        y: (t1.clientY + t2.clientY) / 2
-      };
+      touchStartDistRef.current = Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
     }
   };
 
@@ -175,9 +131,8 @@ export const CampusMap: React.FC<CampusMapProps> = ({
       const t2 = e.touches[1];
       const dist = Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
       const diff = dist / touchStartDistRef.current;
-
       if (diff > 0.01) {
-        setScale((prev) => Math.min(Math.max(prev * diff, 0.5), 4.0));
+        setScale((prev) => Math.min(Math.max(prev * diff, 0.6), 4.0));
         touchStartDistRef.current = dist;
       }
     }
@@ -186,7 +141,6 @@ export const CampusMap: React.FC<CampusMapProps> = ({
   const handleTouchEnd = () => {
     setIsDragging(false);
     touchStartDistRef.current = null;
-    touchCenterRef.current = null;
   };
 
   const handleSelectPin = (boothId: string) => {
@@ -202,36 +156,87 @@ export const CampusMap: React.FC<CampusMapProps> = ({
     }
   };
 
-  // Image Upload Handler
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const url = URL.createObjectURL(file);
-      setCustomFloorMapUrl(url);
-      setMapMode('image');
-      handleResetZoom();
-    }
-  };
-
   // Filter booths visible on current map view & floor
   const visibleBooths = booths.filter((booth) => {
     if (selectedView === 'gym') {
       return booth.buildingId === 'gym' || booth.locationName.includes('体育館');
     }
     if (selectedView === 'courtyard') {
-      return booth.buildingId === 'courtyard' || booth.locationName.includes('屋台') || booth.locationName.includes('前庭') || booth.locationName.includes('中庭');
+      return (
+        booth.buildingId === 'courtyard' ||
+        booth.locationName.includes('屋台') ||
+        booth.locationName.includes('前庭') ||
+        booth.locationName.includes('中庭')
+      );
     }
-    // 校舎（1F〜5F）表示時は選択階と一致するブースを表示
     return (booth.floor || 1) === selectedFloor;
   });
 
-  const visibleFacilities = facilities.filter((fac) => {
-    if (!showFacilities) return false;
-    if (selectedView === 'gym') {
-      return fac.buildingId === 'gym' || (fac.floor || 1) === 1;
-    }
-    return (fac.floor || 1) === selectedFloor;
-  });
+  // Helper to draw a realistic staircase icon in SVG
+  const renderStairs = (x: number, y: number, label?: string) => (
+    <g transform={`translate(${x}, ${y})`}>
+      <rect x="-18" y="-14" width="36" height="28" rx="4" fill="#E2E8F0" stroke="#475569" strokeWidth="1.5" />
+      <line x1="-12" y1="-10" x2="-12" y2="10" stroke="#334155" strokeWidth="1.5" />
+      <line x1="-6" y1="-10" x2="-6" y2="10" stroke="#334155" strokeWidth="1.5" />
+      <line x1="0" y1="-10" x2="0" y2="10" stroke="#334155" strokeWidth="1.5" />
+      <line x1="6" y1="-10" x2="6" y2="10" stroke="#334155" strokeWidth="1.5" />
+      <line x1="12" y1="-10" x2="12" y2="10" stroke="#334155" strokeWidth="1.5" />
+      <line x1="-14" y1="0" x2="14" y2="0" stroke="#0F172A" strokeWidth="1.5" />
+      {label && (
+        <text x="0" y="24" fill="#334155" fontSize="8.5" fontWeight="900" textAnchor="middle">
+          {label}
+        </text>
+      )}
+    </g>
+  );
+
+  // Helper to draw separate Female (pink) and Male (blue) restrooms
+  const renderRestroomPair = (x: number, y: number, leftGender: '女' | '男', rightGender: '女' | '男') => (
+    <g transform={`translate(${x}, ${y})`}>
+      {/* Left stall */}
+      <rect
+        x="-26"
+        y="-14"
+        width="25"
+        height="28"
+        rx="4"
+        fill={leftGender === '女' ? '#FCE7F3' : '#DBEAFE'}
+        stroke={leftGender === '女' ? '#DB2777' : '#2563EB'}
+        strokeWidth="1.5"
+      />
+      <text
+        x="-13.5"
+        y="4"
+        fill={leftGender === '女' ? '#9D174D' : '#1E40AF'}
+        fontSize="11"
+        fontWeight="900"
+        textAnchor="middle"
+      >
+        {leftGender}
+      </text>
+      {/* Right stall */}
+      <rect
+        x="1"
+        y="-14"
+        width="25"
+        height="28"
+        rx="4"
+        fill={rightGender === '女' ? '#FCE7F3' : '#DBEAFE'}
+        stroke={rightGender === '女' ? '#DB2777' : '#2563EB'}
+        strokeWidth="1.5"
+      />
+      <text
+        x="13.5"
+        y="4"
+        fill={rightGender === '女' ? '#9D174D' : '#1E40AF'}
+        fontSize="11"
+        fontWeight="900"
+        textAnchor="middle"
+      >
+        {rightGender}
+      </text>
+    </g>
+  );
 
   return (
     <div id="campus-map-container" className="space-y-4">
@@ -265,88 +270,49 @@ export const CampusMap: React.FC<CampusMapProps> = ({
           </div>
         </div>
 
-        {/* Area Quick Shortcuts */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none pt-2 border-t border-slate-100">
-          <button
-            onClick={() => {
-              soundManager.playPop();
-              setSelectedView('building-1');
-              setSelectedFloor(1);
-            }}
-            className={`px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
-              selectedView === 'building-1'
-                ? 'bg-[#4ECDC4] text-white shadow-xs'
-                : 'bg-[#F7FFF7] text-[#2F2F2F] hover:bg-[#E8F8F5] border border-slate-200'
-            }`}
-          >
-            <Building2 className="w-3.5 h-3.5" />
-            <span>校舎全体（1F〜5F）</span>
-          </button>
-
-          <button
-            onClick={() => handleBuildingChange('gym')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
-              selectedView === 'gym'
-                ? 'bg-[#FF6B6B] text-white shadow-xs'
-                : 'bg-[#F7FFF7] text-[#2F2F2F] hover:bg-[#E8F8F5] border border-slate-200'
-            }`}
-          >
-            <Navigation className="w-3.5 h-3.5" />
-            <span>第1・第2体育館（1F左）</span>
-          </button>
-
-          <button
-            onClick={() => handleBuildingChange('courtyard')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
-              selectedView === 'courtyard'
-                ? 'bg-emerald-600 text-white shadow-xs'
-                : 'bg-[#F7FFF7] text-[#2F2F2F] hover:bg-[#E8F8F5] border border-slate-200'
-            }`}
-          >
-            <Utensils className="w-3.5 h-3.5" />
-            <span>前庭・屋外屋台（1F中央）</span>
-          </button>
-        </div>
-
-        {/* Map Mode, Facility & Evacuation Route Controls */}
-        <div className="flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-slate-100 text-xs">
-          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+        {/* Area Quick Shortcuts & Facility/Evacuation Toggles */}
+        <div className="flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-slate-100">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
             <button
-              onClick={() => setMapMode('vector')}
-              className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 transition-all cursor-pointer ${
-                mapMode === 'vector'
-                  ? 'bg-white text-[#2F2F2F] shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+              onClick={() => {
+                soundManager.playPop();
+                setSelectedView('building-1');
+                setSelectedFloor(1);
+              }}
+              className={`px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
+                selectedView === 'building-1'
+                  ? 'bg-[#4ECDC4] text-white shadow-xs'
+                  : 'bg-[#F7FFF7] text-[#2F2F2F] hover:bg-[#E8F8F5] border border-slate-200'
               }`}
             >
-              <Navigation className="w-3.5 h-3.5 text-[#4ECDC4]" />
-              <span>校舎案内図（{selectedFloor}F）</span>
+              <Building2 className="w-3.5 h-3.5" />
+              <span>校舎全体（1F〜5F）</span>
             </button>
+
             <button
-              onClick={() => setMapMode('image')}
-              className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 transition-all cursor-pointer ${
-                mapMode === 'image'
-                  ? 'bg-white text-[#2F2F2F] shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+              onClick={() => handleBuildingChange('gym')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
+                selectedView === 'gym'
+                  ? 'bg-[#FF6B6B] text-white shadow-xs'
+                  : 'bg-[#F7FFF7] text-[#2F2F2F] hover:bg-[#E8F8F5] border border-slate-200'
               }`}
             >
-              <ImageIcon className="w-3.5 h-3.5 text-[#FF6B6B]" />
-              <span>カスタム画像表示</span>
+              <Navigation className="w-3.5 h-3.5" />
+              <span>第1・第2体育館</span>
+            </button>
+
+            <button
+              onClick={() => handleBuildingChange('courtyard')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
+                selectedView === 'courtyard'
+                  ? 'bg-emerald-600 text-white shadow-xs'
+                  : 'bg-[#F7FFF7] text-[#2F2F2F] hover:bg-[#E8F8F5] border border-slate-200'
+              }`}
+            >
+              <Utensils className="w-3.5 h-3.5" />
+              <span>正面ロータリー・屋外屋台</span>
             </button>
           </div>
-
-          {mapMode === 'image' && (
-            <label className="cursor-pointer px-3 py-1.5 bg-[#FFE66D] hover:bg-[#fff085] text-[#8B4513] rounded-xl font-bold flex items-center gap-1 shadow-xs border border-[#8B4513]/10">
-              <Upload className="w-3.5 h-3.5" />
-              <span>案内図画像をアップロード</span>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handleImageUpload}
-                className="hidden"
-              />
-            </label>
-          )}
 
           <div className="flex items-center gap-2 flex-wrap">
             <button
@@ -358,7 +324,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
               }`}
             >
               <Shield className="w-3.5 h-3.5" />
-              <span>トイレ・保健室・飲食会場</span>
+              <span>男女トイレ・階段・設備 表示</span>
             </button>
 
             <button
@@ -370,14 +336,14 @@ export const CampusMap: React.FC<CampusMapProps> = ({
               }`}
             >
               <Info className="w-3.5 h-3.5 text-red-500" />
-              <span>避難経路・消火器表示</span>
+              <span>避難経路表示</span>
             </button>
           </div>
         </div>
       </div>
 
       {/* Main Map Canvas with Drag & Zoom Controls */}
-      <div className="relative bg-[#0F2027] rounded-3xl overflow-hidden shadow-xl border-4 border-[#4ECDC4] min-h-[420px] sm:min-h-[500px] select-none">
+      <div className="relative bg-[#0F2027] rounded-3xl overflow-hidden shadow-xl border-4 border-[#4ECDC4] min-h-[440px] sm:min-h-[540px] select-none">
         {/* Floating Zoom & Pan Control Bar */}
         <div className="absolute top-3 right-3 z-30 flex flex-col items-center gap-1.5 bg-[#2F2F2F]/85 backdrop-blur-md p-1.5 rounded-2xl border border-white/20 shadow-lg text-white">
           <button
@@ -413,7 +379,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
         {/* Floor & Pan Instruction Badge */}
         <div className="absolute top-3 left-3 z-30 flex items-center gap-2 pointer-events-none">
           <span className="bg-[#FF6B6B] text-white px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-black shadow-md border border-white/40">
-            {selectedFloor}F 案内図
+            {selectedFloor}F 校舎案内図
           </span>
           <div className="hidden sm:flex bg-[#2F2F2F]/80 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/20 text-[11px] font-bold text-white items-center gap-1.5 shadow-md">
             <Move className="w-3.5 h-3.5 text-[#4ECDC4]" />
@@ -431,12 +397,10 @@ export const CampusMap: React.FC<CampusMapProps> = ({
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
-          className={`w-full h-[460px] sm:h-[540px] flex items-center justify-center overflow-hidden touch-none select-none cursor-${
+          className={`w-full h-[480px] sm:h-[580px] flex items-center justify-center overflow-hidden touch-none select-none cursor-${
             isDragging ? 'grabbing' : 'grab'
           }`}
         >
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,#203a43_1px,transparent_1px),linear-gradient(to_bottom,#203a43_1px,transparent_1px)] bg-[size:32px_32px] opacity-40 pointer-events-none"></div>
-
           <div
             style={{
               transform: `translate(${position.x}px, ${position.y}px) scale(${scale})`,
@@ -445,432 +409,500 @@ export const CampusMap: React.FC<CampusMapProps> = ({
             }}
             className="w-full h-full flex items-center justify-center"
           >
-            {mapMode === 'vector' ? (
-              /* 札幌南高校 1F〜5F 実建築レイアウト SVG */
-              <svg
-                viewBox="0 0 1000 660"
-                className="w-full h-full max-h-[600px] object-contain p-2 sm:p-4 z-10"
-              >
-                <defs>
-                  <filter id="glow-pin" x="-20%" y="-20%" width="140%" height="140%">
-                    <feDropShadow dx="0" dy="4" stdDeviation="4" floodOpacity="0.5" />
-                  </filter>
-                  <marker id="evac-arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#EF4444" />
-                  </marker>
-                </defs>
+            <svg
+              viewBox="0 0 1040 680"
+              className="w-full h-full max-h-[630px] object-contain p-2 sm:p-3 z-10"
+            >
+              <defs>
+                <filter id="glow-pin" x="-20%" y="-20%" width="140%" height="140%">
+                  <feDropShadow dx="0" dy="4" stdDeviation="4" floodOpacity="0.45" />
+                </filter>
+                <marker
+                  id="evac-arrow"
+                  viewBox="0 0 10 10"
+                  refX="7"
+                  refY="5"
+                  markerWidth="6"
+                  markerHeight="6"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#EF4444" />
+                </marker>
+              </defs>
 
-                {/* Base Campus Frame */}
-                <rect x="20" y="20" width="960" height="620" rx="24" fill="#F8FAFC" stroke="#4ECDC4" strokeWidth="4" />
+              {/* Outer Grounds Background */}
+              <rect x="16" y="16" width="1008" height="648" rx="24" fill="#F1F5F9" stroke="#4ECDC4" strokeWidth="4" />
 
-                {/* Floor Watermark */}
-                <text x="55" y="75" fill="#0F172A" fontSize="34" fontWeight="900">
-                  {selectedFloor}F
-                </text>
-                <text x="115" y="72" fill="#475569" fontSize="13" fontWeight="800">
-                  北海道札幌南高等学校 校舎案内図
-                </text>
+              {/* Floor Header */}
+              <text x="46" y="64" fill="#0F172A" fontSize="32" fontWeight="900">
+                {selectedFloor}F
+              </text>
+              <text x="102" y="61" fill="#475569" fontSize="13" fontWeight="800">
+                北海道札幌南高等学校 校舎案内図（薄黄色＝廊下・通路）
+              </text>
 
-                {/* ==================== 1F LAYOUT ==================== */}
-                {selectedFloor === 1 && (
-                  <g>
-                    {/* 第2体育館 (左上) */}
-                    <rect
-                      x="55"
-                      y="95"
-                      width="115"
-                      height="110"
-                      rx="6"
-                      fill={selectedView === 'gym' ? '#FEF2F2' : '#E2E8F0'}
-                      stroke="#334155"
-                      strokeWidth="2.5"
-                    />
-                    <text x="112" y="142" fill="#0F172A" fontSize="13" fontWeight="900" textAnchor="middle">第2体育館</text>
-                    <text x="112" y="160" fill="#B91C1C" fontSize="10" fontWeight="800" textAnchor="middle">飲食会場・食品バザー</text>
+              {/* Legend Strip Top Center */}
+              {showFacilities && (
+                <g transform="translate(520, 44)">
+                  <rect x="-15" y="-12" width="18" height="18" rx="3" fill="#FCE7F3" stroke="#DB2777" strokeWidth="1.5" />
+                  <text x="-6" y="1" fill="#9D174D" fontSize="10" fontWeight="900" textAnchor="middle">女</text>
+                  <text x="10" y="1" fill="#334155" fontSize="11" fontWeight="800">女子トイレ</text>
 
-                    {/* 柔剣道場 (左中) */}
-                    <rect x="55" y="225" width="115" height="65" rx="6" fill="#F1F5F9" stroke="#334155" strokeWidth="2" />
-                    <text x="112" y="262" fill="#334155" fontSize="12" fontWeight="800" textAnchor="middle">柔剣道場</text>
+                  <rect x="78" y="-12" width="18" height="18" rx="3" fill="#DBEAFE" stroke="#2563EB" strokeWidth="1.5" />
+                  <text x="87" y="1" fill="#1E40AF" fontSize="10" fontWeight="900" textAnchor="middle">男</text>
+                  <text x="103" y="1" fill="#334155" fontSize="11" fontWeight="800">男子トイレ</text>
 
-                    {/* 第1体育館 (左下) */}
-                    <rect
-                      x="55"
-                      y="310"
-                      width="135"
-                      height="210"
-                      rx="8"
-                      fill={selectedView === 'gym' ? '#FEE2E2' : '#E2E8F0'}
-                      stroke={selectedView === 'gym' ? '#EF4444' : '#334155'}
-                      strokeWidth="3"
-                    />
-                    <rect x="65" y="325" width="24" height="180" rx="4" fill="#EF4444" opacity="0.85" />
-                    <text x="135" y="408" fill="#0F172A" fontSize="14" fontWeight="900" textAnchor="middle">第1体育館</text>
-                    <text x="135" y="428" fill="#DC2626" fontSize="11" fontWeight="800" textAnchor="middle">メインステージ</text>
+                  <rect x="172" y="-12" width="22" height="18" rx="3" fill="#E2E8F0" stroke="#475569" strokeWidth="1.5" />
+                  <line x1="178" y1="-9" x2="178" y2="3" stroke="#334155" strokeWidth="1.2" />
+                  <line x1="183" y1="-9" x2="183" y2="3" stroke="#334155" strokeWidth="1.2" />
+                  <line x1="188" y1="-9" x2="188" y2="3" stroke="#334155" strokeWidth="1.2" />
+                  <text x="200" y="1" fill="#334155" fontSize="11" fontWeight="800">階段</text>
+                </g>
+              )}
 
-                    {/* 渡り廊下 */}
-                    <rect x="170" y="165" width="55" height="25" fill="#CBD5E1" stroke="#334155" strokeWidth="1.5" />
-                    <rect x="190" y="340" width="45" height="22" fill="#CBD5E1" stroke="#334155" strokeWidth="1.5" />
+              {/* ==================== 1F LAYOUT ==================== */}
+              {selectedFloor === 1 && (
+                <g>
+                  {/* 1. 廊下・渡り廊下のベース構造（薄黄色 #FEF9C3 で明確に通路を可視化） */}
+                  {/* 北側メイン廊下（東西貫通） */}
+                  <rect x="175" y="158" width="690" height="36" fill="#FEF9C3" stroke="#CBD5E1" strokeWidth="1.5" />
+                  {/* 東側縦廊下（北東〜南東） */}
+                  <rect x="305" y="158" width="32" height="372" fill="#FEF9C3" stroke="#CBD5E1" strokeWidth="1.5" />
+                  {/* 西側縦廊下（北西〜南西） */}
+                  <rect x="728" y="158" width="32" height="372" fill="#FEF9C3" stroke="#CBD5E1" strokeWidth="1.5" />
+                  {/* 体育館連絡渡り廊下（2本） */}
+                  <rect x="165" y="164" width="60" height="24" fill="#FEF9C3" stroke="#64748B" strokeWidth="1.5" />
+                  <rect x="185" y="336" width="50" height="22" fill="#FEF9C3" stroke="#64748B" strokeWidth="1.5" />
+                  {/* 食堂・資料展示室連絡通路 */}
+                  <rect x="728" y="510" width="32" height="45" fill="#FEF9C3" stroke="#CBD5E1" strokeWidth="1.5" />
+                  <rect x="760" y="565" width="75" height="22" fill="#FEF9C3" stroke="#64748B" strokeWidth="1.5" />
 
-                    {/* 北側棟（書道教室・ホール・工芸・美術） */}
-                    <rect x="225" y="95" width="600" height="75" rx="6" fill="#FFFFFF" stroke="#334155" strokeWidth="2.5" />
-                    <line x1="305" y1="95" x2="305" y2="170" stroke="#334155" strokeWidth="1.5" />
-                    <text x="265" y="137" fill="#1E293B" fontSize="11" fontWeight="800" textAnchor="middle">体育職員室</text>
+                  {/* 2. 第2体育館・柔剣道場・第1体育館（左側） */}
+                  <rect
+                    x="45"
+                    y="88"
+                    width="120"
+                    height="112"
+                    rx="6"
+                    fill={selectedView === 'gym' ? '#FEF2F2' : '#FFFFFF'}
+                    stroke="#1E293B"
+                    strokeWidth="2.5"
+                  />
+                  <text x="105" y="138" fill="#0F172A" fontSize="13" fontWeight="900" textAnchor="middle">第2体育館</text>
+                  <text x="105" y="156" fill="#B91C1C" fontSize="10" fontWeight="800" textAnchor="middle">飲食会場・食品バザー</text>
 
-                    <line x1="405" y1="95" x2="405" y2="170" stroke="#334155" strokeWidth="1.5" />
-                    <text x="355" y="137" fill="#1E293B" fontSize="12" fontWeight="900" textAnchor="middle">書道教室</text>
+                  <rect x="45" y="218" width="120" height="65" rx="6" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                  <text x="105" y="255" fill="#334155" fontSize="12" fontWeight="800" textAnchor="middle">柔剣道場</text>
 
-                    {/* 中央半円ホール */}
-                    <path d="M 435 170 A 90 75 0 0 1 615 170 Z" fill="#FEF3C7" stroke="#D97706" strokeWidth="2.5" />
-                    <text x="525" y="135" fill="#92400E" fontSize="15" fontWeight="900" textAnchor="middle">1F ホール</text>
-                    <text x="525" y="153" fill="#B45309" fontSize="10" fontWeight="700" textAnchor="middle">案内所・投票所・シンデレラ階段</text>
+                  <rect
+                    x="45"
+                    y="302"
+                    width="140"
+                    height="220"
+                    rx="8"
+                    fill={selectedView === 'gym' ? '#FEE2E2' : '#FFFFFF'}
+                    stroke={selectedView === 'gym' ? '#EF4444' : '#1E293B'}
+                    strokeWidth="3"
+                  />
+                  <rect x="55" y="318" width="22" height="188" rx="4" fill="#EF4444" />
+                  <text x="128" y="405" fill="#0F172A" fontSize="14" fontWeight="900" textAnchor="middle">第1体育館</text>
+                  <text x="128" y="424" fill="#DC2626" fontSize="10.5" fontWeight="800" textAnchor="middle">メインステージ</text>
 
-                    <line x1="650" y1="95" x2="650" y2="170" stroke="#334155" strokeWidth="1.5" />
-                    <line x1="750" y1="95" x2="750" y2="170" stroke="#334155" strokeWidth="1.5" />
-                    <text x="700" y="137" fill="#1E293B" fontSize="12" fontWeight="900" textAnchor="middle">工芸教室</text>
-                    <text x="788" y="137" fill="#1E293B" fontSize="12" fontWeight="900" textAnchor="middle">美術教室</text>
+                  {/* 3. 北側棟（体育職員室・書道教室・1Fホール・工芸教室・美術教室） */}
+                  <rect x="220" y="88" width="85" height="70" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                  <text x="262" y="127" fill="#1E293B" fontSize="11" fontWeight="800" textAnchor="middle">体育職員室</text>
 
-                    {/* 生徒玄関（半円弧） */}
-                    <path d="M 420 205 Q 525 270 630 205" fill="none" stroke="#334155" strokeWidth="3" />
-                    <text x="525" y="225" fill="#0F172A" fontSize="12" fontWeight="900" textAnchor="middle">生徒玄関（コルク部分土足厳禁）</text>
+                  <rect x="305" y="88" width="125" height="70" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                  <text x="367" y="127" fill="#1E293B" fontSize="12" fontWeight="900" textAnchor="middle">書道教室</text>
 
-                    {/* 東側棟（クラブ室・ゴミ処理室・図書室） */}
-                    <rect x="235" y="210" width="75" height="310" fill="#FFFFFF" stroke="#334155" strokeWidth="2" />
-                    <text x="272" y="265" fill="#1E293B" fontSize="10" fontWeight="800" textAnchor="middle">クラブ室</text>
-                    <rect x="235" y="285" width="75" height="28" fill="#ECFDF5" stroke="#059669" strokeWidth="1.5" />
-                    <text x="272" y="303" fill="#065F46" fontSize="9.5" fontWeight="900" textAnchor="middle">ゴミ処理室</text>
-                    <text x="272" y="365" fill="#475569" fontSize="10" fontWeight="700" textAnchor="middle">ボイラー・電気室</text>
+                  {/* 中央半円ホール（売店・自販機・シンデレラ階段） */}
+                  <path d="M 430 158 A 100 72 0 0 1 630 158 Z" fill="#FFFBEB" stroke="#D97706" strokeWidth="2.5" />
+                  <text x="530" y="125" fill="#92400E" fontSize="15" fontWeight="900" textAnchor="middle">1F ホール</text>
+                  <text x="530" y="143" fill="#B45309" fontSize="9.5" fontWeight="800" textAnchor="middle">売店・自販機・案内所</text>
 
-                    <rect x="330" y="240" width="75" height="260" fill="#EFF6FF" stroke="#2563EB" strokeWidth="2" />
-                    <text x="367" y="375" fill="#1E40AF" fontSize="13" fontWeight="900" textAnchor="middle">図書室</text>
+                  <rect x="630" y="88" width="130" height="70" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                  <text x="695" y="127" fill="#1E293B" fontSize="12" fontWeight="900" textAnchor="middle">工芸教室</text>
 
-                    {/* 中央楕円ロータリー・屋外屋台エリア */}
-                    <ellipse
-                      cx="525"
-                      cy="395"
-                      rx="75"
-                      ry="110"
-                      fill={selectedView === 'courtyard' ? '#D1FAE5' : '#F1F5F9'}
-                      stroke="#059669"
-                      strokeWidth="2.5"
-                      strokeDasharray="6 4"
-                    />
-                    <text x="525" y="390" fill="#065F46" fontSize="12" fontWeight="900" textAnchor="middle">正面ロータリー</text>
-                    <text x="525" y="408" fill="#047857" fontSize="10" fontWeight="800" textAnchor="middle">屋外屋台エリア</text>
+                  <rect x="760" y="88" width="105" height="70" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                  <text x="812" y="127" fill="#1E293B" fontSize="12" fontWeight="900" textAnchor="middle">美術教室</text>
 
-                    {/* 西側棟（校長室・事務室・保健室・食堂・資料展示室） */}
-                    <rect x="645" y="240" width="75" height="260" fill="#FFFFFF" stroke="#334155" strokeWidth="2" />
-                    <text x="682" y="290" fill="#1E293B" fontSize="11" fontWeight="800" textAnchor="middle">校長室</text>
-                    <line x1="645" y1="330" x2="720" y2="330" stroke="#334155" strokeWidth="1.5" />
-                    <text x="682" y="390" fill="#1E293B" fontSize="12" fontWeight="900" textAnchor="middle">事務室</text>
+                  {/* 生徒玄関（半円弧） */}
+                  <path d="M 425 194 Q 530 264 635 194" fill="#FFF7ED" stroke="#EA580C" strokeWidth="2.5" />
+                  <text x="530" y="216" fill="#9A3412" fontSize="11.5" fontWeight="900" textAnchor="middle">生徒玄関（コルク部分土足厳禁）</text>
 
-                    <rect x="740" y="210" width="75" height="310" fill="#FFFFFF" stroke="#334155" strokeWidth="2" />
-                    <rect x="740" y="280" width="75" height="45" fill="#FEF2F2" stroke="#DC2626" strokeWidth="1.5" />
-                    <text x="777" y="307" fill="#B91C1C" fontSize="11" fontWeight="900" textAnchor="middle">保健室</text>
-                    <text x="777" y="365" fill="#334155" fontSize="10" fontWeight="800" textAnchor="middle">会議室D</text>
+                  {/* 4. 東側棟（クラブ室・ゴミ処理室・図書室） */}
+                  <rect x="230" y="215" width="75" height="315" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                  <text x="267" y="255" fill="#1E293B" fontSize="10.5" fontWeight="800" textAnchor="middle">全日制クラブ室</text>
+                  <rect x="230" y="280" width="75" height="32" fill="#ECFDF5" stroke="#059669" strokeWidth="2" />
+                  <text x="267" y="300" fill="#065F46" fontSize="10" fontWeight="900" textAnchor="middle">♻️ ゴミ処理室</text>
+                  <text x="267" y="365" fill="#475569" fontSize="10" fontWeight="700" textAnchor="middle">ボイラー・水槽室</text>
+                  <text x="267" y="450" fill="#475569" fontSize="10" fontWeight="700" textAnchor="middle">電気室</text>
 
-                    {/* 食堂・資料展示室（右下円形・付属棟） */}
-                    <circle cx="715" cy="545" r="42" fill="#FFFBEB" stroke="#D97706" strokeWidth="2" />
-                    <text x="715" y="550" fill="#92400E" fontSize="12" fontWeight="900" textAnchor="middle">食堂</text>
-                    <rect x="815" y="535" width="110" height="65" rx="6" fill="#F1F5F9" stroke="#334155" strokeWidth="2" />
-                    <text x="870" y="572" fill="#1E293B" fontSize="11" fontWeight="800" textAnchor="middle">資料展示室</text>
+                  <rect x="337" y="235" width="78" height="275" fill="#EFF6FF" stroke="#2563EB" strokeWidth="2" />
+                  <text x="376" y="375" fill="#1E40AF" fontSize="13" fontWeight="900" textAnchor="middle">図書室</text>
 
-                    {/* 避難経路オーバーレイ（1F避難要領に基づく赤矢印） */}
-                    {showEvacuationRoutes && (
-                      <g>
-                        <path d="M 525 160 L 525 85" stroke="#EF4444" strokeWidth="4" markerEnd="url(#evac-arrow)" />
-                        <path d="M 480 230 L 430 330" stroke="#EF4444" strokeWidth="4" markerEnd="url(#evac-arrow)" />
-                        <path d="M 570 230 L 620 330" stroke="#EF4444" strokeWidth="4" markerEnd="url(#evac-arrow)" />
-                        <path d="M 410 185 L 180 185 L 112 85" stroke="#EF4444" strokeWidth="4" fill="none" markerEnd="url(#evac-arrow)" />
-                        <path d="M 320 450 L 320 560" stroke="#EF4444" strokeWidth="4" markerEnd="url(#evac-arrow)" />
-                        <path d="M 635 450 L 635 560" stroke="#EF4444" strokeWidth="4" markerEnd="url(#evac-arrow)" />
-                        <rect x="330" y="570" width="340" height="32" rx="10" fill="#FEE2E2" stroke="#DC2626" strokeWidth="2" />
-                        <text x="500" y="591" fill="#991B1B" fontSize="12" fontWeight="900" textAnchor="middle">
-                          🚨 避難場所：陸上グラウンド（男女各1列・2列整列）
-                        </text>
+                  {/* 5. 中央楕円ロータリー・屋外屋台エリア */}
+                  <ellipse
+                    cx="530"
+                    cy="395"
+                    rx="82"
+                    ry="112"
+                    fill={selectedView === 'courtyard' ? '#D1FAE5' : '#ECFDF5'}
+                    stroke="#059669"
+                    strokeWidth="2.5"
+                    strokeDasharray="6 4"
+                  />
+                  <text x="530" y="388" fill="#065F46" fontSize="12.5" fontWeight="900" textAnchor="middle">正面ロータリー</text>
+                  <text x="530" y="407" fill="#047857" fontSize="10.5" fontWeight="800" textAnchor="middle">屋外屋台エリア</text>
+
+                  {/* 6. 西側棟（校長室・事務室・相談室・保健室・食堂・資料展示室） */}
+                  <rect x="645" y="235" width="83" height="275" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                  <text x="686" y="285" fill="#1E293B" fontSize="11.5" fontWeight="800" textAnchor="middle">校長室</text>
+                  <line x1="645" y1="325" x2="728" y2="325" stroke="#1E293B" strokeWidth="1.5" />
+                  <text x="686" y="395" fill="#1E293B" fontSize="12" fontWeight="900" textAnchor="middle">事務室</text>
+
+                  <rect x="760" y="215" width="85" height="315" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                  <text x="802" y="255" fill="#1E293B" fontSize="11" fontWeight="800" textAnchor="middle">相談室</text>
+                  <rect x="760" y="280" width="85" height="45" fill="#FEF2F2" stroke="#DC2626" strokeWidth="2" />
+                  <text x="802" y="307" fill="#B91C1C" fontSize="11.5" fontWeight="900" textAnchor="middle">🩹 保健室</text>
+                  <text x="802" y="370" fill="#334155" fontSize="10.5" fontWeight="800" textAnchor="middle">会議室D</text>
+                  <text x="802" y="445" fill="#475569" fontSize="10" fontWeight="700" textAnchor="middle">書庫・物品庫</text>
+
+                  {/* 食堂・資料展示室 */}
+                  <circle cx="725" cy="565" r="42" fill="#FFFBEB" stroke="#D97706" strokeWidth="2" />
+                  <text x="725" y="570" fill="#92400E" fontSize="12" fontWeight="900" textAnchor="middle">食堂</text>
+                  <rect x="835" y="545" width="115" height="65" rx="6" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                  <text x="892" y="582" fill="#1E293B" fontSize="11.5" fontWeight="800" textAnchor="middle">資料展示室</text>
+
+                  {/* 7. 階段＆男女別トイレ（実図面通り正確に配置） */}
+                  {showFacilities && (
+                    <g>
+                      {/* 4箇所の階段 + シンデレラ階段 */}
+                      {renderStairs(268, 200, '南東階段')}
+                      {renderStairs(268, 512, '北東階段')}
+                      {renderStairs(792, 200, '南西階段')}
+                      {renderStairs(792, 512, '北西階段')}
+                      {renderStairs(605, 146, 'シンデレラ階段')}
+
+                      {/* 東側生徒便所（左: 女 / 右: 男） */}
+                      {renderRestroomPair(376, 208, '女', '男')}
+                      {/* 西側生徒便所（左: 男 / 右: 女） */}
+                      {renderRestroomPair(686, 208, '男', '女')}
+                      {/* 西側職員便所（上: 男 / 下: 女） */}
+                      <g transform="translate(686, 244)">
+                        <rect x="-22" y="-10" width="21" height="16" rx="3" fill="#DBEAFE" stroke="#2563EB" strokeWidth="1" />
+                        <text x="-11.5" y="1" fill="#1E40AF" fontSize="8.5" fontWeight="900" textAnchor="middle">職男</text>
+                        <rect x="1" y="-10" width="21" height="16" rx="3" fill="#FCE7F3" stroke="#DB2777" strokeWidth="1" />
+                        <text x="11.5" y="1" fill="#9D174D" fontSize="8.5" fontWeight="900" textAnchor="middle">職女</text>
                       </g>
-                    )}
-                  </g>
-                )}
+                    </g>
+                  )}
 
-                {/* ==================== 2F LAYOUT ==================== */}
-                {selectedFloor === 2 && (
-                  <g>
-                    {/* 北側棟（生徒会室・放送室・作法室・ホール吹き抜け・会議室・学習室） */}
-                    <rect x="210" y="95" width="580" height="75" rx="6" fill="#FFFFFF" stroke="#334155" strokeWidth="2.5" />
-                    <text x="255" y="128" fill="#1E293B" fontSize="10.5" fontWeight="900" textAnchor="middle">全日制生徒会室</text>
-                    <text x="255" y="154" fill="#475569" fontSize="10" fontWeight="800" textAnchor="middle">放送室</text>
-                    <line x1="305" y1="95" x2="305" y2="170" stroke="#334155" strokeWidth="1.5" />
-                    <text x="370" y="137" fill="#1E293B" fontSize="11" fontWeight="800" textAnchor="middle">作法室・準備室</text>
-
-                    <path d="M 435 170 A 85 65 0 0 1 605 170 Z" fill="#F1F5F9" stroke="#64748B" strokeWidth="2" strokeDasharray="4 3" />
-                    <text x="520" y="142" fill="#475569" fontSize="13" fontWeight="900" textAnchor="middle">2F ホール</text>
-
-                    <line x1="630" y1="95" x2="630" y2="170" stroke="#334155" strokeWidth="1.5" />
-                    <text x="680" y="137" fill="#1E293B" fontSize="11" fontWeight="800" textAnchor="middle">会議室 A・B・C</text>
-                    <line x1="730" y1="95" x2="730" y2="170" stroke="#334155" strokeWidth="1.5" />
-                    <text x="760" y="137" fill="#1E293B" fontSize="11" fontWeight="900" textAnchor="middle">学習室</text>
-
-                    {/* 東側実験棟（化学・生物・物理・地学） */}
-                    <rect x="225" y="220" width="80" height="270" fill="#EFF6FF" stroke="#2563EB" strokeWidth="2" />
-                    <text x="265" y="275" fill="#1E40AF" fontSize="12" fontWeight="900" textAnchor="middle">化学教室</text>
-                    <line x1="225" y1="350" x2="305" y2="350" stroke="#2563EB" strokeWidth="1.5" />
-                    <text x="265" y="425" fill="#1E40AF" fontSize="12" fontWeight="900" textAnchor="middle">生物教室</text>
-
-                    <rect x="325" y="220" width="80" height="270" fill="#EFF6FF" stroke="#2563EB" strokeWidth="2" />
-                    <text x="365" y="275" fill="#1E40AF" fontSize="12" fontWeight="900" textAnchor="middle">物理教室</text>
-                    <line x1="325" y1="350" x2="405" y2="350" stroke="#2563EB" strokeWidth="1.5" />
-                    <text x="365" y="425" fill="#1E40AF" fontSize="12" fontWeight="900" textAnchor="middle">地学教室</text>
-
-                    {/* 中央楕円棟（理科講義室・英語教室） */}
-                    <ellipse cx="520" cy="360" rx="75" ry="50" fill="#F0FDF4" stroke="#16A34A" strokeWidth="2" />
-                    <text x="520" y="365" fill="#15803D" fontSize="12" fontWeight="900" textAnchor="middle">理科講義室</text>
-                    <ellipse cx="520" cy="465" rx="75" ry="48" fill="#F0FDF4" stroke="#16A34A" strokeWidth="2" />
-                    <text x="520" y="470" fill="#15803D" fontSize="12" fontWeight="900" textAnchor="middle">英語教室</text>
-
-                    {/* 西側管理棟（情報教室・進路室・全日制職員室） */}
-                    <rect x="635" y="220" width="80" height="270" fill="#FFFFFF" stroke="#334155" strokeWidth="2" />
-                    <text x="675" y="310" fill="#1E293B" fontSize="12" fontWeight="900" textAnchor="middle">情報教室</text>
-
-                    <rect x="735" y="220" width="80" height="270" fill="#FFFFFF" stroke="#334155" strokeWidth="2" />
-                    <text x="775" y="265" fill="#1E293B" fontSize="11.5" fontWeight="900" textAnchor="middle">進路室</text>
-                    <line x1="735" y1="310" x2="815" y2="310" stroke="#334155" strokeWidth="1.5" />
-                    <text x="775" y="405" fill="#1E293B" fontSize="12" fontWeight="900" textAnchor="middle">全日制職員室</text>
-
-                    {/* 記念館研修室（右下） */}
-                    <circle cx="715" cy="535" r="36" fill="#F8FAFC" stroke="#334155" strokeWidth="2" />
-                    <text x="715" y="540" fill="#334155" fontSize="10" fontWeight="800" textAnchor="middle">多目的ホール</text>
-                    <rect x="805" y="535" width="110" height="60" rx="6" fill="#F1F5F9" stroke="#334155" strokeWidth="2" />
-                    <text x="860" y="570" fill="#1E293B" fontSize="11.5" fontWeight="900" textAnchor="middle">記念館研修室</text>
-                  </g>
-                )}
-
-                {/* ==================== 3F & 4F LAYOUT ==================== */}
-                {(selectedFloor === 3 || selectedFloor === 4) && (
-                  <g>
-                    {/* 北側教室列（108〜101 / 308〜301） */}
-                    {['8', '7', '6', '5', 'HALL', '4', '3', '2', '1'].map((num, idx) => {
-                      const x = 180 + idx * 72;
-                      const isHall = num === 'HALL';
-                      const roomLabel = isHall
-                        ? `${selectedFloor}F ホール`
-                        : selectedFloor === 3
-                        ? `10${num} (3F)`
-                        : `30${num} (4F)`;
-                      return (
-                        <g key={num}>
-                          <rect
-                            x={x}
-                            y="95"
-                            width="70"
-                            height="75"
-                            fill={isHall ? '#FEF3C7' : '#FFFFFF'}
-                            stroke="#334155"
-                            strokeWidth="2"
-                          />
-                          <text x={x + 35} y="137" fill="#0F172A" fontSize="11" fontWeight="900" textAnchor="middle">
-                            {roomLabel}
-                          </text>
-                        </g>
-                      );
-                    })}
-
-                    {/* 東側特別教室（3F:調理・被服 / 4F:多目的4B） */}
-                    <rect x="210" y="215" width="85" height="270" fill="#FFFFFF" stroke="#334155" strokeWidth="2" />
-                    <text x="252" y="300" fill="#1E293B" fontSize="11.5" fontWeight="900" textAnchor="middle">
-                      {selectedFloor === 3 ? '調理教室' : '多目的教室4B'}
-                    </text>
-                    <line x1="210" y1="355" x2="295" y2="355" stroke="#334155" strokeWidth="1.5" />
-                    <text x="252" y="425" fill="#1E293B" fontSize="11.5" fontWeight="900" textAnchor="middle">
-                      {selectedFloor === 3 ? '被服教室' : '特別教室'}
-                    </text>
-
-                    {/* 中央吹き抜け・テラス・視聴覚室・音楽室 */}
-                    <rect x="335" y="215" width="330" height="190" fill="#F1F5F9" stroke="#94A3B8" strokeWidth="1.5" strokeDasharray="5 4" />
-                    <text x="365" y="310" fill="#475569" fontSize="11" fontWeight="800" textAnchor="middle">テラス</text>
-                    <text x="635" y="310" fill="#475569" fontSize="11" fontWeight="800" textAnchor="middle">テラス</text>
-
-                    <ellipse cx="500" cy="365" rx="75" ry="48" fill="#EFF6FF" stroke="#2563EB" strokeWidth="2" />
-                    <text x="500" y="370" fill="#1E40AF" fontSize="12" fontWeight="900" textAnchor="middle">
-                      {selectedFloor === 3 ? '第1視聴覚室' : '第2視聴覚室'}
-                    </text>
-
-                    <ellipse cx="500" cy="465" rx="75" ry="46" fill="#FDF2F8" stroke="#DB2777" strokeWidth="2" />
-                    <text x="500" y="470" fill="#9D174D" fontSize="12" fontWeight="900" textAnchor="middle">音楽教室</text>
-
-                    {/* 西側棟（定時制職員室・社会科教室） */}
-                    <rect x="705" y="215" width="85" height="270" fill="#FFFFFF" stroke="#334155" strokeWidth="2" />
-                    <text x="747" y="285" fill="#1E293B" fontSize="11" fontWeight="800" textAnchor="middle">
-                      {selectedFloor === 3 ? '定時制職員室' : '講義室'}
-                    </text>
-                    <line x1="705" y1="355" x2="790" y2="355" stroke="#334155" strokeWidth="1.5" />
-                    <text x="747" y="425" fill="#1E293B" fontSize="11.5" fontWeight="900" textAnchor="middle">社会科教室</text>
-                  </g>
-                )}
-
-                {/* ==================== 5F LAYOUT ==================== */}
-                {selectedFloor === 5 && (
-                  <g>
-                    <text x="500" y="195" fill="#475569" fontSize="13" fontWeight="800" textAnchor="middle">
-                      5階 フロアマップ（201〜208教室・飲食会場）
-                    </text>
-                    {[
-                      { label: '多目的5B', type: 'room' },
-                      { label: '208', type: 'room' },
-                      { label: '207', type: 'room' },
-                      { label: '飲食会場', type: 'dining' },
-                      { label: '5F ホール', type: 'hall' },
-                      { label: '飲食会場', type: 'dining' },
-                      { label: '203', type: 'room' },
-                      { label: '202', type: 'room' },
-                      { label: '201 / 多目的5A', type: 'room' }
-                    ].map((cell, idx) => {
-                      const x = 145 + idx * 80;
-                      const fill =
-                        cell.type === 'dining'
-                          ? '#FEF3C7'
-                          : cell.type === 'hall'
-                          ? '#E0F2FE'
-                          : '#FFFFFF';
-                      const stroke = cell.type === 'dining' ? '#D97706' : '#334155';
-                      return (
-                        <g key={idx}>
-                          <rect
-                            x={x}
-                            y="240"
-                            width="78"
-                            height="110"
-                            rx="6"
-                            fill={fill}
-                            stroke={stroke}
-                            strokeWidth="2.5"
-                          />
-                          <text x={x + 39} y="300" fill="#0F172A" fontSize="11" fontWeight="900" textAnchor="middle">
-                            {cell.label}
-                          </text>
-                        </g>
-                      );
-                    })}
-                    {/* 階段・トイレ表示 */}
-                    <rect x="235" y="365" width="130" height="42" rx="6" fill="#F1F5F9" stroke="#64748B" strokeWidth="1.5" />
-                    <text x="300" y="391" fill="#475569" fontSize="11" fontWeight="800" textAnchor="middle">東階段・生徒便所</text>
-                    <rect x="635" y="365" width="130" height="42" rx="6" fill="#F1F5F9" stroke="#64748B" strokeWidth="1.5" />
-                    <text x="700" y="391" fill="#475569" fontSize="11" fontWeight="800" textAnchor="middle">西階段・生徒便所</text>
-                  </g>
-                )}
-
-                {/* Facilities on Map */}
-                {visibleFacilities.map((fac) => {
-                  const posX = (fac.mapCoordinates.x / 100) * 900 + 50;
-                  const posY = (fac.mapCoordinates.y / 100) * 560 + 50;
-                  return (
-                    <g key={fac.id} transform={`translate(${posX}, ${posY})`}>
-                      <circle r="15" fill="#ffffff" stroke="#0D9488" strokeWidth="2.5" filter="url(#glow-pin)" />
-                      <text x="0" y="5" fontSize="13" textAnchor="middle">
-                        {fac.type === 'restroom' ? '🚻' : fac.type === 'first_aid' ? '🩹' : fac.type === 'trash' ? '♻️' : 'ℹ️'}
+                  {/* 避難経路オーバーレイ */}
+                  {showEvacuationRoutes && (
+                    <g>
+                      <path d="M 530 155 L 530 78" stroke="#EF4444" strokeWidth="4" markerEnd="url(#evac-arrow)" />
+                      <path d="M 480 225 L 430 330" stroke="#EF4444" strokeWidth="4" markerEnd="url(#evac-arrow)" />
+                      <path d="M 580 225 L 630 330" stroke="#EF4444" strokeWidth="4" markerEnd="url(#evac-arrow)" />
+                      <path d="M 410 176 L 175 176 L 105 78" stroke="#EF4444" strokeWidth="4" fill="none" markerEnd="url(#evac-arrow)" />
+                      <path d="M 320 450 L 320 565" stroke="#EF4444" strokeWidth="4" markerEnd="url(#evac-arrow)" />
+                      <path d="M 640 450 L 640 565" stroke="#EF4444" strokeWidth="4" markerEnd="url(#evac-arrow)" />
+                      <rect x="330" y="582" width="360" height="32" rx="10" fill="#FEE2E2" stroke="#DC2626" strokeWidth="2" />
+                      <text x="510" y="603" fill="#991B1B" fontSize="12" fontWeight="900" textAnchor="middle">
+                        🚨 避難場所：陸上グラウンド（男女各1列・2列整列）
                       </text>
                     </g>
-                  );
-                })}
+                  )}
+                </g>
+              )}
 
-                {/* Interactive Dynamic Congestion Pins for Booths */}
-                {visibleBooths.map((booth) => {
-                  const config = getCongestionConfig(booth.congestion);
-                  const posX = (booth.mapCoordinates.x / 100) * 900 + 50;
-                  const posY = (booth.mapCoordinates.y / 100) * 560 + 50;
-                  const isSelected = selectedBoothId === booth.id;
+              {/* ==================== 2F LAYOUT ==================== */}
+              {selectedFloor === 2 && (
+                <g>
+                  {/* 廊下ベース構造 */}
+                  <rect x="200" y="158" width="640" height="36" fill="#FEF9C3" stroke="#CBD5E1" strokeWidth="1.5" />
+                  <rect x="305" y="158" width="32" height="342" fill="#FEF9C3" stroke="#CBD5E1" strokeWidth="1.5" />
+                  <rect x="703" y="158" width="32" height="342" fill="#FEF9C3" stroke="#CBD5E1" strokeWidth="1.5" />
+                  <rect x="305" y="476" width="430" height="24" fill="#FEF9C3" stroke="#CBD5E1" strokeWidth="1.5" />
 
-                  return (
-                    <g
-                      key={booth.id}
-                      id={`map-pin-${booth.id}`}
-                      transform={`translate(${posX}, ${posY})`}
-                      className="cursor-pointer group"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleSelectPin(booth.id);
-                      }}
-                    >
-                      {(booth.congestion === 'crowded' || booth.congestion === 'very_crowded') && (
-                        <circle r={isSelected ? 34 : 26} fill={config.pinColor} opacity="0.4" className="animate-ping" />
-                      )}
+                  {/* 北側棟 */}
+                  <rect x="200" y="88" width="105" height="70" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                  <text x="252" y="118" fill="#1E293B" fontSize="10.5" fontWeight="900" textAnchor="middle">全日制生徒会室</text>
+                  <text x="252" y="144" fill="#475569" fontSize="10" fontWeight="800" textAnchor="middle">放送室</text>
 
-                      <circle
-                        r={isSelected ? 26 : 20}
-                        fill={config.pinColor}
-                        opacity={isSelected ? 1 : 0.95}
-                        stroke="#ffffff"
-                        strokeWidth={isSelected ? 3.5 : 2.5}
-                        filter="url(#glow-pin)"
-                      />
+                  <rect x="305" y="88" width="125" height="70" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                  <text x="367" y="127" fill="#1E293B" fontSize="11.5" fontWeight="800" textAnchor="middle">作法室・準備室</text>
 
-                      <text
-                        x="0"
-                        y="4.5"
-                        fill="#ffffff"
-                        fontSize={isSelected ? '14' : '11'}
-                        fontWeight="bold"
-                        textAnchor="middle"
-                      >
-                        {booth.logoIcon || '🎪'}
-                      </text>
+                  <path d="M 430 158 A 90 66 0 0 1 610 158 Z" fill="#FFFBEB" stroke="#D97706" strokeWidth="2" />
+                  <text x="520" y="132" fill="#92400E" fontSize="14" fontWeight="900" textAnchor="middle">2F ホール</text>
 
-                      {booth.hasStamp && (
-                        <g transform="translate(12, -12)">
-                          <circle r="7" fill="#FFE66D" stroke="#8B4513" strokeWidth="1.5" />
-                          <text x="0" y="3.5" fontSize="9" fill="#8B4513" textAnchor="middle" fontWeight="900">★</text>
-                        </g>
-                      )}
+                  <rect x="610" y="88" width="125" height="70" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                  <text x="672" y="127" fill="#1E293B" fontSize="11.5" fontWeight="800" textAnchor="middle">会議室 A・B・C</text>
 
-                      <g transform="translate(0, -26)">
+                  <rect x="735" y="88" width="105" height="70" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                  <text x="787" y="127" fill="#1E293B" fontSize="11.5" fontWeight="900" textAnchor="middle">学習室・面談室</text>
+
+                  {/* 東側実験棟（化学・生物・物理・地学） */}
+                  <rect x="220" y="218" width="85" height="265" fill="#EFF6FF" stroke="#2563EB" strokeWidth="2" />
+                  <text x="262" y="275" fill="#1E40AF" fontSize="12" fontWeight="900" textAnchor="middle">化学教室</text>
+                  <line x1="220" y1="350" x2="305" y2="350" stroke="#2563EB" strokeWidth="1.5" />
+                  <text x="262" y="420" fill="#1E40AF" fontSize="12" fontWeight="900" textAnchor="middle">生物教室</text>
+
+                  <rect x="337" y="235" width="82" height="240" fill="#EFF6FF" stroke="#2563EB" strokeWidth="2" />
+                  <text x="378" y="285" fill="#1E40AF" fontSize="12" fontWeight="900" textAnchor="middle">物理教室</text>
+                  <line x1="337" y1="355" x2="419" y2="355" stroke="#2563EB" strokeWidth="1.5" />
+                  <text x="378" y="420" fill="#1E40AF" fontSize="12" fontWeight="900" textAnchor="middle">地学教室</text>
+
+                  {/* 中央楕円棟（理科講義室・英語教室） */}
+                  <ellipse cx="520" cy="345" rx="76" ry="48" fill="#F0FDF4" stroke="#16A34A" strokeWidth="2" />
+                  <text x="520" y="350" fill="#15803D" fontSize="12" fontWeight="900" textAnchor="middle">理科講義室</text>
+                  <ellipse cx="520" cy="445" rx="76" ry="44" fill="#F0FDF4" stroke="#16A34A" strokeWidth="2" />
+                  <text x="520" y="450" fill="#15803D" fontSize="12" fontWeight="900" textAnchor="middle">英語教室</text>
+
+                  {/* 西側管理棟（情報教室・進路室・全日制職員室） */}
+                  <rect x="621" y="235" width="82" height="240" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                  <text x="662" y="330" fill="#1E293B" fontSize="12" fontWeight="900" textAnchor="middle">情報教室</text>
+
+                  <rect x="735" y="218" width="85" height="265" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                  <text x="777" y="262" fill="#1E293B" fontSize="11.5" fontWeight="900" textAnchor="middle">進路室</text>
+                  <line x1="735" y1="305" x2="820" y2="305" stroke="#1E293B" strokeWidth="1.5" />
+                  <text x="777" y="400" fill="#1E293B" fontSize="12" fontWeight="900" textAnchor="middle">全日制職員室</text>
+
+                  {/* 記念館研修室 */}
+                  <circle cx="718" cy="545" r="36" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                  <text x="718" y="550" fill="#334155" fontSize="10" fontWeight="800" textAnchor="middle">多目的ホール</text>
+                  <rect x="805" y="540" width="115" height="60" rx="6" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                  <text x="862" y="575" fill="#1E293B" fontSize="11.5" fontWeight="900" textAnchor="middle">記念館研修室</text>
+
+                  {/* 階段＆男女別トイレ（2F実配置） */}
+                  {showFacilities && (
+                    <g>
+                      {renderStairs(262, 200, '南東階段')}
+                      {renderStairs(262, 502, '北東階段')}
+                      {renderStairs(777, 200, '南西階段')}
+                      {renderStairs(777, 502, '北西階段')}
+
+                      {/* 東側生徒便所（左: 女 / 右: 男） */}
+                      {renderRestroomPair(378, 208, '女', '男')}
+                      {/* 西側生徒便所（左: 男 / 右: 女） */}
+                      {renderRestroomPair(662, 208, '男', '女')}
+                    </g>
+                  )}
+                </g>
+              )}
+
+              {/* ==================== 3F & 4F LAYOUT ==================== */}
+              {(selectedFloor === 3 || selectedFloor === 4) && (
+                <g>
+                  {/* 廊下ベース構造（北側横廊下＋東西縦廊下＋南側連絡通路） */}
+                  <rect x="175" y="158" width="690" height="36" fill="#FEF9C3" stroke="#CBD5E1" strokeWidth="1.5" />
+                  <rect x="295" y="158" width="32" height="342" fill="#FEF9C3" stroke="#CBD5E1" strokeWidth="1.5" />
+                  <rect x="713" y="158" width="32" height="342" fill="#FEF9C3" stroke="#CBD5E1" strokeWidth="1.5" />
+                  <rect x="295" y="474" width="450" height="24" fill="#FEF9C3" stroke="#CBD5E1" strokeWidth="1.5" />
+
+                  {/* 北側教室列（108〜101 / 308〜301） */}
+                  {['8', '7', '6', '5', 'HALL', '4', '3', '2', '1'].map((num, idx) => {
+                    const x = 175 + idx * 76.6;
+                    const isHall = num === 'HALL';
+                    const roomLabel = isHall
+                      ? `${selectedFloor}F ホール`
+                      : selectedFloor === 3
+                      ? `10${num} (3F)`
+                      : `30${num} (4F)`;
+                    return (
+                      <g key={num}>
                         <rect
-                          x="-38"
-                          y="-15"
-                          width="76"
-                          height="20"
-                          rx="10"
-                          fill="#2F2F2F"
-                          stroke={config.pinColor}
+                          x={x}
+                          y="88"
+                          width="75"
+                          height="70"
+                          fill={isHall ? '#FFFBEB' : '#FFFFFF'}
+                          stroke="#1E293B"
                           strokeWidth="2"
                         />
-                        <text x="0" y="-1" fill="#ffffff" fontSize="9.5" fontWeight="900" textAnchor="middle">
-                          {booth.congestion === 'sold_out' ? '完売 / 終了' : `${booth.waitTimeMinutes}分待`}
+                        <text x={x + 37.5} y="127" fill="#0F172A" fontSize="11" fontWeight="900" textAnchor="middle">
+                          {roomLabel}
                         </text>
                       </g>
+                    );
+                  })}
+
+                  {/* 東側特別教室 */}
+                  <rect x="205" y="218" width="90" height="265" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                  <text x="250" y="295" fill="#1E293B" fontSize="11.5" fontWeight="900" textAnchor="middle">
+                    {selectedFloor === 3 ? '調理教室' : '多目的教室4B'}
+                  </text>
+                  <line x1="205" y1="350" x2="295" y2="350" stroke="#1E293B" strokeWidth="1.5" />
+                  <text x="250" y="420" fill="#1E293B" fontSize="11.5" fontWeight="900" textAnchor="middle">
+                    {selectedFloor === 3 ? '被服教室' : '特別教室'}
+                  </text>
+
+                  {/* 中央吹き抜け・テラス・視聴覚室・音楽室 */}
+                  <rect x="335" y="220" width="370" height="175" fill="#E2E8F0" stroke="#94A3B8" strokeWidth="1.5" strokeDasharray="5 4" />
+                  <text x="368" y="305" fill="#475569" fontSize="11" fontWeight="800" textAnchor="middle">テラス</text>
+                  <text x="672" y="305" fill="#475569" fontSize="11" fontWeight="800" textAnchor="middle">テラス</text>
+
+                  <ellipse cx="520" cy="348" rx="76" ry="46" fill="#EFF6FF" stroke="#2563EB" strokeWidth="2" />
+                  <text x="520" y="353" fill="#1E40AF" fontSize="12" fontWeight="900" textAnchor="middle">
+                    {selectedFloor === 3 ? '第1視聴覚室' : '第2視聴覚室'}
+                  </text>
+
+                  <ellipse cx="520" cy="445" rx="76" ry="44" fill="#FDF2F8" stroke="#DB2777" strokeWidth="2" />
+                  <text x="520" y="450" fill="#9D174D" fontSize="12" fontWeight="900" textAnchor="middle">音楽教室</text>
+
+                  {/* 西側棟 */}
+                  <rect x="745" y="218" width="90" height="265" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                  <text x="790" y="285" fill="#1E293B" fontSize="11" fontWeight="800" textAnchor="middle">
+                    {selectedFloor === 3 ? '定時制職員室' : '講義室'}
+                  </text>
+                  <line x1="745" y1="350" x2="835" y2="350" stroke="#1E293B" strokeWidth="1.5" />
+                  <text x="790" y="420" fill="#1E293B" fontSize="11.5" fontWeight="900" textAnchor="middle">社会科教室</text>
+
+                  {/* 階段＆男女別トイレ（3F・4F実配置） */}
+                  {showFacilities && (
+                    <g>
+                      {renderStairs(250, 200, '南東階段')}
+                      {renderStairs(250, 502, '北東階段')}
+                      {renderStairs(790, 200, '南西階段')}
+                      {renderStairs(790, 502, '北西階段')}
+
+                      {/* 東側生徒便所（左: 女子 / 右: 男子） */}
+                      {renderRestroomPair(375, 208, '女', '男')}
+                      {/* 西側生徒便所（左: 男子 / 右: 女子） */}
+                      {renderRestroomPair(665, 208, '男', '女')}
                     </g>
-                  );
-                })}
-              </svg>
-            ) : (
-              /* Custom Floor Map / Campus Blueprint Image Mode */
-              <div className="w-full h-full flex flex-col items-center justify-center p-4">
-                {customFloorMapUrl ? (
-                  <img
-                    src={customFloorMapUrl}
-                    alt="校内図・フロアマップ"
-                    className="max-w-full max-h-[500px] object-contain rounded-2xl shadow-2xl border-2 border-white/30"
-                    referrerPolicy="no-referrer"
-                  />
-                ) : (
-                  <div className="text-center p-8 bg-slate-900/80 rounded-2xl border-2 border-dashed border-slate-600 text-white max-w-md space-y-3">
-                    <ImageIcon className="w-12 h-12 text-[#FFE66D] mx-auto opacity-80" />
-                    <h4 className="font-bold text-base">校内図（フロアマップ画像）</h4>
-                    <p className="text-xs text-slate-300 leading-relaxed">
-                      学校から配布された校内案内図・フロア図画像をアップロードして、拡大縮小や移動しながら確認できます。
-                    </p>
-                    <label className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#FF6B6B] hover:bg-[#ff5252] text-white rounded-xl text-xs font-bold cursor-pointer transition-all shadow-md active:scale-95">
-                      <Upload className="w-4 h-4" />
-                      <span>校内図画像をアップロード</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handleImageUpload}
-                        className="hidden"
+                  )}
+                </g>
+              )}
+
+              {/* ==================== 5F LAYOUT ==================== */}
+              {selectedFloor === 5 && (
+                <g>
+                  {/* 5Fメイン廊下（薄黄色 #FEF9C3） */}
+                  <rect x="145" y="340" width="750" height="42" rx="6" fill="#FEF9C3" stroke="#94A3B8" strokeWidth="2" />
+                  <text x="520" y="366" fill="#78350F" fontSize="11" fontWeight="800" textAnchor="middle">
+                    5F メイン廊下（201〜208教室・飲食会場）
+                  </text>
+
+                  {[
+                    { label: '多目的5B', type: 'room' },
+                    { label: '208', type: 'room' },
+                    { label: '207', type: 'room' },
+                    { label: '🍽️ 飲食会場', type: 'dining' },
+                    { label: '5F ホール', type: 'hall' },
+                    { label: '🍽️ 飲食会場', type: 'dining' },
+                    { label: '203', type: 'room' },
+                    { label: '202', type: 'room' },
+                    { label: '201 / 多目的5A', type: 'room' }
+                  ].map((cell, idx) => {
+                    const x = 145 + idx * 83.3;
+                    const fill =
+                      cell.type === 'dining'
+                        ? '#FEF3C7'
+                        : cell.type === 'hall'
+                        ? '#E0F2FE'
+                        : '#FFFFFF';
+                    const stroke = cell.type === 'dining' ? '#D97706' : '#1E293B';
+                    return (
+                      <g key={idx}>
+                        <rect
+                          x={x}
+                          y="225"
+                          width="81"
+                          height="115"
+                          rx="6"
+                          fill={fill}
+                          stroke={stroke}
+                          strokeWidth="2.5"
+                        />
+                        <text x={x + 40.5} y="288" fill="#0F172A" fontSize="11" fontWeight="900" textAnchor="middle">
+                          {cell.label}
+                        </text>
+                      </g>
+                    );
+                  })}
+
+                  {/* 階段＆男女別トイレ（5F実配置：東側 女・男 / 西側 男・女） */}
+                  {showFacilities && (
+                    <g>
+                      {renderStairs(245, 405, '南東階段')}
+                      {renderRestroomPair(355, 405, '女', '男')}
+
+                      {renderRestroomPair(685, 405, '男', '女')}
+                      {renderStairs(795, 405, '南西階段')}
+                    </g>
+                  )}
+                </g>
+              )}
+
+              {/* Interactive Dynamic Congestion Pins for Booths */}
+              {visibleBooths.map((booth) => {
+                const config = getCongestionConfig(booth.congestion);
+                const posX = (booth.mapCoordinates.x / 100) * 900 + 70;
+                const posY = (booth.mapCoordinates.y / 100) * 560 + 50;
+                const isSelected = selectedBoothId === booth.id;
+
+                return (
+                  <g
+                    key={booth.id}
+                    id={`map-pin-${booth.id}`}
+                    transform={`translate(${posX}, ${posY})`}
+                    className="cursor-pointer group"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleSelectPin(booth.id);
+                    }}
+                  >
+                    {(booth.congestion === 'crowded' || booth.congestion === 'very_crowded') && (
+                      <circle r={isSelected ? 34 : 26} fill={config.pinColor} opacity="0.4" className="animate-ping" />
+                    )}
+
+                    <circle
+                      r={isSelected ? 26 : 20}
+                      fill={config.pinColor}
+                      opacity={isSelected ? 1 : 0.95}
+                      stroke="#ffffff"
+                      strokeWidth={isSelected ? 3.5 : 2.5}
+                      filter="url(#glow-pin)"
+                    />
+
+                    <text
+                      x="0"
+                      y="4.5"
+                      fill="#ffffff"
+                      fontSize={isSelected ? '14' : '11'}
+                      fontWeight="bold"
+                      textAnchor="middle"
+                    >
+                      {booth.logoIcon || '🎪'}
+                    </text>
+
+                    {booth.hasStamp && (
+                      <g transform="translate(12, -12)">
+                        <circle r="7" fill="#FFE66D" stroke="#8B4513" strokeWidth="1.5" />
+                        <text x="0" y="3.5" fontSize="9" fill="#8B4513" textAnchor="middle" fontWeight="900">★</text>
+                      </g>
+                    )}
+
+                    <g transform="translate(0, -26)">
+                      <rect
+                        x="-38"
+                        y="-15"
+                        width="76"
+                        height="20"
+                        rx="10"
+                        fill="#2F2F2F"
+                        stroke={config.pinColor}
+                        strokeWidth="2"
                       />
-                    </label>
-                  </div>
-                )}
-              </div>
-            )}
+                      <text x="0" y="-1" fill="#ffffff" fontSize="9.5" fontWeight="900" textAnchor="middle">
+                        {booth.congestion === 'sold_out' ? '完売 / 終了' : `${booth.waitTimeMinutes}分待`}
+                      </text>
+                    </g>
+                  </g>
+                );
+              })}
+            </svg>
           </div>
         </div>
 
