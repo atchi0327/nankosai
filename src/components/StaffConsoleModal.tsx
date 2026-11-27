@@ -466,6 +466,25 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
           setTwitterUrl(currentBooth.sns?.twitter || '');
         }
       }, [selectedBoothId, currentBooth?.id, currentBooth?.congestion, isOpen]);
+
+  // Map Pin Picker states (for editing & creating booths)
+  const [pinFloor, setPinFloor] = useState<number>(currentBooth?.floor || 1);
+  const [pinCoords, setPinCoords] = useState<{ x: number; y: number } | undefined>(
+    currentBooth?.mapCoordinates
+  );
+
+  const [newBoothFloor, setNewBoothFloor] = useState<number>(1);
+  const [newBoothPinCoords, setNewBoothPinCoords] = useState<{ x: number; y: number } | undefined>(
+    undefined
+  );
+
+  React.useEffect(() => {
+    if (currentBooth) {
+      setPinFloor(currentBooth.floor || 1);
+      setPinCoords(currentBooth.mapCoordinates);
+    }
+  }, [currentBooth?.id]);
+
   
   useEffect(() => {
     if (currentStageEvent) {
@@ -580,6 +599,8 @@ const ig = instagramUrl.trim();
       logoUrl,
       logoIcon,
       hasStamp,
+      floor: pinFloor,
+      mapCoordinates: pinCoords,
       sns: ig || tw ? { instagram: ig || undefined, twitter: tw || undefined } : undefined
     });
 
@@ -688,9 +709,9 @@ const ig = instagramUrl.trim();
       organization: newBoothOrg.trim() || '有志団体',
       category: newBoothCategory,
       buildingId: 'building-1',
-      floor: 1,
-      locationName: newBoothLocation.trim() || '本館 1F',
-      mapCoordinates: { x: 50, y: 50 },
+      floor: newBoothFloor,
+      locationName: newBoothLocation.trim() || `${newBoothFloor}F`,
+      mapCoordinates: newBoothPinCoords,
       description: newBoothDesc.trim(),
       menuOrHighlights: newBoothHighlights
         .split(/[,、]/)
@@ -729,6 +750,216 @@ const ig = instagramUrl.trim();
     setBoothSaveSuccess('ブースを削除しました');
   };
 
+  // Mini-map schematic renderer for pin placement in Staff Console
+  const renderPinPickerMap = (
+    floor: number,
+    onChangeFloor: (f: number) => void,
+    coords: { x: number; y: number } | undefined,
+    onChangeCoords: (c: { x: number; y: number } | undefined) => void
+  ) => {
+    const handleSvgClick = (e: React.MouseEvent<SVGSVGElement>) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      // ViewBox is 0 0 1040 680; CampusMap pin formula uses: posX = (x/100)*900 + 70, posY = (y/100)*560 + 50
+      const svgX = ((e.clientX - rect.left) / rect.width) * 1040;
+      const svgY = ((e.clientY - rect.top) / rect.height) * 680;
+      const normX = Math.min(Math.max(Math.round(((svgX - 70) / 900) * 1000) / 10, 0), 100);
+      const normY = Math.min(Math.max(Math.round(((svgY - 50) / 560) * 1000) / 10, 0), 100);
+      soundManager.playPop();
+      onChangeCoords({ x: normX, y: normY });
+    };
+
+    const pinSvgX = coords ? (coords.x / 100) * 900 + 70 : 0;
+    const pinSvgY = coords ? (coords.y / 100) * 560 + 50 : 0;
+
+    return (
+      <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-2.5">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <label className="text-xs font-black text-slate-700 flex items-center gap-1.5">
+            <span>📍 校内マップ上のピン位置（タップで配置）</span>
+          </label>
+          <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-slate-200">
+            {[1, 2, 3, 4, 5].map((f) => (
+              <button
+                key={f}
+                type="button"
+                onClick={() => onChangeFloor(f)}
+                className={`px-2.5 py-1 rounded-lg text-xs font-black transition-all cursor-pointer ${
+                  floor === f ? 'bg-[#FF6B6B] text-white' : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                {f}F
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between text-[11px]">
+          {coords ? (
+            <span className="font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+              ✅ {floor}F にピン配置中（X: {coords.x}%, Y: {coords.y}%）
+            </span>
+          ) : (
+            <span className="font-bold text-slate-500 bg-white px-2.5 py-1 rounded-lg border border-slate-200">
+              未指定（公開マップには表示されません）
+            </span>
+          )}
+          {coords && (
+            <button
+              type="button"
+              onClick={() => onChangeCoords(undefined)}
+              className="text-red-600 font-bold hover:underline cursor-pointer"
+            >
+              ピンを解除（非表示にする）
+            </button>
+          )}
+        </div>
+
+        <div className="bg-slate-900 rounded-xl p-1.5 border-2 border-[#4ECDC4]">
+          <svg
+            viewBox="0 0 1040 680"
+            onClick={handleSvgClick}
+            className="w-full h-52 sm:h-64 bg-[#F1F5F9] rounded-lg cursor-crosshair select-none"
+          >
+            <text x="36" y="54" fill="#0F172A" fontSize="28" fontWeight="900">{floor}F</text>
+            <text x="90" y="52" fill="#475569" fontSize="13" fontWeight="800">
+              配置したい教室・場所をタップしてください
+            </text>
+
+            {/* 1F schematic */}
+            {floor === 1 && (
+              <g>
+                <rect x="155" y="158" width="710" height="36" fill="#FEF9C3" />
+                <rect x="155" y="128" width="24" height="185" fill="#FEF9C3" />
+                <rect x="303" y="158" width="32" height="382" fill="#FEF9C3" />
+                <rect x="728" y="158" width="32" height="382" fill="#FEF9C3" />
+                <rect x="38" y="88" width="117" height="106" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                <text x="96" y="145" fontSize="12" fontWeight="900" textAnchor="middle">第2体育館</text>
+                <rect x="38" y="218" width="117" height="64" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                <text x="96" y="255" fontSize="11" fontWeight="900" textAnchor="middle">格技場</text>
+                <rect x="38" y="306" width="142" height="220" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                <text x="115" y="420" fontSize="13" fontWeight="900" textAnchor="middle">第1体育館</text>
+
+                <rect x="220" y="88" width="85" height="70" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                <text x="262" y="127" fontSize="10" fontWeight="800" textAnchor="middle">体育職員室</text>
+                <rect x="305" y="88" width="125" height="70" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                <text x="367" y="127" fontSize="12" fontWeight="900" textAnchor="middle">書道教室</text>
+                <path d="M 430 158 A 100 72 0 0 1 630 158 Z" fill="#FFFBEB" stroke="#D97706" strokeWidth="2" />
+                <text x="530" y="132" fontSize="13" fontWeight="900" textAnchor="middle">1F ホール</text>
+                <rect x="630" y="88" width="130" height="70" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                <text x="695" y="127" fontSize="12" fontWeight="900" textAnchor="middle">工芸教室</text>
+                <rect x="760" y="88" width="105" height="70" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                <text x="812" y="127" fontSize="12" fontWeight="900" textAnchor="middle">美術教室</text>
+
+                <rect x="228" y="215" width="75" height="315" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                <text x="265" y="365" fontSize="10" fontWeight="700" textAnchor="middle">ボイラー・クラブ室</text>
+                <rect x="335" y="235" width="80" height="275" fill="#EFF6FF" stroke="#2563EB" strokeWidth="2" />
+                <text x="375" y="375" fontSize="12" fontWeight="900" textAnchor="middle">図書室</text>
+                <ellipse cx="530" cy="395" rx="82" ry="112" fill="#ECFDF5" stroke="#059669" strokeWidth="2" />
+                <text x="530" y="395" fontSize="12" fontWeight="900" textAnchor="middle">正面ロータリー・屋台</text>
+                <rect x="645" y="235" width="83" height="275" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                <text x="686" y="375" fontSize="11" fontWeight="900" textAnchor="middle">校長室・事務室</text>
+                <rect x="760" y="215" width="85" height="315" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                <text x="802" y="310" fontSize="11" fontWeight="900" textAnchor="middle">保健室・会議室D</text>
+                <circle cx="725" cy="565" r="42" fill="#FFFBEB" stroke="#D97706" strokeWidth="2" />
+                <text x="725" y="570" fontSize="11" fontWeight="900" textAnchor="middle">食堂</text>
+                <rect x="835" y="545" width="115" height="65" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                <text x="892" y="582" fontSize="11" fontWeight="800" textAnchor="middle">資料展示室</text>
+              </g>
+            )}
+
+            {/* 2F schematic */}
+            {floor === 2 && (
+              <g>
+                <rect x="200" y="158" width="640" height="36" fill="#FEF9C3" />
+                <rect x="305" y="158" width="32" height="342" fill="#FEF9C3" />
+                <rect x="703" y="158" width="32" height="342" fill="#FEF9C3" />
+                <rect x="200" y="88" width="105" height="70" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                <text x="252" y="127" fontSize="10" fontWeight="900" textAnchor="middle">生徒会・放送</text>
+                <rect x="305" y="88" width="125" height="70" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                <text x="367" y="127" fontSize="11" fontWeight="800" textAnchor="middle">作法室</text>
+                <path d="M 430 158 A 90 66 0 0 1 610 158 Z" fill="#FFFBEB" stroke="#D97706" strokeWidth="2" />
+                <text x="520" y="132" fontSize="13" fontWeight="900" textAnchor="middle">2F ホール</text>
+                <rect x="610" y="88" width="125" height="70" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                <text x="672" y="127" fontSize="11" fontWeight="800" textAnchor="middle">会議室A・B・C</text>
+                <rect x="735" y="88" width="105" height="70" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                <text x="787" y="127" fontSize="11" fontWeight="900" textAnchor="middle">学習室</text>
+
+                <rect x="220" y="218" width="85" height="265" fill="#EFF6FF" stroke="#2563EB" strokeWidth="2" />
+                <text x="262" y="340" fontSize="11" fontWeight="900" textAnchor="middle">化学・生物</text>
+                <rect x="337" y="235" width="82" height="240" fill="#EFF6FF" stroke="#2563EB" strokeWidth="2" />
+                <text x="378" y="340" fontSize="11" fontWeight="900" textAnchor="middle">物理・地学</text>
+                <ellipse cx="520" cy="345" rx="76" ry="48" fill="#F0FDF4" stroke="#16A34A" strokeWidth="2" />
+                <text x="520" y="350" fontSize="11" fontWeight="900" textAnchor="middle">理科講義室</text>
+                <ellipse cx="520" cy="445" rx="76" ry="44" fill="#F0FDF4" stroke="#16A34A" strokeWidth="2" />
+                <text x="520" y="450" fontSize="11" fontWeight="900" textAnchor="middle">英語教室</text>
+                <rect x="621" y="235" width="82" height="240" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                <text x="662" y="340" fontSize="11" fontWeight="900" textAnchor="middle">情報教室</text>
+                <rect x="735" y="218" width="85" height="265" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                <text x="777" y="340" fontSize="11" fontWeight="900" textAnchor="middle">職員室・進路室</text>
+              </g>
+            )}
+
+            {/* 3F schematic */}
+            {floor === 3 && (
+              <g>
+                <rect x="175" y="158" width="690" height="36" fill="#FEF9C3" />
+                <rect x="295" y="158" width="32" height="342" fill="#FEF9C3" />
+                <rect x="713" y="158" width="32" height="342" fill="#FEF9C3" />
+                {['8', '7', '6', '5', 'HALL', '4', '3', '2', '1'].map((num, idx) => {
+                  const x = 175 + idx * 76.6;
+                  return (
+                    <g key={num}>
+                      <rect x={x} y="88" width="75" height="70" fill={num === 'HALL' ? '#FFFBEB' : '#FFFFFF'} stroke="#1E293B" strokeWidth="2" />
+                      <text x={x + 37.5} y="127" fontSize="11" fontWeight="900" textAnchor="middle">
+                        {num === 'HALL' ? '3Fホール' : `10${num}`}
+                      </text>
+                    </g>
+                  );
+                })}
+                <rect x="205" y="218" width="90" height="265" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                <text x="250" y="340" fontSize="11" fontWeight="900" textAnchor="middle">調理・被服</text>
+                <ellipse cx="520" cy="348" rx="76" ry="46" fill="#EFF6FF" stroke="#2563EB" strokeWidth="2" />
+                <text x="520" y="353" fontSize="11" fontWeight="900" textAnchor="middle">第1視聴覚室</text>
+                <ellipse cx="520" cy="445" rx="76" ry="44" fill="#FDF2F8" stroke="#DB2777" strokeWidth="2" />
+                <text x="520" y="450" fontSize="11" fontWeight="900" textAnchor="middle">音楽教室</text>
+                <rect x="745" y="218" width="90" height="265" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                <text x="790" y="340" fontSize="11" fontWeight="900" textAnchor="middle">社会科・職員室</text>
+              </g>
+            )}
+
+            {/* 4F & 5F schematic */}
+            {(floor === 4 || floor === 5) && (
+              <g>
+                <rect x="135" y="340" width="770" height="44" fill="#FEF9C3" stroke="#94A3B8" strokeWidth="1.5" />
+                {(floor === 4
+                  ? ['多目的4B', '308', '307', '306/305', '4Fホール', '304/303', '302', '301', '多目的4A']
+                  : ['多目的5B', '208', '207', '飲食会場', '5Fホール', '飲食会場', '203', '202', '201/5A']
+                ).map((label, idx) => {
+                  const x = 135 + idx * 85.5;
+                  return (
+                    <g key={idx}>
+                      <rect x={x} y="220" width="83.5" height="120" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                      <text x={x + 41.75} y="286" fontSize="11" fontWeight="900" textAnchor="middle">{label}</text>
+                    </g>
+                  );
+                })}
+              </g>
+            )}
+
+            {/* Pin marker preview ONLY when coords are set */}
+            {coords && (
+              <g transform={`translate(${pinSvgX}, ${pinSvgY})`}>
+                <circle r="24" fill="#FF6B6B" opacity="0.3" />
+                <circle r="15" fill="#FF6B6B" stroke="#FFFFFF" strokeWidth="3" />
+                <text x="0" y="5" fill="#FFFFFF" fontSize="12" fontWeight="900" textAnchor="middle">📍</text>
+              </g>
+            )}
+          </svg>
+        </div>
+      </div>
+    );
+  };
+  
   // --- Handlers for Stage Event management ---
   const handleQuickStartStage = (event: TimelineEvent) => {
     // Automatically calculate delay: current clock minutes vs scheduled start time minutes
@@ -1417,6 +1648,14 @@ const ig = instagramUrl.trim();
                       />
                       <span>スタンプラリー対象施設にする</span>
                     </label>
+                    <div className="sm:col-span-2">
+                      {renderPinPickerMap(
+                        newBoothFloor,
+                        setNewBoothFloor,
+                        newBoothPinCoords,
+                        setNewBoothPinCoords
+                      )}
+                    </div>
                   </div>
                   <div className="flex justify-end gap-2 pt-1">
                     <button
@@ -1611,6 +1850,9 @@ const ig = instagramUrl.trim();
                   </div>
                 </div>
               </div>
+
+              {/* Map Pin Location Picker */}
+              {renderPinPickerMap(pinFloor, setPinFloor, pinCoords, setPinCoords)}
 
               {/* SNS Links Settings */}
               <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-2.5">
