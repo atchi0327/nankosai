@@ -71,7 +71,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
   const applyTransformToDom = (next: { x: number; y: number; scale: number }) => {
     transformRef.current = next;
     if (transformLayerRef.current) {
-      transformLayerRef.current.style.transform = `translate3d(${next.x}px, ${next.y}px, 0) scale(${next.scale})`;
+      transformLayerRef.current.style.transform = `translate(${next.x}px, ${next.y}px) scale(${next.scale})`;
     }
   };
 
@@ -493,9 +493,8 @@ export const CampusMap: React.FC<CampusMapProps> = ({
           <div
             ref={transformLayerRef}
             style={{
-              transform: `translate3d(${transform.x}px, ${transform.y}px, 0) scale(${transform.scale})`,
+              transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`,
               transformOrigin: 'center center',
-              willChange: 'transform',
               transition: isInteracting ? 'none' : 'transform 0.12s ease-out'
             }}
             className="w-full h-full flex items-center justify-center"
@@ -552,14 +551,14 @@ export const CampusMap: React.FC<CampusMapProps> = ({
               {selectedFloor === 1 && (
                 <g>
                   {/* 1. 廊下・連絡通路のベース構造 */}
-                  {/* 第1体育館 → 格技場 → 第2体育館 を縦につなぐ連絡廊下 */}
-                  <rect x="92" y="190" width="26" height="125" fill="#FEF9C3" stroke="#64748B" strokeWidth="1.5" />
-                  {/* 第2体育館側から校舎北側メイン廊下へつながる渡り廊下 */}
-                  <rect x="165" y="162" width="65" height="28" fill="#FEF9C3" stroke="#64748B" strokeWidth="1.5" />
-                  {/* 北側メイン廊下（東西貫通） */}
-                  <rect x="220" y="158" width="645" height="36" fill="#FEF9C3" stroke="#CBD5E1" strokeWidth="1.5" />
+                  {/* 北側メイン廊下（第2体育館右端から校舎西端まで貫通） */}
+                  <rect x="155" y="158" width="710" height="36" fill="#FEF9C3" stroke="#CBD5E1" strokeWidth="1.5" />
+                  {/* 第2体育館の右端から上（体育館右上行き止まり）〜下（格技場の右側を通って第1体育館まで）へ延びる縦廊下 */}
+                  <rect x="155" y="128" width="24" height="185" fill="#FEF9C3" stroke="#64748B" strokeWidth="1.5" />
+                  {/* 第2体育館右上行き止まりキャップ */}
+                  <line x1="155" y1="128" x2="179" y2="128" stroke="#1E293B" strokeWidth="2.5" />
                   {/* ボイラー・水槽・電気室の左側（東側外周側）に平行に通る縦廊下 */}
-                  <rect x="200" y="162" width="28" height="378" fill="#FEF9C3" stroke="#CBD5E1" strokeWidth="1.5" />
+                  <rect x="200" y="158" width="28" height="382" fill="#FEF9C3" stroke="#CBD5E1" strokeWidth="1.5" />
                   {/* ボイラー・水槽・電気室の右側（図書室との間）の縦廊下 */}
                   <rect x="303" y="158" width="32" height="382" fill="#FEF9C3" stroke="#CBD5E1" strokeWidth="1.5" />
                   {/* 西側縦廊下（北西〜南西） */}
@@ -568,37 +567,39 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                   <rect x="728" y="510" width="32" height="45" fill="#FEF9C3" stroke="#CBD5E1" strokeWidth="1.5" />
                   <rect x="760" y="565" width="75" height="22" fill="#FEF9C3" stroke="#64748B" strokeWidth="1.5" />
 
-                  {/* 2. 第2体育館 → 格技場 → 第1体育館（縦廊下で直結） */}
+                  {/* 2. 第2体育館・格技場（縦廊下の左側に隣接）・第1体育館 */}
                   <rect
-                    x="45"
+                    x="38"
                     y="88"
-                    width="120"
-                    height="104"
+                    width="117"
+                    height="106"
                     rx="6"
                     fill={selectedView === 'gym' ? '#FEF2F2' : '#FFFFFF'}
                     stroke="#1E293B"
                     strokeWidth="2.5"
                   />
-                  <text x="105" y="135" fill="#0F172A" fontSize="13" fontWeight="900" textAnchor="middle">第2体育館</text>
-                  <text x="105" y="153" fill="#B91C1C" fontSize="9.5" fontWeight="800" textAnchor="middle">飲食会場・食品バザー</text>
+                  <text x="96.5" y="136" fill="#0F172A" fontSize="13" fontWeight="900" textAnchor="middle">第2体育館</text>
+                  <text x="96.5" y="154" fill="#B91C1C" fontSize="9.5" fontWeight="800" textAnchor="middle">飲食会場・食品バザー</text>
 
-                  <rect x="45" y="218" width="120" height="62" rx="6" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
-                  <text x="105" y="254" fill="#1E293B" fontSize="12" fontWeight="900" textAnchor="middle">格技場（柔剣道場）</text>
+                  {/* 格技場（第2体育館右端から下がる縦廊下のすぐ左側に隣接） */}
+                  <rect x="38" y="218" width="117" height="64" rx="4" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                  <text x="96.5" y="255" fill="#1E293B" fontSize="11.5" fontWeight="900" textAnchor="middle">格技場（柔剣道場）</text>
 
+                  {/* 第1体育館 */}
                   <rect
-                    x="45"
+                    x="38"
                     y="306"
-                    width="135"
+                    width="142"
                     height="220"
                     rx="8"
                     fill={selectedView === 'gym' ? '#FEE2E2' : '#FFFFFF'}
                     stroke={selectedView === 'gym' ? '#EF4444' : '#1E293B'}
                     strokeWidth="3"
                   />
-                  <rect x="55" y="322" width="22" height="188" rx="4" fill="#EF4444" />
-                  <text x="125" y="408" fill="#0F172A" fontSize="14" fontWeight="900" textAnchor="middle">第1体育館</text>
-                  <text x="125" y="427" fill="#DC2626" fontSize="10.5" fontWeight="800" textAnchor="middle">メインステージ</text>
-
+                  <rect x="48" y="322" width="22" height="188" rx="4" fill="#EF4444" />
+                  <text x="120" y="408" fill="#0F172A" fontSize="14" fontWeight="900" textAnchor="middle">第1体育館</text>
+                  <text x="120" y="427" fill="#DC2626" fontSize="10.5" fontWeight="800" textAnchor="middle">メインステージ</text>
+                  
                   {/* 3. 北側棟 */}
                   <rect x="220" y="88" width="85" height="70" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
                   <text x="262" y="127" fill="#1E293B" fontSize="11" fontWeight="800" textAnchor="middle">体育職員室</text>
