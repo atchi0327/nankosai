@@ -253,6 +253,9 @@ export const CampusMap: React.FC<CampusMapProps> = ({
   };
 
   const visibleBooths = booths.filter((booth) => {
+    // ピン位置が指定されていないブースはマップ上に表示しない
+    if (!booth.mapCoordinates) return false;
+
     if (selectedView === 'gym') {
       return booth.buildingId === 'gym' || booth.locationName.includes('体育館');
     }
@@ -267,6 +270,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
     return (booth.floor || 1) === selectedFloor;
   });
 
+  
   const renderStairs = (x: number, y: number, label?: string) => (
     <g transform={`translate(${x}, ${y})`}>
       <rect x="-18" y="-14" width="36" height="28" rx="4" fill="#E2E8F0" stroke="#475569" strokeWidth="1.5" />
