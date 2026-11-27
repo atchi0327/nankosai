@@ -3271,7 +3271,8 @@ const ig = instagramUrl.trim();
                     activeCountdownId,
                     countdownLabel: activeSlot?.title || '南高祭 開催まで',
                     countdownTargetDate: activeSlot?.targetTime || '2026-07-11T09:00:00',
-                    countdowns: countdownsList
+                    countdowns: countdownsList,
+                    officialGuide: editableGuide
                   });
                   soundManager.playCelebration();
                   setSettingsSuccess('全ポータル設定（開催時間・カウントダウン・基本情報）を保存・更新しました！');
@@ -3637,6 +3638,126 @@ const ig = instagramUrl.trim();
                 </div>
               </form>
 
+              {/* Official Rules & Guidelines Dynamic Editor */}
+          <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <h4 className="text-sm font-black text-slate-800">
+                📋 観覧時の注意・飲食・ゴミ・避難ルールの内容編集（ホーム＆ブース一覧に即時反映）
+              </h4>
+            </div>
+
+            {(['stageRules', 'foodRules', 'wasteRules'] as const).map((sectionKey) => {
+              const sectionLabel =
+                sectionKey === 'stageRules'
+                  ? '🎭 ステージ発表を観覧する際の注意点'
+                  : sectionKey === 'foodRules'
+                  ? '🍔 模擬店・飲食ルール'
+                  : '🌱 ゴミ分別・エコステーション';
+
+              return (
+                <div key={sectionKey} className="p-3 bg-white border border-slate-200 rounded-xl space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-black text-slate-700">{sectionLabel}</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditableGuide((prev) => ({
+                          ...prev,
+                          [sectionKey]: [...prev[sectionKey], { title: '新しい項目', desc: '' }]
+                        }))
+                      }
+                      className="px-2.5 py-1 bg-slate-800 text-white rounded-lg text-[11px] font-bold cursor-pointer"
+                    >
+                      + 項目を追加
+                    </button>
+                  </div>
+
+                  {editableGuide[sectionKey].map((item, idx) => (
+                    <div key={idx} className="p-2.5 bg-slate-50 rounded-lg border border-slate-200 space-y-1.5">
+                      <div className="flex items-center gap-2">
+                        <input
+                          value={item.title}
+                          onChange={(e) => {
+                            const next = [...editableGuide[sectionKey]];
+                            next[idx] = { ...next[idx], title: e.target.value };
+                            setEditableGuide((prev) => ({ ...prev, [sectionKey]: next }));
+                          }}
+                          placeholder="見出し"
+                          className="flex-1 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = editableGuide[sectionKey].filter((_, i) => i !== idx);
+                            setEditableGuide((prev) => ({ ...prev, [sectionKey]: next }));
+                          }}
+                          className="px-2 py-1 text-red-600 hover:bg-red-50 rounded text-xs font-bold cursor-pointer"
+                        >
+                          削除
+                        </button>
+                      </div>
+                      <textarea
+                        rows={2}
+                        value={item.desc}
+                        onChange={(e) => {
+                          const next = [...editableGuide[sectionKey]];
+                          next[idx] = { ...next[idx], desc: e.target.value };
+                          setEditableGuide((prev) => ({ ...prev, [sectionKey]: next }));
+                        }}
+                        placeholder="説明文"
+                        className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs"
+                      />
+                    </div>
+                  ))}
+                </div>
+              );
+            })}
+
+            {/* Evacuation Guide Editor */}
+            <div className="p-3 bg-white border border-red-200 rounded-xl space-y-2.5">
+              <div className="text-xs font-black text-red-800">🚨 避難要領・指定避難場所</div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input
+                  value={editableGuide.evacuationGuide.title}
+                  onChange={(e) =>
+                    setEditableGuide((prev) => ({
+                      ...prev,
+                      evacuationGuide: { ...prev.evacuationGuide, title: e.target.value }
+                    }))
+                  }
+                  placeholder="タイトル"
+                  className="px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-bold"
+                />
+                <input
+                  value={editableGuide.evacuationGuide.assemblyPoint}
+                  onChange={(e) =>
+                    setEditableGuide((prev) => ({
+                      ...prev,
+                      evacuationGuide: { ...prev.evacuationGuide, assemblyPoint: e.target.value }
+                    }))
+                  }
+                  placeholder="指定避難場所（例: 陸上グラウンド）"
+                  className="px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-bold"
+                />
+              </div>
+              <textarea
+                rows={4}
+                value={editableGuide.evacuationGuide.instructions.join('\n')}
+                onChange={(e) =>
+                  setEditableGuide((prev) => ({
+                    ...prev,
+                    evacuationGuide: {
+                      ...prev.evacuationGuide,
+                      instructions: e.target.value.split('\n')
+                    }
+                  }))
+                }
+                placeholder="1行につき1項目で入力してください"
+                className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs leading-relaxed"
+              />
+            </div>
+          </div>
+              
               {/* 3. Greetings (校長・実行委員長などの挨拶文編集) */}
               <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-3">
                 <div className="flex items-center justify-between">
