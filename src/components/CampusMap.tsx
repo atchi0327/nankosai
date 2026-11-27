@@ -557,8 +557,6 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                   <rect x="155" y="128" width="24" height="185" fill="#FEF9C3" stroke="#64748B" strokeWidth="1.5" />
                   {/* 第2体育館右上行き止まりキャップ */}
                   <line x1="155" y1="128" x2="179" y2="128" stroke="#1E293B" strokeWidth="2.5" />
-                  {/* ボイラー・水槽・電気室の左側（東側外周側）に平行に通る縦廊下 */}
-                  <rect x="200" y="158" width="28" height="382" fill="#FEF9C3" stroke="#CBD5E1" strokeWidth="1.5" />
                   {/* ボイラー・水槽・電気室の右側（図書室との間）の縦廊下 */}
                   <rect x="303" y="158" width="32" height="382" fill="#FEF9C3" stroke="#CBD5E1" strokeWidth="1.5" />
                   {/* 西側縦廊下（北西〜南西） */}
