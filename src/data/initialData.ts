@@ -52,7 +52,6 @@ export const INITIAL_BOOTHS: Booth[] = [
     buildingId: 'building-1',
     floor: 3,
     locationName: '本館 3F 304教室',
-    mapCoordinates: { x: 74, y: 28 },
     description: '本格ギミックと生身のアクターが襲いかかる最恐お化け屋敷！所要時間約7分。',
     priceRange: '¥200',
     logoIcon: '👻',
@@ -96,7 +95,6 @@ export const INITIAL_BOOTHS: Booth[] = [
     buildingId: 'courtyard',
     floor: 1,
     locationName: '中庭 模擬店エリア A-1',
-    mapCoordinates: { x: 30, y: 65 },
     description: '鉄板で豪快に焼き上げる香ばしい特製焼きそば。目玉焼きトッピング無料サービス中！',
     priceRange: '¥400',
     logoIcon: '🍳',
@@ -147,7 +145,6 @@ export const INITIAL_BOOTHS: Booth[] = [
     buildingId: 'building-1',
     floor: 2,
     locationName: '本館 2F 201教室',
-    mapCoordinates: { x: 45, y: 35 },
     description: '昭和レトロな落ち着く空間。手作り固めクラシックプリンと選べるクリームソーダが大人気。',
     priceRange: '¥300〜¥500',
     logoIcon: '🍮',
@@ -198,7 +195,6 @@ export const INITIAL_BOOTHS: Booth[] = [
     buildingId: 'building-1',
     floor: 2,
     locationName: '本館 2F 205教室',
-    mapCoordinates: { x: 58, y: 35 },
     description: '本物のディーラーになりきった生徒たちが迎える本格カジノゲーム。チップを増やして豪華景品を狙え！',
     priceRange: '入場無料（チップ付）',
     logoIcon: '♠️',
@@ -238,7 +234,6 @@ export const INITIAL_BOOTHS: Booth[] = [
     buildingId: 'building-2',
     floor: 2,
     locationName: '西館 2F 化学実験室',
-    mapCoordinates: { x: 25, y: 25 },
     description: '実験室に仕掛けられた謎を解き明かし、爆発するフラスコを止めろ！制限時間10分のリアル脱出ゲーム。',
     priceRange: '¥100',
     logoIcon: '🧪',
@@ -270,7 +265,6 @@ export const INITIAL_BOOTHS: Booth[] = [
     buildingId: 'building-2',
     floor: 1,
     locationName: '西館 1F 102教室',
-    mapCoordinates: { x: 20, y: 50 },
     description: '昔懐かしいお祭り縁日！本格コルク銃の射的やお菓子すくいで盛り上がろう！',
     priceRange: '¥100〜¥200',
     logoIcon: '🎯',
@@ -590,8 +584,7 @@ export const INITIAL_FACILITY_MARKERS: FacilityMarker[] = [
     type: 'info',
     buildingId: 'building-1',
     floor: 1,
-    locationName: '1F ホール',
-    mapCoordinates: { x: 52, y: 20 }
+    locationName: '1F ホール'
   },
   {
     id: 'fac-2',
@@ -599,8 +592,7 @@ export const INITIAL_FACILITY_MARKERS: FacilityMarker[] = [
     type: 'first_aid',
     buildingId: 'building-1',
     floor: 1,
-    locationName: '1F 保健室（西側廊下）',
-    mapCoordinates: { x: 73, y: 47 }
+    locationName: '1F 保健室（西側廊下）'
   },
   {
     id: 'fac-3',
@@ -608,8 +600,7 @@ export const INITIAL_FACILITY_MARKERS: FacilityMarker[] = [
     type: 'trash',
     buildingId: 'building-1',
     floor: 1,
-    locationName: '1F ゴミ処理室（東側廊下）',
-    mapCoordinates: { x: 31, y: 43 }
+    locationName: '1F ゴミ処理室（東側廊下）'
   },
   {
     id: 'fac-4',
@@ -617,8 +608,7 @@ export const INITIAL_FACILITY_MARKERS: FacilityMarker[] = [
     type: 'restroom',
     buildingId: 'building-1',
     floor: 1,
-    locationName: '1F 東西階段横',
-    mapCoordinates: { x: 38, y: 27 }
+    locationName: '1F 東西階段横'
   },
   {
     id: 'fac-5',
@@ -626,8 +616,7 @@ export const INITIAL_FACILITY_MARKERS: FacilityMarker[] = [
     type: 'info',
     buildingId: 'gym',
     floor: 1,
-    locationName: '第2体育館（生徒会食品バザー・飲食会場）',
-    mapCoordinates: { x: 18, y: 17 }
+    locationName: '第2体育館（生徒会食品バザー・飲食会場）'
   },
   {
     id: 'fac-6',
@@ -635,8 +624,7 @@ export const INITIAL_FACILITY_MARKERS: FacilityMarker[] = [
     type: 'restroom',
     buildingId: 'building-1',
     floor: 2,
-    locationName: '2F 東西階段横',
-    mapCoordinates: { x: 38, y: 27 }
+    locationName: '2F 東西階段横'
   },
   {
     id: 'fac-7',
@@ -644,8 +632,7 @@ export const INITIAL_FACILITY_MARKERS: FacilityMarker[] = [
     type: 'restroom',
     buildingId: 'building-1',
     floor: 3,
-    locationName: '3F 東西階段横',
-    mapCoordinates: { x: 38, y: 25 }
+    locationName: '3F 東西階段横'
   },
   {
     id: 'fac-8',
@@ -653,8 +640,7 @@ export const INITIAL_FACILITY_MARKERS: FacilityMarker[] = [
     type: 'restroom',
     buildingId: 'building-1',
     floor: 4,
-    locationName: '4F 東西階段横',
-    mapCoordinates: { x: 38, y: 25 }
+    locationName: '4F 東西階段横'
   },
   {
     id: 'fac-9',
@@ -662,8 +648,7 @@ export const INITIAL_FACILITY_MARKERS: FacilityMarker[] = [
     type: 'info',
     buildingId: 'building-1',
     floor: 5,
-    locationName: '5F 飲食会場教室（5F4・5F6）',
-    mapCoordinates: { x: 42, y: 44 }
+    locationName: '5F 飲食会場教室（5F4・5F6）'
   }
 ];
 
