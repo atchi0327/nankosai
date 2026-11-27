@@ -53,8 +53,8 @@ export const getCongestionConfig = (level: CongestionLevel) => {
       };
     case 'sold_out':
       return {
-        label: '整理券 / 完売',
-        sublabel: '整理券配布または完売',
+        label: '完売 / 終了',
+        sublabel: '本日の提供・公開終了',
         bgColor: 'bg-[#F3E5F5] text-[#6A1B9A] border-2 border-[#BA68C8]',
         dotColor: 'bg-[#AB47BC]',
         pinColor: '#AB47BC',
