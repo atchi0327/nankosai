@@ -319,6 +319,33 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
     if (settings.siteTitle) {
       document.title = settings.siteTitle;
     }
+
+    const updateFavicon = (href: string) => {
+      let link = document.querySelector("link[rel*='icon']") as HTMLLinkElement | null;
+      if (!link) {
+        link = document.createElement('link');
+        link.rel = 'icon';
+        document.head.appendChild(link);
+      }
+      link.href = href;
+    };
+
+    if (settings.logoUrl) {
+      updateFavicon(settings.logoUrl);
+    } else {
+      const colorMap: Record<string, string> = {
+        coral: '#FF6B6B',
+        indigo: '#4F46E5',
+        emerald: '#059669',
+        amber: '#D97706',
+        rose: '#DB2777'
+      };
+      const bg = colorMap[settings.themeColor || 'coral'] || '#FF6B6B';
+      const text = (settings.logoText || '祭').slice(0, 2);
+      const fontSize = text.length > 1 ? 28 : 38;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="${bg}"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="900" font-size="${fontSize}">${text}</text></svg>`;
+      updateFavicon(`data:image/svg+xml,${encodeURIComponent(svg)}`);
+    }
   }, [settings]);
 
   useEffect(() => {
