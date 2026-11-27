@@ -139,6 +139,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   onOpenLogin,
   booths,
   onUpdateBooth,
+  onCloseAllBooths,
   onAddNewBooth,
   onDeleteBooth,
   timeline = [],
@@ -1374,6 +1375,35 @@ onUpdateBooth(currentBooth.id, {
                 </form>
               )}
 
+              {/* Admin Bulk Close All Booths */}
+              {currentUser?.role === 'admin' && onCloseAllBooths && (
+                <div className="p-3 bg-purple-50 border border-purple-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-black text-purple-900">全体公開終了・一括ステータス変更</p>
+                    <p className="text-[11px] font-bold text-purple-700">
+                      全団体のステータスを「完売 / 終了」に一括変更します
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (window.confirm('全団体のステータスを一括で「完売 / 終了」に変更しますか？')) {
+                        soundManager.playPop();
+                        onCloseAllBooths();
+                        setCongestion('sold_out');
+                        setWaitTime(0);
+                        setStatusMessage('本日の一般公開は終了しました');
+                        setBoothSaveSuccess('全団体を一括で「完売 / 終了」に更新しました');
+                        setTimeout(() => setBoothSaveSuccess(''), 3000);
+                      }
+                    }}
+                    className="px-3.5 py-2 bg-purple-700 hover:bg-purple-800 text-white rounded-xl text-xs font-black shadow-xs transition-all active:scale-95 shrink-0 cursor-pointer"
+                  >
+                    🟣 全団体を一括で終了にする
+                  </button>
+                </div>
+              )}
+
               {/* Congestion Level Standard Selector (Strictly normal sized, no huge icons) */}
               <div className="space-y-1.5">
                 <label className="text-xs font-black text-slate-700">混雑状況（リアルタイム反映）</label>
@@ -1383,7 +1413,7 @@ onUpdateBooth(currentBooth.id, {
                     { id: 'moderate', label: '🟡 やや混雑', color: 'border-[#FFE66D] text-[#8B4513] bg-[#FFFDE7]' },
                     { id: 'crowded', label: '🟠 混雑中', color: 'border-[#FFA07A] text-[#E65100] bg-[#FFF3E0]' },
                     { id: 'very_crowded', label: '🔴 大行列', color: 'border-[#FF6B6B] text-[#C62828] bg-[#FFF0F0]' },
-                    { id: 'sold_out', label: '🟣 整理券 / 完売', color: 'border-[#BA68C8] text-[#6A1B9A] bg-[#F3E5F5]' }
+                    { id: 'sold_out', label: '🟣 完売 / 終了', color: 'border-[#BA68C8] text-[#6A1B9A] bg-[#F3E5F5]' }
                   ].map((level) => (
                     <button
                       key={level.id}
