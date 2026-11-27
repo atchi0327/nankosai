@@ -87,13 +87,6 @@ export default function App() {
 
   const [booths, setBooths] = useState<Booth[]>([]);
   const [timeline, setTimeline] = useState<TimelineEvent[]>([]);
-    try {
-      const saved = localStorage.getItem('matsuri_timeline');
-      return saved ? JSON.parse(saved) : INITIAL_TIMELINE;
-    } catch {
-      return INITIAL_TIMELINE;
-    }
-  });
 
   const [bulletinPosts, setBulletinPosts] = useState<BulletinPost[]>(() => {
     try {
