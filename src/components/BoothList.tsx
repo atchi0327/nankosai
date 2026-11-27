@@ -25,12 +25,14 @@ import {
   Trash2
 } from 'lucide-react';
 import { soundManager } from '../utils/soundEffects';
+import { getThemePalette } from '../utils/themeColors';
 
 interface BoothListProps {
   booths: Booth[];
   buildings?: Building[];
   favorites: string[];
   currentUser?: UserSession | null;
+  themeColor?: string;
   onToggleFavorite: (boothId: string) => void;
   onViewOnMap?: (boothId: string) => void;
   onViewBoothOnMap?: (boothId: string) => void;
@@ -44,6 +46,7 @@ export const BoothList: React.FC<BoothListProps> = ({
   buildings = FESTIVAL_OFFICIAL_GUIDE ? [] : [],
   favorites = [],
   currentUser,
+  themeColor,
   onToggleFavorite,
   onViewOnMap,
   onViewBoothOnMap,
@@ -51,6 +54,8 @@ export const BoothList: React.FC<BoothListProps> = ({
   onSelectBoothForDetail,
   onOpenStaffConsole
 }) => {
+  const theme = getThemePalette(themeColor);
+
   const handleViewMap = (boothId: string) => {
     if (typeof onViewOnMap === 'function') onViewOnMap(boothId);
     else if (typeof onViewBoothOnMap === 'function') onViewBoothOnMap(boothId);
@@ -376,7 +381,7 @@ if (onlyStamps && !booth.hasStamp) {
               onClick={() => setSelectedCategory(cat.id)}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
                 selectedCategory === cat.id
-                  ? 'bg-[#FF6B6B] text-white shadow-xs scale-105'
+                  ? `${theme.primaryBg} text-white shadow-xs scale-105`
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
@@ -482,13 +487,13 @@ if (onlyStamps && !booth.hasStamp) {
             {allergenOptions.map((allergen) => {
               const isSelected = excludedAllergens.includes(allergen);
               return (
-                <button
+              <button
                   key={allergen}
                   type="button"
                   onClick={() => toggleExcludedAllergen(allergen)}
                   className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-amber-600 text-white shadow-xs'
+                      ? `${theme.primaryBg} text-white shadow-xs`
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   }`}
                 >
@@ -689,7 +694,7 @@ if (onlyStamps && !booth.hasStamp) {
                     )}
                     <button
                       onClick={() => handleOpenDetail(booth)}
-                      className="px-3 py-1 rounded-lg bg-slate-900 hover:bg-[#FF6B6B] text-white font-bold text-[11px] transition-colors"
+                      className={`px-3 py-1 rounded-lg ${theme.primaryBg} ${theme.primaryHoverBg} text-white font-bold text-[11px] transition-colors`}
                     >
                       詳細を見る
                     </button>
