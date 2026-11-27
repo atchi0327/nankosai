@@ -86,14 +86,6 @@ export default function App() {
   });
 
   const [booths, setBooths] = useState<Booth[]>([]);
-    try {
-      const saved = localStorage.getItem('matsuri_booths');
-      return saved ? JSON.parse(saved) : INITIAL_BOOTHS;
-    } catch {
-      return INITIAL_BOOTHS;
-    }
-  });
-
   const [timeline, setTimeline] = useState<TimelineEvent[]>([]);
     try {
       const saved = localStorage.getItem('matsuri_timeline');
