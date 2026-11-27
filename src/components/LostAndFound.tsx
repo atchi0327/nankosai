@@ -159,7 +159,7 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({
           {/* Registration button shown ONLY when staff is logged in */}
           {currentUser && (
             <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
-              <<button
+              <button
                 onClick={handleOpenRegisterModal}
                 className={`px-4 py-2.5 ${theme.primaryBg} ${theme.primaryHoverBg} text-white rounded-2xl text-xs sm:text-sm font-black shadow-sm flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer`}
               >
