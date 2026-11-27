@@ -418,7 +418,7 @@ if (onlyStamps && !booth.hasStamp) {
               <option value="moderate">🔵 やや混雑（〜15分）</option>
               <option value="crowded">🟡 混雑（15〜30分）</option>
               <option value="very_crowded">🔴 大混雑（30分以上）</option>
-              <option value="sold_out">⚫ 完売・本日分終了</option>
+              <option value="sold_out">⚫ 完売 / 終了</option>
             </select>
 
             {/* Toggle Favorites Only */}
