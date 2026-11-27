@@ -23,7 +23,8 @@ import {
   RotateCcw,
   Image as ImageIcon,
   Move,
-  Upload
+  Upload,
+  Utensils
 } from 'lucide-react';
 import { soundManager } from '../utils/soundEffects';
 
