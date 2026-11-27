@@ -332,6 +332,9 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
   const [openHoursDay1, setOpenHoursDay1] = useState(settings?.openHoursDay1 || '7/11(土) 9:00 - 16:00');
   const [openHoursDay2, setOpenHoursDay2] = useState(settings?.openHoursDay2 || '7/12(日) 9:00 - 15:30');
   const [publicHours, setPublicHours] = useState(settings?.publicHours || '9:00 - 16:00');
+  const [editableGuide, setEditableGuide] = useState(
+    settings?.officialGuide || FESTIVAL_OFFICIAL_GUIDE
+  );
   
   // Up to 3 configurable Countdowns
   const [countdownsList, setCountdownsList] = useState<Array<{ id: string; title: string; targetTime: string }>>(() => {
@@ -423,6 +426,10 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
       setGymCustomName(settings.gymCustomName || '第1体育館');
       setCourtyardCustomName(settings.courtyardCustomName || '中庭');
       setActiveCountdownId(settings.activeCountdownId || 'cd-1');
+
+      if (settings.officialGuide) {
+        setEditableGuide(settings.officialGuide);
+      }
 
       if (settings.countdowns && settings.countdowns.length > 0) {
         const arr = [...settings.countdowns];
