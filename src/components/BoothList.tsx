@@ -557,9 +557,19 @@ if (onlyStamps && !booth.hasStamp) {
                   {/* Top Bar: Icon, Name, Category, Favorites & SNS */}
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-3 min-w-0">
-                      <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-slate-50 to-slate-100 border border-slate-200 flex items-center justify-center text-2xl shrink-0 shadow-xs group-hover:scale-105 transition-transform">
-                        {booth.logoIcon || '🎪'}
-                      </div>
+                      {booth.logoUrl ? (
+                        <div className="w-24 h-12 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0 shadow-xs group-hover:scale-105 transition-transform">
+                          <img
+                            src={booth.logoUrl}
+                            alt={`${booth.organization} ロゴ`}
+                            className="w-full h-full object-contain"
+                          />
+                        </div>
+                      ) : (
+                        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-slate-50 to-slate-100 border border-slate-200 flex items-center justify-center text-2xl shrink-0 shadow-xs group-hover:scale-105 transition-transform">
+                          {booth.logoIcon || '🎪'}
+                        </div>
+                      )}
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-[11px] font-black px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
