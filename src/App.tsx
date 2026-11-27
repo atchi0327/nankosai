@@ -127,13 +127,6 @@ export default function App() {
   });
 
   const [lostItems, setLostItems] = useState<LostItem[]>([]);
-    try {
-      const saved = localStorage.getItem('matsuri_lost_items');
-      return saved ? JSON.parse(saved) : INITIAL_LOST_ITEMS;
-    } catch {
-      return INITIAL_LOST_ITEMS;
-    }
-  });
 
   const [favorites, setFavorites] = useState<string[]>(() => {
     try {
