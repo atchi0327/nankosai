@@ -93,6 +93,10 @@ onUpdateBooth: (
       logoUrl?: string;
       logoIcon?: string;
       hasStamp?: boolean;
+      sns?: {
+        instagram?: string;
+        twitter?: string;
+      };
     }
   ) => void;
   onCloseAllBooths?: () => void;
@@ -215,9 +219,12 @@ const [logoUrl, setLogoUrl] = useState<string | undefined>(undefined);
   const [newBoothHasStamp, setNewBoothHasStamp] = useState(false);
 
   // Menu Item creation inside booth
+  const [instagramUrl, setInstagramUrl] = useState('');
+  const [twitterUrl, setTwitterUrl] = useState('');
   const [newMenuName, setNewMenuName] = useState('');
   const [newMenuPrice, setNewMenuPrice] = useState('');
   const [newMenuAllergens, setNewMenuAllergens] = useState<string[]>([]);
+  const [newMenuAllergensText, setNewMenuAllergensText] = useState('');
   const [newMenuDesc, setNewMenuDesc] = useState('');
   const [isAddingMenu, setIsAddingMenu] = useState(false);
 
@@ -277,7 +284,7 @@ const [logoUrl, setLogoUrl] = useState<string | undefined>(undefined);
   const [stampSaveSuccess, setStampSaveSuccess] = useState('');
 
   // Sync stamp stats from props
-  (() => {
+  useEffect(() => {
     if (stampStats) {
       if (typeof stampStats.totalParticipants === 'number') setStatParticipants(stampStats.totalParticipants);
       if (typeof stampStats.totalCompletions === 'number') setStatCompletions(stampStats.totalCompletions);
@@ -445,12 +452,13 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
           setHighlightsText((currentBooth.menuOrHighlights || []).join(', '));
           setEditingMenuId(null);
           setLogoUrl(currentBooth.logoUrl);
-          setLogoUrl(currentBooth.logoUrl);
           setLogoIcon(currentBooth.logoIcon || '🎪');
           setHasStamp(Boolean(currentBooth.hasStamp));
+          setInstagramUrl(currentBooth.sns?.instagram || '');
+          setTwitterUrl(currentBooth.sns?.twitter || '');
         }
       }, [selectedBoothId, currentBooth?.id, currentBooth?.congestion, isOpen]);
-
+  
   useEffect(() => {
     if (currentStageEvent) {
       setStageStatus(currentStageEvent.status || 'preparing');
@@ -551,7 +559,10 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
       .map((s) => s.trim())
       .filter(Boolean);
 
-onUpdateBooth(currentBooth.id, {
+const ig = instagramUrl.trim();
+    const tw = twitterUrl.trim();
+
+    onUpdateBooth(currentBooth.id, {
       congestion,
       waitTimeMinutes: waitTime,
       statusMessage: statusMessage.trim() || '混雑状況を更新しました',
@@ -560,7 +571,8 @@ onUpdateBooth(currentBooth.id, {
       menuItems,
       logoUrl,
       logoIcon,
-      hasStamp
+      hasStamp,
+      sns: ig || tw ? { instagram: ig || undefined, twitter: tw || undefined } : undefined
     });
 
     setBoothSaveSuccess('ブース情報（混雑・スタンプ設定・ロゴ）を保存しました');
@@ -587,8 +599,6 @@ onUpdateBooth(currentBooth.id, {
     if (!cleaned) return '¥0';
     return `¥${cleaned}`;
   };
-
-  const [newMenuAllergensText, setNewMenuAllergensText] = useState<string>('');
 
   const handleAddNewMenuItem = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1594,6 +1604,39 @@ onUpdateBooth(currentBooth.id, {
                 </div>
               </div>
 
+              {/* SNS Links Settings */}
+              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-2.5">
+                <label className="text-xs font-black text-slate-700 block">
+                  公式SNSリンク（設定すると一覧・詳細にアイコンが表示されます）
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="text-[11px] font-bold text-pink-700 block mb-1">
+                      Instagram URL
+                    </label>
+                    <input
+                      type="url"
+                      value={instagramUrl}
+                      onChange={(e) => setInstagramUrl(e.target.value)}
+                      placeholder="https://www.instagram.com/..."
+                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-800"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                      X (旧Twitter) URL
+                    </label>
+                    <input
+                      type="url"
+                      value={twitterUrl}
+                      onChange={(e) => setTwitterUrl(e.target.value)}
+                      placeholder="https://x.com/..."
+                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-800"
+                    />
+                  </div>
+                </div>
+              </div>
+              
               {/* Stamp Rally Target Setting */}
               <div className="p-3.5 bg-amber-50/60 border border-amber-200 rounded-2xl">
                 <div className="flex items-center justify-between gap-2">
