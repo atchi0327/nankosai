@@ -1855,16 +1855,33 @@ const ig = instagramUrl.trim();
                       )}
                     </div>
                   </div>
-                  <div className="flex justify-end gap-2 pt-1">
+                  <div className="sm:col-span-2">
                       {renderPinPickerMap(
                         newBoothFloor,
                         setNewBoothFloor,
                         newBoothPinCoords,
-                        setNewBoothPinCoords
+                        setNewBoothPinCoords,
+                        newBoothLocation
                       )}
                     </div>
                   </div>
+
                   <div className="flex justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setIsCreatingBooth(false)}
+                      className="px-3 py-1.5 bg-slate-200 text-slate-700 text-xs font-bold rounded-lg cursor-pointer"
+                    >
+                      キャンセル
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-4 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-black rounded-lg cursor-pointer"
+                    >
+                      ブースを登録
+                    </button>
+                  </div>
+                </form>
                     <button
                       type="button"
                       onClick={() => setIsCreatingBooth(false)}
