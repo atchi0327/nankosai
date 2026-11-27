@@ -773,136 +773,152 @@ export const CampusMap: React.FC<CampusMapProps> = ({
               {/* ==================== 3F LAYOUT ==================== */}
               {selectedFloor === 3 && (
                 <g>
-                  <rect x="175" y="158" width="690" height="36" fill="#FEF9C3" stroke="#CBD5E1" strokeWidth="1.5" />
+                  {/* 北側メイン廊下（3F8〜3F1まで直線貫通） */}
+                  <rect x="235" y="158" width="570" height="36" fill="#FEF9C3" stroke="#CBD5E1" strokeWidth="1.5" />
+                  {/* 東側・西側縦廊下 */}
                   <rect x="295" y="158" width="32" height="342" fill="#FEF9C3" stroke="#CBD5E1" strokeWidth="1.5" />
                   <rect x="713" y="158" width="32" height="342" fill="#FEF9C3" stroke="#CBD5E1" strokeWidth="1.5" />
-                  <rect x="295" y="474" width="450" height="24" fill="#FEF9C3" stroke="#CBD5E1" strokeWidth="1.5" />
 
-                  {['8', '7', '6', '5', 'HALL', '4', '3', '2', '1'].map((num, idx) => {
-                    const x = 175 + idx * 76.6;
-                    const isHall = num === 'HALL';
-                    const roomLabel = isHall ? '3F ホール' : `10${num} (3F)`;
+                  {/* 左端（東端）縦2段：上が 3F8、下が 多目的3B */}
+                  <rect x="145" y="80" width="90" height="78" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                  <text x="190" y="124" fill="#0F172A" fontSize="13" fontWeight="900" textAnchor="middle">3F8</text>
+                  <rect x="145" y="158" width="90" height="78" fill="#F8FAFC" stroke="#1E293B" strokeWidth="2" />
+                  <text x="190" y="202" fill="#334155" fontSize="11.5" fontWeight="900" textAnchor="middle">多目的3B</text>
+
+                  {/* 上段横並び：3F7, 3F6, 3F5, 3Fホール, 3F4, 3F3, 3F2 */}
+                  {[
+                    { label: '3F7', isHall: false },
+                    { label: '3F6', isHall: false },
+                    { label: '3F5', isHall: false },
+                    { label: '3Fホール', isHall: true },
+                    { label: '3F4', isHall: false },
+                    { label: '3F3', isHall: false },
+                    { label: '3F2', isHall: false }
+                  ].map((item, idx) => {
+                    const x = 235 + idx * 81.4;
                     return (
-                      <g key={num}>
+                      <g key={item.label}>
                         <rect
                           x={x}
                           y="88"
-                          width="75"
+                          width="79.4"
                           height="70"
-                          fill={isHall ? '#FFFBEB' : '#FFFFFF'}
-                          stroke="#1E293B"
+                          fill={item.isHall ? '#FFFBEB' : '#FFFFFF'}
+                          stroke={item.isHall ? '#D97706' : '#1E293B'}
                           strokeWidth="2"
                         />
-                        <text x={x + 37.5} y="127" fill="#0F172A" fontSize="11" fontWeight="900" textAnchor="middle">
-                          {roomLabel}
+                        <text x={x + 39.7} y="128" fill="#0F172A" fontSize="12" fontWeight="900" textAnchor="middle">
+                          {item.label}
                         </text>
                       </g>
                     );
                   })}
 
-                  <rect x="205" y="218" width="90" height="265" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
-                  <text x="250" y="295" fill="#1E293B" fontSize="11.5" fontWeight="900" textAnchor="middle">調理教室</text>
-                  <line x1="205" y1="350" x2="295" y2="350" stroke="#1E293B" strokeWidth="1.5" />
-                  <text x="250" y="420" fill="#1E293B" fontSize="11.5" fontWeight="900" textAnchor="middle">被服教室</text>
+                  {/* 右端（西端）縦2段：上が 3F1、下が 多目的3A */}
+                  <rect x="805" y="80" width="90" height="78" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                  <text x="850" y="124" fill="#0F172A" fontSize="13" fontWeight="900" textAnchor="middle">3F1</text>
+                  <rect x="805" y="158" width="90" height="78" fill="#F8FAFC" stroke="#1E293B" strokeWidth="2" />
+                  <text x="850" y="202" fill="#334155" fontSize="11.5" fontWeight="900" textAnchor="middle">多目的3A</text>
 
-                  <rect x="335" y="220" width="370" height="175" fill="#E2E8F0" stroke="#94A3B8" strokeWidth="1.5" strokeDasharray="5 4" />
-                  <text x="368" y="305" fill="#475569" fontSize="11" fontWeight="800" textAnchor="middle">テラス</text>
-                  <text x="672" y="305" fill="#475569" fontSize="11" fontWeight="800" textAnchor="middle">テラス</text>
+                  {/* 3F 南側特別教室エリア */}
+                  <rect x="205" y="255" width="90" height="115" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                  <text x="250" y="317" fill="#0F172A" fontSize="12" fontWeight="900" textAnchor="middle">調理室</text>
+                  <rect x="205" y="370" width="90" height="115" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                  <text x="250" y="432" fill="#0F172A" fontSize="12" fontWeight="900" textAnchor="middle">被服室</text>
 
                   <ellipse cx="520" cy="348" rx="76" ry="46" fill="#EFF6FF" stroke="#2563EB" strokeWidth="2" />
-                  <text x="520" y="353" fill="#1E40AF" fontSize="12" fontWeight="900" textAnchor="middle">第1視聴覚室</text>
-
+                  <text x="520" y="353" fill="#1E3A8A" fontSize="12" fontWeight="900" textAnchor="middle">第1視聴覚室</text>
                   <ellipse cx="520" cy="445" rx="76" ry="44" fill="#FDF2F8" stroke="#DB2777" strokeWidth="2" />
-                  <text x="520" y="450" fill="#9D174D" fontSize="12" fontWeight="900" textAnchor="middle">音楽教室</text>
+                  <text x="520" y="450" fill="#831843" fontSize="12" fontWeight="900" textAnchor="middle">音楽教室</text>
 
-                  <rect x="745" y="218" width="90" height="265" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
-                  <text x="790" y="285" fill="#1E293B" fontSize="11" fontWeight="800" textAnchor="middle">定時制職員室</text>
-                  <line x1="745" y1="350" x2="835" y2="350" stroke="#1E293B" strokeWidth="1.5" />
-                  <text x="790" y="420" fill="#1E293B" fontSize="11.5" fontWeight="900" textAnchor="middle">社会科教室</text>
+                  <rect x="745" y="255" width="90" height="115" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                  <text x="790" y="317" fill="#0F172A" fontSize="11.5" fontWeight="900" textAnchor="middle">第2視聴覚室</text>
+                  <rect x="745" y="370" width="90" height="115" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                  <text x="790" y="432" fill="#0F172A" fontSize="11.5" fontWeight="900" textAnchor="middle">社会科・職員室</text>
 
                   {showFacilities && (
                     <g>
-                      {renderStairs(250, 200, '南東階段')}
-                      {renderStairs(250, 502, '北東階段')}
-                      {renderStairs(790, 200, '南西階段')}
-                      {renderStairs(790, 502, '北西階段')}
-                      {renderRestroomPair(375, 208, '女', '男')}
-                      {renderRestroomPair(665, 208, '男', '女')}
+                      {renderStairs(311, 225, '階段')}
+                      {renderStairs(729, 225, '階段')}
+                      {renderRestroomPair(368, 225, '女', '男')}
+                      {renderRestroomPair(672, 225, '男', '女')}
                     </g>
                   )}
                 </g>
               )}
 
-              {/* ==================== 4F & 5F IDENTICAL LINEAR LAYOUT ==================== */}
+              {/* ==================== 4F & 5F LAYOUT ==================== */}
               {(selectedFloor === 4 || selectedFloor === 5) && (
                 <g>
-                  {/* 4F・5F 共通メイン一本廊下（薄黄色 #FEF9C3） */}
-                  <rect x="135" y="340" width="770" height="44" rx="6" fill="#FEF9C3" stroke="#94A3B8" strokeWidth="2" />
-                  <text x="520" y="367" fill="#78350F" fontSize="11.5" fontWeight="800" textAnchor="middle">
-                    {selectedFloor === 4
-                      ? '4F メイン廊下（多目的4B / 308〜301教室 / 4Fホール / 多目的4A）'
-                      : '5F メイン廊下（多目的5B / 208〜201教室 / 飲食会場 / 5Fホール / 多目的5A）'}
+                  {/* 北側メイン廊下（両端の縦2段教室の間に直線貫通） */}
+                  <rect x="235" y="340" width="570" height="44" fill="#FEF9C3" stroke="#94A3B8" strokeWidth="1.5" />
+
+                  {/* 左端（東端）縦2段：上が 4F8 / 5F8、下が 多目的 */}
+                  <rect x="145" y="220" width="90" height="120" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2.2" />
+                  <text x="190" y="286" fill="#0F172A" fontSize="14" fontWeight="900" textAnchor="middle">
+                    {selectedFloor === 4 ? '4F8' : '5F8'}
+                  </text>
+                  <rect x="145" y="340" width="90" height="110" fill="#F8FAFC" stroke="#1E293B" strokeWidth="2.2" />
+                  <text x="190" y="400" fill="#334155" fontSize="12" fontWeight="900" textAnchor="middle">
+                    {selectedFloor === 4 ? '多目的4B' : '多目的5B'}
                   </text>
 
+                  {/* 上段横並び 7区画（4F7〜4F2 / 5F7〜5F2） */}
                   {(selectedFloor === 4
                     ? [
-                        { label: '多目的4B', type: 'room' },
-                        { label: '308', type: 'room' },
-                        { label: '307', type: 'room' },
-                        { label: '306 / 305', type: 'room' },
-                        { label: '4F ホール', type: 'hall' },
-                        { label: '304 / 303', type: 'room' },
-                        { label: '302', type: 'room' },
-                        { label: '301', type: 'room' },
-                        { label: '多目的4A', type: 'room' }
+                        { label: '4F7', isHall: false },
+                        { label: '4F6', isHall: false },
+                        { label: '4F5', isHall: false },
+                        { label: '4Fホール', isHall: true },
+                        { label: '4F4', isHall: false },
+                        { label: '4F3', isHall: false },
+                        { label: '4F2', isHall: false }
                       ]
                     : [
-                        { label: '多目的5B', type: 'room' },
-                        { label: '208', type: 'room' },
-                        { label: '207', type: 'room' },
-                        { label: '🍽️ 飲食会場', type: 'dining' },
-                        { label: '5F ホール', type: 'hall' },
-                        { label: '🍽️ 飲食会場', type: 'dining' },
-                        { label: '203', type: 'room' },
-                        { label: '202', type: 'room' },
-                        { label: '201 / 多目的5A', type: 'room' }
+                        { label: '5F7', isHall: false },
+                        { label: '5F6', isHall: false },
+                        { label: '飲食会場', isHall: false },
+                        { label: '5Fホール', isHall: true },
+                        { label: '飲食会場', isHall: false },
+                        { label: '5F3', isHall: false },
+                        { label: '5F2', isHall: false }
                       ]
-                  ).map((cell, idx) => {
-                    const x = 135 + idx * 85.5;
-                    const fill =
-                      cell.type === 'dining'
-                        ? '#FEF3C7'
-                        : cell.type === 'hall'
-                        ? '#E0F2FE'
-                        : '#FFFFFF';
-                    const stroke = cell.type === 'dining' ? '#D97706' : '#1E293B';
+                  ).map((item, idx) => {
+                    const x = 235 + idx * 81.4;
                     return (
                       <g key={idx}>
                         <rect
                           x={x}
                           y="220"
-                          width="83.5"
+                          width="79.4"
                           height="120"
-                          rx="6"
-                          fill={fill}
-                          stroke={stroke}
-                          strokeWidth="2.5"
+                          fill={item.isHall ? '#FFFBEB' : '#FFFFFF'}
+                          stroke={item.isHall ? '#D97706' : '#1E293B'}
+                          strokeWidth="2.2"
                         />
-                        <text x={x + 41.75} y="286" fill="#0F172A" fontSize="11" fontWeight="900" textAnchor="middle">
-                          {cell.label}
+                        <text x={x + 39.7} y="286" fill="#0F172A" fontSize="13" fontWeight="900" textAnchor="middle">
+                          {item.label}
                         </text>
                       </g>
                     );
                   })}
 
-                  {/* 階段＆男女別トイレ（4F・5F共通実配置：東側 女・男 / 西側 男・女） */}
+                  {/* 右端（西端）縦2段：上が 4F1 / 5F1、下が 多目的 */}
+                  <rect x="805" y="220" width="90" height="120" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2.2" />
+                  <text x="850" y="286" fill="#0F172A" fontSize="14" fontWeight="900" textAnchor="middle">
+                    {selectedFloor === 4 ? '4F1' : '5F1'}
+                  </text>
+                  <rect x="805" y="340" width="90" height="110" fill="#F8FAFC" stroke="#1E293B" strokeWidth="2.2" />
+                  <text x="850" y="400" fill="#334155" fontSize="12" fontWeight="900" textAnchor="middle">
+                    {selectedFloor === 4 ? '多目的4A' : '多目的5A'}
+                  </text>
+
                   {showFacilities && (
                     <g>
-                      {renderStairs(240, 412, '南東階段')}
-                      {renderRestroomPair(355, 412, '女', '男')}
-
-                      {renderRestroomPair(685, 412, '男', '女')}
-                      {renderStairs(800, 412, '南西階段')}
+                      {renderStairs(311, 415, '階段')}
+                      {renderStairs(729, 415, '階段')}
+                      {renderRestroomPair(375, 415, '女', '男')}
+                      {renderRestroomPair(665, 415, '男', '女')}
                     </g>
                   )}
                 </g>
