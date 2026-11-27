@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { FESTIVAL_OFFICIAL_GUIDE } from '../data/initialData';
 import {
   FestivalSettings,
   Booth,
@@ -407,6 +408,82 @@ const unreadAnnouncements = announcements.slice(0, 2);
           </div>
         </div>
       )}
+
+      {/* 4.5. OFFICIAL FESTIVAL GUIDE & RULES (All Dynamic from settings.officialGuide) */}
+      {(() => {
+        const guide = settings.officialGuide || FESTIVAL_OFFICIAL_GUIDE;
+        return (
+          <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200 space-y-5">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-rose-500" />
+                ご来場・観覧時の注意事項＆ルール案内
+              </h2>
+              <span className="text-xs text-slate-400 font-medium">公式ガイド</span>
+            </div>
+
+            {/* ステージ観覧時の注意点 */}
+            <div className="space-y-2.5">
+              <h3 className="text-xs sm:text-sm font-extrabold text-indigo-900 flex items-center gap-1.5">
+                <span>🎭 ステージ発表を観覧する際の注意点</span>
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+                {guide.stageRules.map((r, i) => (
+                  <div key={i} className="p-3 rounded-xl bg-indigo-50/60 border border-indigo-100">
+                    <div className="font-extrabold text-indigo-950 mb-1">{r.title}</div>
+                    <div className="text-indigo-800 leading-relaxed">{r.desc}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* 模擬店・飲食ルール */}
+            <div className="space-y-2.5">
+              <h3 className="text-xs sm:text-sm font-extrabold text-amber-900 flex items-center gap-1.5">
+                <span>🍔 模擬店・飲食ルール・土足厳禁エリア</span>
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
+                {guide.foodRules.map((r, i) => (
+                  <div key={i} className="p-3 rounded-xl bg-amber-50/60 border border-amber-100">
+                    <div className="font-extrabold text-amber-950 mb-1">{r.title}</div>
+                    <div className="text-amber-800 leading-relaxed">{r.desc}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* ゴミ分別・エコステーション */}
+            <div className="space-y-2.5">
+              <h3 className="text-xs sm:text-sm font-extrabold text-emerald-900 flex items-center gap-1.5">
+                <span>🌱 ゴミ分別・エコステーション案内</span>
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
+                {guide.wasteRules.map((r, i) => (
+                  <div key={i} className="p-3 rounded-xl bg-emerald-50/60 border border-emerald-100">
+                    <div className="font-extrabold text-emerald-950 mb-1">{r.title}</div>
+                    <div className="text-emerald-800 leading-relaxed">{r.desc}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* 避難要領 */}
+            <div className="p-3.5 rounded-xl bg-red-50/70 border border-red-200 space-y-2 text-xs">
+              <div className="font-extrabold text-red-900 flex items-center gap-2 flex-wrap">
+                <span>🚨 {guide.evacuationGuide.title}</span>
+                <span className="bg-red-200 text-red-900 px-2 py-0.5 rounded text-[11px]">
+                  指定避難場所: {guide.evacuationGuide.assemblyPoint}
+                </span>
+              </div>
+              <ul className="list-disc list-inside space-y-1 text-red-800 leading-relaxed">
+                {guide.evacuationGuide.instructions.map((inst, idx) => (
+                  <li key={idx}>{inst}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* 5. GREETINGS & MESSAGES (Principal, Chairman, Departments) */}
       <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200 space-y-4">
