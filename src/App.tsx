@@ -302,7 +302,17 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
 
   // Save changes to localStorage as fallback
   useEffect(() => {
-    localStorage.setItem('matsuri_festival_settings', JSON.stringify(settings));
+    localStorage.setItem('matsuri_active_tab', activeTab);
+
+    const gaId = import.meta.env.VITE_GA_MEASUREMENT_ID;
+    if (gaId && typeof window !== 'undefined' && typeof (window as any).gtag === 'function') {
+      (window as any).gtag('event', 'page_view', {
+        page_title: `${settings.siteTitle} - ${activeTab}`,
+        page_path: `/${activeTab}`,
+        page_location: `${window.location.origin}/${activeTab}`
+      });
+    }
+  }, [activeTab, settings.siteTitle]);
     if (settings.siteTitle) {
       document.title = settings.siteTitle;
     }
