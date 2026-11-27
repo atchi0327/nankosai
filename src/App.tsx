@@ -116,13 +116,6 @@ export default function App() {
   });
 
   const [stampSpots, setStampSpots] = useState<StampSpot[]>([]);
-    try {
-      const saved = localStorage.getItem('matsuri_stamps');
-      return saved ? JSON.parse(saved) : INITIAL_STAMP_SPOTS;
-    } catch {
-      return INITIAL_STAMP_SPOTS;
-    }
-  });
 
   const [stampStats, setStampStats] = useState<StampRallyStats>(() => {
     try {
