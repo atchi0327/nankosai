@@ -910,6 +910,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
 
               {/* Interactive Dynamic Congestion Pins for Booths */}
               {visibleBooths.map((booth) => {
+                if (!booth.mapCoordinates) return null;
                 const config = getCongestionConfig(booth.congestion);
                 const posX = (booth.mapCoordinates.x / 100) * 900 + 70;
                 const posY = (booth.mapCoordinates.y / 100) * 560 + 50;
