@@ -58,6 +58,14 @@ export const CampusMap: React.FC<CampusMapProps> = ({
   const [isGesturing, setIsGesturing] = useState<boolean>(false);
   const dragStartRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
+  const transformLayerRef = useRef<HTMLDivElement>(null);
+
+  const applyTransformToDom = (next: { x: number; y: number; scale: number; rotation: number }) => {
+    transformRef.current = next;
+    if (transformLayerRef.current) {
+      transformLayerRef.current.style.transform = `translate3d(${next.x}px, ${next.y}px, 0) scale(${next.scale}) rotate(${next.rotation}deg)`;
+    }
+  };
 
   // Two-finger gesture state
   const gestureRef = useRef<{
@@ -149,16 +157,19 @@ export const CampusMap: React.FC<CampusMapProps> = ({
 
   const handleMouseMove = (e: React.MouseEvent) => {
     if (!isDragging) return;
-    setTransform((prev) => ({
-      ...prev,
+    applyTransformToDom({
+      ...transformRef.current,
       x: e.clientX - dragStartRef.current.x,
       y: e.clientY - dragStartRef.current.y
-    }));
+    });
   };
 
-  const handleMouseUp = () => setIsDragging(false);
+  const handleMouseUp = () => {
+    if (!isDragging) return;
+    setIsDragging(false);
+    setTransform({ ...transformRef.current });
+  };
 
-  // Touch Handlers (1-finger pan, 2-finger focal pinch-zoom + free rotation)
   const handleTouchStart = (e: React.TouchEvent) => {
     if (e.touches.length === 1) {
       setIsDragging(true);
@@ -186,11 +197,11 @@ export const CampusMap: React.FC<CampusMapProps> = ({
 
   const handleTouchMove = (e: React.TouchEvent) => {
     if (e.touches.length === 1 && isDragging) {
-      setTransform((prev) => ({
-        ...prev,
+      applyTransformToDom({
+        ...transformRef.current,
         x: e.touches[0].clientX - dragStartRef.current.x,
         y: e.touches[0].clientY - dragStartRef.current.y
-      }));
+      });
     } else if (e.touches.length === 2 && gestureRef.current && containerRef.current) {
       const rect = containerRef.current.getBoundingClientRect();
       const t1 = e.touches[0];
@@ -215,7 +226,6 @@ export const CampusMap: React.FC<CampusMapProps> = ({
       if (deltaAngle < -180) deltaAngle += 360;
       const nextRotation = prev.rotation + deltaAngle;
 
-      // Rotate and scale vector from pinch center so focal point tracks fingers smoothly
       const rad = (deltaAngle * Math.PI) / 180;
       const cos = Math.cos(rad);
       const sin = Math.sin(rad);
@@ -225,7 +235,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
       const nextX = newCenterX + (relX * cos - relY * sin) * actualRatio;
       const nextY = newCenterY + (relX * sin + relY * cos) * actualRatio;
 
-      setTransform({
+      applyTransformToDom({
         x: nextX,
         y: nextY,
         scale: nextScale,
@@ -246,8 +256,8 @@ export const CampusMap: React.FC<CampusMapProps> = ({
       setIsDragging(false);
       setIsGesturing(false);
       gestureRef.current = null;
+      setTransform({ ...transformRef.current });
     } else if (e.touches.length === 1) {
-      // 2本指から1本指に戻したときも滑らかにパンへ移行
       setIsGesturing(false);
       gestureRef.current = null;
       setIsDragging(true);
@@ -258,6 +268,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
     }
   };
 
+  
   const handleSelectPin = (boothId: string) => {
     soundManager.playPop();
     onSelectBooth(boothId);
@@ -521,6 +532,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
           }`}
         >
           <div
+            ref={transformLayerRef}
             style={{
               transform: `translate3d(${transform.x}px, ${transform.y}px, 0) scale(${transform.scale}) rotate(${transform.rotation}deg)`,
               transformOrigin: 'center center',
@@ -534,9 +546,6 @@ export const CampusMap: React.FC<CampusMapProps> = ({
               className="w-full h-full max-h-[630px] object-contain p-2 sm:p-3 z-10"
             >
               <defs>
-                <filter id="glow-pin" x="-20%" y="-20%" width="140%" height="140%">
-                  <feDropShadow dx="0" dy="4" stdDeviation="4" floodOpacity="0.45" />
-                </filter>
                 <marker
                   id="evac-arrow"
                   viewBox="0 0 10 10"
@@ -965,7 +974,6 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                       opacity={isSelected ? 1 : 0.95}
                       stroke="#ffffff"
                       strokeWidth={isSelected ? 3.5 : 2.5}
-                      filter="url(#glow-pin)"
                     />
 
                     <text
