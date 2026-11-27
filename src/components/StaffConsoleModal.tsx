@@ -87,6 +87,7 @@ onUpdateBooth: (
       congestion?: CongestionLevel;
       waitTimeMinutes?: number;
       statusMessage?: string;
+      description?: string;
       menuOrHighlights?: string[];
       menuItems?: MenuItem[];
       logoUrl?: string;
@@ -554,6 +555,7 @@ onUpdateBooth(currentBooth.id, {
       congestion,
       waitTimeMinutes: waitTime,
       statusMessage: statusMessage.trim() || '混雑状況を更新しました',
+      description: descriptionText.trim(),
       menuOrHighlights: parsedHighlights,
       menuItems,
       logoUrl,
@@ -580,16 +582,29 @@ onUpdateBooth(currentBooth.id, {
     onUpdateBooth(selectedBoothId, { menuItems: updated });
   };
 
+  const formatPriceWithYen = (raw: string) => {
+    const cleaned = raw.trim().replace(/^[¥￥]/, '').replace(/円$/, '').trim();
+    if (!cleaned) return '¥0';
+    return `¥${cleaned}`;
+  };
+
+  const [newMenuAllergensText, setNewMenuAllergensText] = useState<string>('');
+
   const handleAddNewMenuItem = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newMenuName.trim()) return;
 
+    const parsedAllergens = newMenuAllergensText
+      .split(/[,、]/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+
     const newItem: MenuItem = {
       id: `menu-${Date.now()}`,
       name: newMenuName.trim(),
-      price: newMenuPrice.trim() || '¥0',
+      price: formatPriceWithYen(newMenuPrice),
       isSoldOut: false,
-      allergens: newMenuAllergens.length > 0 ? newMenuAllergens : ['なし'],
+      allergens: parsedAllergens.length > 0 ? parsedAllergens : ['なし'],
       description: newMenuDesc.trim() || undefined
     };
 
@@ -600,15 +615,12 @@ onUpdateBooth(currentBooth.id, {
     setNewMenuName('');
     setNewMenuPrice('');
     setNewMenuAllergens([]);
+    setNewMenuAllergensText('');
     setNewMenuDesc('');
     setIsAddingMenu(false);
   };
 
-  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const handlePasteLogo = async () => {
+  const handlePasteLogo = async () => {
     try {
       const items = await navigator.clipboard.read();
       for (const item of items) {
@@ -632,6 +644,10 @@ onUpdateBooth(currentBooth.id, {
       alert('画像の貼り付けが許可されていません。ブラウザのクリップボード権限を確認してください。');
     }
   };
+
+  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
 
     const reader = new FileReader();
     reader.onload = (event) => {
@@ -1643,32 +1659,56 @@ onUpdateBooth(currentBooth.id, {
 
                 {isAddingMenu && (
                   <form onSubmit={handleAddNewMenuItem} className="p-3 bg-white border border-slate-200 rounded-xl space-y-2 text-xs animate-in fade-in">
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-600">商品名</label>
+                        <input
+                          required
+                          placeholder="例: 特製たこ焼き 6個入"
+                          value={newMenuName}
+                          onChange={(e) => setNewMenuName(e.target.value)}
+                          className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-bold mt-0.5"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-600">価格（数字のみで自動¥付与・空欄は¥0）</label>
+                        <input
+                          placeholder="例: 400"
+                          value={newMenuPrice}
+                          onChange={(e) => setNewMenuPrice(e.target.value)}
+                          className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-bold mt-0.5"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-600">紹介文</label>
                       <input
-                        required
-                        placeholder="商品名（例: 特製たこ焼き 6個入）"
-                        value={newMenuName}
-                        onChange={(e) => setNewMenuName(e.target.value)}
-                        className="p-2 bg-slate-50 border rounded-lg font-bold"
-                      />
-                      <input
-                        placeholder="価格（例: ¥400）"
-                        value={newMenuPrice}
-                        onChange={(e) => setNewMenuPrice(e.target.value)}
-                        className="p-2 bg-slate-50 border rounded-lg font-bold"
+                        placeholder="例: 焼きたて熱々！特製ソースたっぷり"
+                        value={newMenuDesc}
+                        onChange={(e) => setNewMenuDesc(e.target.value)}
+                        className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-medium mt-0.5"
                       />
                     </div>
-                    <div className="flex justify-end gap-2">
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-600">アレルギー表示（カンマ「,」区切り）</label>
+                      <input
+                        placeholder="例: 卵, 乳, 小麦（未入力の場合は なし）"
+                        value={newMenuAllergensText}
+                        onChange={(e) => setNewMenuAllergensText(e.target.value)}
+                        className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-bold mt-0.5"
+                      />
+                    </div>
+                    <div className="flex justify-end gap-2 pt-1">
                       <button
                         type="button"
                         onClick={() => setIsAddingMenu(false)}
-                        className="px-3 py-1 bg-slate-100 text-slate-600 rounded-lg"
+                        className="px-3 py-1.5 bg-slate-100 text-slate-600 rounded-lg font-bold cursor-pointer"
                       >
                         キャンセル
                       </button>
                       <button
                         type="submit"
-                        className="px-4 py-1 bg-[#2F2F2F] text-white rounded-lg font-bold"
+                        className="px-4 py-1.5 bg-[#2F2F2F] text-white rounded-lg font-bold cursor-pointer"
                       >
                         追加
                       </button>
@@ -1802,7 +1842,7 @@ onUpdateBooth(currentBooth.id, {
                                         ? {
                                             ...m,
                                             name: editMenuName.trim() || m.name,
-                                            price: editMenuPrice.trim() || m.price,
+                                            price: formatPriceWithYen(editMenuPrice),
                                             description: editMenuDesc.trim() || undefined,
                                             allergens: parsedAllergens.length > 0 ? parsedAllergens : ['なし']
                                           }
