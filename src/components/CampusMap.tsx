@@ -840,8 +840,39 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                 })}
               </svg>
             ) : (
+              /* Custom Floor Map / Campus Blueprint Image Mode */
+              <div className="w-full h-full flex flex-col items-center justify-center p-4">
+                {customFloorMapUrl ? (
+                  <img
+                    src={customFloorMapUrl}
+                    alt="校内図・フロアマップ"
+                    className="max-w-full max-h-[500px] object-contain rounded-2xl shadow-2xl border-2 border-white/30"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <div className="text-center p-8 bg-slate-900/80 rounded-2xl border-2 border-dashed border-slate-600 text-white max-w-md space-y-3">
+                    <ImageIcon className="w-12 h-12 text-[#FFE66D] mx-auto opacity-80" />
+                    <h4 className="font-bold text-base">校内図（フロアマップ画像）</h4>
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      学校から配布された校内案内図・フロア図画像をアップロードして、拡大縮小や移動しながら確認できます。
+                    </p>
+                    <label className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#FF6B6B] hover:bg-[#ff5252] text-white rounded-xl text-xs font-bold cursor-pointer transition-all shadow-md active:scale-95">
+                      <Upload className="w-4 h-4" />
+                      <span>校内図画像をアップロード</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleImageUpload}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
 
-            
         {/* Map Legend Overlay in corner */}
         <div className="absolute bottom-3 left-3 bg-[#2F2F2F]/90 backdrop-blur-md p-2.5 sm:p-3 rounded-2xl border border-[#4ECDC4] text-xs text-white pointer-events-none space-y-1 shadow-lg max-w-[280px]">
           <div className="font-bold text-[#FFE66D] flex items-center gap-1.5 text-[11px] sm:text-xs">
