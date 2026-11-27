@@ -58,6 +58,36 @@ export const INITIAL_BUILDINGS: Building[] = [
     description: '焼きそば・たこ焼き・クレープ・ドリンク屋台'
   }
 ];
+export const INITIAL_BUILDINGS: Building[] = [
+  {
+    id: 'building-1',
+    name: '校舎（1F〜5F）',
+    shortName: '校舎',
+    floors: [1, 2, 3, 4, 5],
+    color: '#3B82F6',
+    iconName: 'Building2',
+    description: '1Fホール・生徒玄関〜5F教室まで、各クラス展示・飲食店・アトラクションを展開'
+  },
+  {
+    id: 'gym',
+    name: '第1・第2体育館',
+    shortName: '体育館',
+    floors: [1],
+    color: '#EF4444',
+    iconName: 'Mic2',
+    description: '第1体育館（メインステージ・開会式・ライブ）、第2体育館（生徒会食品バザー・飲食会場）'
+  },
+  {
+    id: 'courtyard',
+    name: '前庭・屋外屋台',
+    shortName: '前庭・屋台',
+    floors: [1],
+    color: '#10B981',
+    iconName: 'Utensils',
+    description: '正面生徒玄関前の屋外屋台・ストリートパフォーマンスエリア'
+  }
+];
+
 
 export const INITIAL_BOOTHS: Booth[] = [
   {
@@ -602,30 +632,84 @@ export const INITIAL_LOST_ITEMS: LostItem[] = [
 export const INITIAL_FACILITY_MARKERS: FacilityMarker[] = [
   {
     id: 'fac-1',
-    name: '南高祭運営委員会・本部総合案内所',
+    name: '1F ホール（インフォメーションBOX・HR発表賞投票所）',
     type: 'info',
     buildingId: 'building-1',
     floor: 1,
-    locationName: '本館 1F 会議室前',
-    mapCoordinates: { x: 50, y: 80 }
+    locationName: '1F ホール',
+    mapCoordinates: { x: 52, y: 20 }
   },
   {
     id: 'fac-2',
-    name: '救護室（保健室）',
+    name: '保健室（救護室）',
     type: 'first_aid',
     buildingId: 'building-1',
     floor: 1,
-    locationName: '本館 1F 保健室',
-    mapCoordinates: { x: 35, y: 80 }
+    locationName: '1F 保健室（西側廊下）',
+    mapCoordinates: { x: 73, y: 47 }
   },
   {
     id: 'fac-3',
-    name: 'エコステーション（総合ゴミ分別所）',
+    name: 'ゴミ処理室・エコステーション',
     type: 'trash',
-    buildingId: 'courtyard',
+    buildingId: 'building-1',
     floor: 1,
-    locationName: '中庭 エコステーションテント',
-    mapCoordinates: { x: 60, y: 60 }
+    locationName: '1F ゴミ処理室（東側廊下）',
+    mapCoordinates: { x: 31, y: 43 }
+  },
+  {
+    id: 'fac-4',
+    name: '生徒便所・身障者用便所（1F）',
+    type: 'restroom',
+    buildingId: 'building-1',
+    floor: 1,
+    locationName: '1F 東西階段横',
+    mapCoordinates: { x: 38, y: 27 }
+  },
+  {
+    id: 'fac-5',
+    name: '飲食会場（第2体育館）',
+    type: 'info',
+    buildingId: 'gym',
+    floor: 1,
+    locationName: '第2体育館（生徒会食品バザー・飲食会場）',
+    mapCoordinates: { x: 18, y: 17 }
+  },
+  {
+    id: 'fac-6',
+    name: '生徒便所（2F）',
+    type: 'restroom',
+    buildingId: 'building-1',
+    floor: 2,
+    locationName: '2F 東西階段横',
+    mapCoordinates: { x: 38, y: 27 }
+  },
+  {
+    id: 'fac-7',
+    name: '生徒便所（3F）',
+    type: 'restroom',
+    buildingId: 'building-1',
+    floor: 3,
+    locationName: '3F 東西階段横',
+    mapCoordinates: { x: 38, y: 25 }
+  },
+  {
+    id: 'fac-8',
+    name: '生徒便所（4F）',
+    type: 'restroom',
+    buildingId: 'building-1',
+    floor: 4,
+    locationName: '4F 東西階段横',
+    mapCoordinates: { x: 38, y: 25 }
+  },
+  {
+    id: 'fac-9',
+    name: '飲食会場・生徒便所（5F）',
+    type: 'info',
+    buildingId: 'building-1',
+    floor: 5,
+    locationName: '5F 飲食会場教室（5F4・5F6）',
+    mapCoordinates: { x: 42, y: 44 }
   }
 ];
 
@@ -637,31 +721,32 @@ export const FESTIVAL_OFFICIAL_GUIDE = {
   postalCode: '〒064-8611',
   address: '札幌市中央区南18条西6丁目1番1号',
   tel: '011-521-2311（事務室）',
-  committee: '第74回南高祭運営委員会 広報接待警備部',
+  committee: '第74回南高祭運営委員会',
   theme: '南じゃもんじゃ',
   wasteRules: [
-    { title: '燃えるゴミ（紙コップ・紙皿・割り箸）', desc: '食べ残しは専用の生ゴミポリバケツに捨ててから、紙容器は平らに潰して投入してください。' },
-    { title: 'プラスチック容器・包装', desc: '串やフィルム、プラスチックカップは軽くティッシュで汚れを拭き取ってプラスチック専用箱へ。' },
-    { title: 'ペットボトル＆キャップ', desc: 'キャップとラベルを剥がし、中身を専用シンクに捨ててからボトル本体を回収ネットに入れてください。' },
-    { title: 'アルミ缶・スチール缶', desc: '飲み残しを流してから缶専用リサイクルボックスへ投入をお願いします。' }
+    { title: '燃えるゴミ・紙容器', desc: '食べ残しは専用バケツに捨ててから、紙皿・紙コップは重ねて潰し、各階エコステーション・1Fゴミ処理室付近へ分別してください。' },
+    { title: 'プラスチック容器・串・フィルム', desc: '汚れを軽く拭き取ってからプラスチック専用回収箱へ投入してください。' },
+    { title: 'ペットボトル・缶', desc: '飲み残しを流してから、キャップ・ラベルを外して専用リサイクルボックスへ入れてください。' }
   ],
   foodRules: [
-    { title: '食券・購入方法', desc: '各模擬店ブースにて直接現金またはPayPay等の指定決済で購入いただけます。' },
-    { title: '飲食可能エリア', desc: '中庭テント席、本館1F多目的ホール、各クラス飲食指定教室をご利用ください。体育館フロア内は飲食禁止です。' },
-    { title: 'アレルギー表示', desc: '各ブースのお品書きおよび本アプリのブース詳細画面にて特定原材料7品目（卵・乳・小麦等）を表示しています。' }
+    { title: '飲食は指定の飲食会場でお願いします', desc: '飲食会場は「第2体育館」「5F 飲食会場教室（5F4・5F6）」および各クラス飲食指定教室です。廊下・階段や第1体育館内での飲食はご遠慮ください。' },
+    { title: '生徒玄関・コルク部分の土足厳禁', desc: '生徒玄関の下駄箱のあるコルク部分には靴を履いたまま上がらないでください。上履き・スリッパをご使用ください。' },
+    { title: 'アレルギー表示の確認', desc: '各模擬店・飲食ブースのメニューは、本アプリのブース詳細画面および一覧のアレルギー除外フィルターでご確認いただけます。' }
   ],
   stageRules: [
-    { title: '撮影・録音制限', desc: '体育館およびホールの公演は、著作権・肖像権保護のため許可されたプレス以外のフラッシュ撮影・動画生配信はご遠慮ください。' },
-    { title: '座席の荷物放置禁止', desc: '他のお客様のご迷惑となるため、タオルや荷物による長時間の座席確保はお断りしております。' },
-    { title: '入退場マナー', desc: '演奏・演技中の入退場はお控えいただき、曲間・幕間での移動をお願い申し上げます。' }
+    { title: '連続観覧・待機列のルール', desc: '2団体以上の発表を連続で観覧する際は、一度退場し、列に並び直してから再入場する必要があります。また、2団体以上前の時間から体育館前に並ぶ行為はご遠慮ください。' },
+    { title: '退場時の速やかな移動', desc: '観覧終了後は会場アナウンスに従って速やかに退場し、観客席や退場口に留まることのないようにしてください。' },
+    { title: 'ござ・椅子での観覧マナー', desc: 'ござに靴を履いたまま上がらないでください（靴は脱いで手に持ちながら観覧）。ござ・椅子でご覧になる場合は、観覧中は立たないでください。' },
+    { title: '会場内での危険行為禁止', desc: '第1体育館内で走る、観覧中にステージ下に駆け寄る、ステージによじ登る、物を投げるなどの危険な行為や、他の観客・運営生徒に危害を加える行為は絶対にやめてください。' }
   ],
   evacuationGuide: {
-    title: '地震・火災発生時の避難手順',
-    assemblyPoint: '第1グラウンド（北側グラウンド）',
+    title: '南高祭避難要領（火災・災害発生時）',
+    assemblyPoint: '陸上グラウンド（クラス単位で男女各1列・2列整列）',
     instructions: [
-      '揺れを感じたら頭を保護し、窓ガラスや陳列棚から離れてください。',
-      '校内放送および運営委員会スタッフ・教職員の指示に従い、慌てず「お・は・し・も」を守って避難してください。',
-      'エレベーターは絶対に使用せず、非常階段をご利用ください。'
+      '火災報知機の警報音が聞こえた場合は営業を停止して避難準備を始めます（火気消火・電気器具停止・窓を閉める・一度室内を明るくしてから消灯・出入り口確保）。',
+      '原則として放送の指示に従って避難を行い、陸上グラウンドに移動してください。',
+      '2階〜5階は最も近くの階段（南東階段・北東階段・南西階段・北西階段）を使用し、1階まで降りて避難口より避難してください。',
+      '避難の際は走ったり押したりせず落ち着いて行動し、防火扉が閉鎖されている場合はくぐり戸を通って避難してください。救護が必要な場合は申し出てください。'
     ]
   }
 };
@@ -745,5 +830,6 @@ export const INITIAL_FESTIVAL_SETTINGS: FestivalSettings = {
   moderation: {
     bannedAuthors: {},
     globalRateLimitMinutes: 0
-  }
+  },
+  officialGuide: FESTIVAL_OFFICIAL_GUIDE
 };
