@@ -94,6 +94,7 @@ onUpdateBooth: (
       hasStamp?: boolean;
     }
   ) => void;
+  onCloseAllBooths?: () => void;
   onAddNewBooth?: (newBooth: Booth) => void;
   onDeleteBooth?: (boothId: string) => void;
   timeline?: TimelineEvent[];
