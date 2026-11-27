@@ -55,6 +55,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
   transformRef.current = transform;
 
   const [isDragging, setIsDragging] = useState<boolean>(false);
+  const [isGesturing, setIsGesturing] = useState<boolean>(false);
   const dragStartRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -98,8 +99,18 @@ export const CampusMap: React.FC<CampusMapProps> = ({
       });
     };
 
+    const preventBrowserTouch = (e: TouchEvent) => {
+      if (e.touches.length >= 1) {
+        e.preventDefault();
+      }
+    };
+
     el.addEventListener('wheel', handleWheelNative, { passive: false });
-    return () => el.removeEventListener('wheel', handleWheelNative);
+    el.addEventListener('touchmove', preventBrowserTouch, { passive: false });
+    return () => {
+      el.removeEventListener('wheel', handleWheelNative);
+      el.removeEventListener('touchmove', preventBrowserTouch);
+    };
   }, []);
 
   const handleZoomIn = () => {
@@ -158,6 +169,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
       gestureRef.current = null;
     } else if (e.touches.length === 2 && containerRef.current) {
       setIsDragging(false);
+      setIsGesturing(true);
       const rect = containerRef.current.getBoundingClientRect();
       const t1 = e.touches[0];
       const t2 = e.touches[1];
@@ -229,9 +241,21 @@ export const CampusMap: React.FC<CampusMapProps> = ({
     }
   };
 
-  const handleTouchEnd = () => {
-    setIsDragging(false);
-    gestureRef.current = null;
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (e.touches.length === 0) {
+      setIsDragging(false);
+      setIsGesturing(false);
+      gestureRef.current = null;
+    } else if (e.touches.length === 1) {
+      // 2本指から1本指に戻したときも滑らかにパンへ移行
+      setIsGesturing(false);
+      gestureRef.current = null;
+      setIsDragging(true);
+      dragStartRef.current = {
+        x: e.touches[0].clientX - transformRef.current.x,
+        y: e.touches[0].clientY - transformRef.current.y
+      };
+    }
   };
 
   const handleSelectPin = (boothId: string) => {
@@ -498,9 +522,10 @@ export const CampusMap: React.FC<CampusMapProps> = ({
         >
           <div
             style={{
-              transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale}) rotate(${transform.rotation}deg)`,
+              transform: `translate3d(${transform.x}px, ${transform.y}px, 0) scale(${transform.scale}) rotate(${transform.rotation}deg)`,
               transformOrigin: 'center center',
-              transition: isDragging || gestureRef.current ? 'none' : 'transform 0.12s ease-out'
+              willChange: 'transform',
+              transition: isDragging || isGesturing ? 'none' : 'transform 0.12s ease-out'
             }}
             className="w-full h-full flex items-center justify-center"
           >
