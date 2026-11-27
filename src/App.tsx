@@ -455,9 +455,12 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
       congestion?: CongestionLevel;
       waitTimeMinutes?: number;
       statusMessage?: string;
+      description?: string;
+      menuOrHighlights?: string[];
       menuItems?: MenuItem[];
       logoUrl?: string;
       logoIcon?: string;
+      hasStamp?: boolean;
     }
   ) => {
     const updated = booths.map((b) => {
