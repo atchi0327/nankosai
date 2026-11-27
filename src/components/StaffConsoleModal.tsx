@@ -1,3 +1,4 @@
+import { FESTIVAL_OFFICIAL_GUIDE } from '../data/initialData';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Booth,
