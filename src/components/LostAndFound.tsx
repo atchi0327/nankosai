@@ -19,10 +19,12 @@ import {
   ChevronDown
 } from 'lucide-react';
 import { LostItem, LostItemCategory, LostItemStatus, UserSession } from '../types';
+import { getThemePalette } from '../utils/themeColors';
 
 interface LostAndFoundProps {
   lostItems: LostItem[];
   currentUser: UserSession | null;
+  themeColor?: string;
   onOpenLogin: () => void;
   onAddLostItem: (item: Omit<LostItem, 'id' | 'registeredAt'>) => void;
   onUpdateStatus: (itemId: string, status: LostItemStatus) => void;
@@ -42,11 +44,13 @@ const CATEGORY_MAP: Record<LostItemCategory, { label: string; icon: string }> = 
 export const LostAndFound: React.FC<LostAndFoundProps> = ({
   lostItems,
   currentUser,
+  themeColor,
   onOpenLogin,
   onAddLostItem,
   onUpdateStatus,
   onViewLocationOnMap
 }) => {
+  const theme = getThemePalette(themeColor);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<LostItemCategory | 'all'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'stored' | 'returned'>('stored');
@@ -155,9 +159,9 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({
           {/* Registration button shown ONLY when staff is logged in */}
           {currentUser && (
             <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
-              <button
+              <<button
                 onClick={handleOpenRegisterModal}
-                className="px-4 py-2.5 bg-[#FF6B6B] hover:bg-[#ff5252] text-white rounded-2xl text-xs sm:text-sm font-black shadow-sm flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+                className={`px-4 py-2.5 ${theme.primaryBg} ${theme.primaryHoverBg} text-white rounded-2xl text-xs sm:text-sm font-black shadow-sm flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer`}
               >
                 <Plus className="w-4 h-4" />
                 <span>拾得物を登録する</span>
