@@ -17,12 +17,14 @@ import {
 import confetti from 'canvas-confetti';
 import jsQR from 'jsqr';
 import { soundManager } from '../utils/soundEffects';
+import { getThemePalette } from '../utils/themeColors';
 
 interface StampRallyProps {
   stampSpots: StampSpot[];
   booths: Booth[];
   stats?: StampRallyStats;
   currentUser?: UserSession | null;
+  themeColor?: string;
   onCollectStamp: (spotId: string) => void;
   onResetStamps?: () => void;
   onOpenStaffConsole?: (tab: 'booth' | 'schedule' | 'lost_item' | 'bulletin' | 'emergency' | 'stamp' | 'settings') => void;
@@ -39,8 +41,10 @@ interface CelebrationPopup {
 export const StampRally: React.FC<StampRallyProps> = ({
   stampSpots,
   stats,
+  themeColor,
   onCollectStamp
 }) => {
+  const theme = getThemePalette(themeColor);
   const [selectedSpotId, setSelectedSpotId] = useState<string>(stampSpots[0]?.id || '');
   const [inputCode, setInputCode] = useState<string>('');
   const [codeError, setCodeError] = useState<string | null>(null);
@@ -327,7 +331,7 @@ export const StampRally: React.FC<StampRallyProps> = ({
       `}</style>
 
       {/* 1. STAMP RALLY BANNER & REAL-TIME PROGRESS */}
-      <div className="bg-gradient-to-br from-amber-500 via-orange-500 to-rose-600 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
+      <div className={`bg-gradient-to-br ${theme.heroGradient} rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden`}>
         <div className="absolute top-0 right-0 -mt-10 -mr-10 w-64 h-64 bg-white/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 space-y-4">
@@ -448,7 +452,7 @@ export const StampRally: React.FC<StampRallyProps> = ({
         {/* QR Camera Scan Trigger Button */}
         <button
           onClick={startCamera}
-          className="w-full py-4 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all active:scale-98 cursor-pointer"
+          className={`w-full py-4 rounded-2xl bg-gradient-to-r ${theme.buttonGradient} text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all active:scale-98 cursor-pointer`}
         >
           <Camera className="w-5 h-5 animate-pulse" />
           <span>カメラを起動してQRコードを読み取る</span>
@@ -480,7 +484,7 @@ export const StampRally: React.FC<StampRallyProps> = ({
             <button
               type="submit"
               disabled={!inputCode.trim() || remainingSeconds > 0 || isVerifying}
-              className="w-full py-3 bg-[#FF6B6B] text-white font-black rounded-xl disabled:opacity-50 cursor-pointer"
+              className={`w-full py-3 ${theme.primaryBg} ${theme.primaryHoverBg} text-white font-black rounded-xl disabled:opacity-50 cursor-pointer`}
             >
               {remainingSeconds > 0
                 ? `ロック中（あと ${remainingSeconds} 秒）`
@@ -518,7 +522,7 @@ export const StampRally: React.FC<StampRallyProps> = ({
                 key={spot.id}
                 className={`p-4 rounded-2xl border transition-all flex items-center justify-between gap-3 relative overflow-hidden ${
                   spot.collected
-                    ? 'bg-amber-50/70 border-amber-300 shadow-xs'
+                    ? `${theme.softBg} ${theme.softBorder} shadow-xs`
                     : 'bg-white border-slate-200 shadow-xs hover:border-slate-300'
                 }`}
               >
@@ -527,7 +531,7 @@ export const StampRally: React.FC<StampRallyProps> = ({
                     <div
                       className={`w-12 h-12 rounded-xl flex items-center justify-center font-mono font-black text-lg transition-all ${
                         spot.collected
-                          ? 'bg-amber-500 text-white shadow-sm ring-2 ring-amber-300'
+                          ? `${theme.primaryBg} text-white shadow-sm ring-2 ${theme.softBorder}`
                           : 'bg-slate-100 text-slate-600 border border-slate-300'
                       }`}
                     >
