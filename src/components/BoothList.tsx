@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Booth, Building, CongestionLevel, UserSession, BoothCategory } from '../types';
+import { Booth, Building, CongestionLevel, UserSession, BoothCategory, FestivalSettings } from '../types';
 import { FESTIVAL_OFFICIAL_GUIDE } from '../data/initialData';
 import { CongestionBadge } from './CongestionBadge';
 import { matchFuzzyText } from '../utils/searchFuzzy';
@@ -33,6 +33,7 @@ interface BoothListProps {
   favorites: string[];
   currentUser?: UserSession | null;
   themeColor?: string;
+  settings?: FestivalSettings;
   onToggleFavorite: (boothId: string) => void;
   onViewOnMap?: (boothId: string) => void;
   onViewBoothOnMap?: (boothId: string) => void;
@@ -47,6 +48,7 @@ export const BoothList: React.FC<BoothListProps> = ({
   favorites = [],
   currentUser,
   themeColor,
+  settings,
   onToggleFavorite,
   onViewOnMap,
   onViewBoothOnMap,
@@ -54,6 +56,7 @@ export const BoothList: React.FC<BoothListProps> = ({
   onSelectBoothForDetail,
   onOpenStaffConsole
 }) => {
+  
   const theme = getThemePalette(themeColor);
 
   const handleViewMap = (boothId: string) => {
