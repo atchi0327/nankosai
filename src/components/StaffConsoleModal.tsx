@@ -190,6 +190,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   const [congestion, setCongestion] = useState<CongestionLevel>('moderate');
   const [waitTime, setWaitTime] = useState<number>(10);
   const [statusMessage, setStatusMessage] = useState<string>('');
+  const [descriptionText, setDescriptionText] = useState<string>('');
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [highlightsText, setHighlightsText] = useState<string>('');
   const [newBoothHighlights, setNewBoothHighlights] = useState<string>('');
@@ -437,7 +438,8 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
         if (currentBooth) {
           setCongestion(currentBooth.congestion);
           setWaitTime(currentBooth.waitTimeMinutes);
-          setStatusMessage(currentBooth.statusMessage);
+          setStatusMessage(currentBooth.statusMessage || '');
+          setDescriptionText(currentBooth.description || '');
           setMenuItems(currentBooth.menuItems || []);
           setHighlightsText((currentBooth.menuOrHighlights || []).join(', '));
           setEditingMenuId(null);
@@ -606,6 +608,31 @@ onUpdateBooth(currentBooth.id, {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const handlePasteLogo = async () => {
+    try {
+      const items = await navigator.clipboard.read();
+      for (const item of items) {
+        const imageType = item.types.find((t) => t.startsWith('image/'));
+        if (imageType) {
+          const blob = await item.getType(imageType);
+          const reader = new FileReader();
+          reader.onload = () => {
+            const result = reader.result as string;
+            setLogoUrl(result);
+            if (currentBooth) {
+              onUpdateBooth(selectedBoothId, { logoUrl: result });
+            }
+          };
+          reader.readAsDataURL(blob);
+          return;
+        }
+      }
+      alert('クリップボードに画像が見つかりませんでした。画像をコピーしてから押してください。');
+    } catch {
+      alert('画像の貼り付けが許可されていません。ブラウザのクリップボード権限を確認してください。');
+    }
+  };
+
     const reader = new FileReader();
     reader.onload = (event) => {
       const dataUrl = event.target?.result as string;
@@ -630,7 +657,7 @@ onUpdateBooth(currentBooth.id, {
       floor: 1,
       locationName: newBoothLocation.trim() || '本館 1F',
       mapCoordinates: { x: 50, y: 50 },
-      description: `${newBoothOrg.trim() || '有志団体'}による企画「${newBoothName.trim()}」です！`,
+      description: newBoothDesc.trim(),
       menuOrHighlights: newBoothHighlights
         .split(/[,、]/)
         .map((s) => s.trim())
@@ -1465,8 +1492,22 @@ onUpdateBooth(currentBooth.id, {
                   />
                 </div>
                 
+                {/* Booth Description */}
+                <div className="sm:col-span-3 space-y-1.5">
+                  <label className="text-xs font-black text-slate-700">
+                    企画紹介・説明文
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={descriptionText}
+                    onChange={(e) => setDescriptionText(e.target.value)}
+                    placeholder="例: ご希望の文字を葉書に筆で書いて無料でお渡しします。ぜひ1F書道教室にお越しください！"
+                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm font-bold text-slate-800"
+                  />
+                </div>
+
                 {/* Service / Feature Tags (menuOrHighlights) */}
-                <div className="space-y-1.5">
+                <div className="sm:col-span-3 space-y-1.5">
                   <label className="text-xs font-black text-slate-700">
                     サービス内容・特徴タグ（カンマ「,」区切りで複数入力）
                   </label>
@@ -1489,14 +1530,14 @@ onUpdateBooth(currentBooth.id, {
                   <span>ブースロゴ・写真画像の設定</span>
                 </label>
                 <div className="flex items-center gap-3">
-                  <div className="w-16 h-16 rounded-2xl bg-white border-2 border-dashed border-slate-300 flex items-center justify-center overflow-hidden shrink-0">
+                  <div className="w-32 h-16 rounded-2xl bg-white border-2 border-dashed border-slate-300 flex items-center justify-center overflow-hidden shrink-0">
                     {logoUrl ? (
-                      <img src={logoUrl} alt="Logo" className="w-full h-full object-cover" />
+                      <img src={logoUrl} alt="Logo" className="w-full h-full object-contain" />
                     ) : (
                       <span className="text-2xl">{logoIcon || '🎪'}</span>
                     )}
                   </div>
-                  <div className="space-y-1 text-xs">
+                  <div className="space-y-1.5 text-xs">
                     <input
                       type="file"
                       ref={fileInputRef}
@@ -1504,15 +1545,24 @@ onUpdateBooth(currentBooth.id, {
                       onChange={handleLogoUpload}
                       className="hidden"
                     />
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-xl font-bold text-slate-700 flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Upload className="w-3.5 h-3.5" />
-                      <span>画像を選択してアップロード</span>
-                    </button>
-{logoUrl && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-xl font-bold text-slate-700 flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>画像を選択</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handlePasteLogo}
+                        className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl font-bold flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <span>📋 画像を貼り付け</span>
+                      </button>
+                    </div>
+                    {logoUrl && (
                       <button
                         type="button"
                         onClick={() => {
@@ -1528,7 +1578,7 @@ onUpdateBooth(currentBooth.id, {
                 </div>
               </div>
 
-{/* Stamp Rally Target Setting */}
+              {/* Stamp Rally Target Setting */}
               <div className="p-3.5 bg-amber-50/60 border border-amber-200 rounded-2xl">
                 <div className="flex items-center justify-between gap-2">
                   <label className="text-xs font-black text-amber-900 flex items-center gap-1.5">
