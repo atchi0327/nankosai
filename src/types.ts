@@ -35,9 +35,9 @@ export interface Booth {
   buildingId: string; // "building-1", "building-2", "gym", "courtyard"
   floor: number; // 1, 2, 3
   locationName: string; // "本館 2F 201教室"
-  mapCoordinates: {
-    x: number; // percentage 0 - 100
-    y: number; // percentage 0 - 100
+  mapCoordinates?: {
+    x: number;
+    y: number;
   };
   description: string;
   priceRange?: string;
