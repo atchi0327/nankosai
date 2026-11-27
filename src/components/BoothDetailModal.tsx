@@ -80,12 +80,16 @@ export const BoothDetailModal: React.FC<BoothDetailModalProps> = ({
           </button>
 
           <div className="flex items-start gap-4 pr-10">
-            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white text-slate-800 shadow-md flex items-center justify-center text-3xl sm:text-4xl shrink-0 overflow-hidden">
+            <div
+              className={`${
+                booth.logoUrl ? 'w-32 sm:w-40 h-16 sm:h-20' : 'w-16 h-16 sm:w-20 sm:h-20'
+              } rounded-2xl bg-white text-slate-800 shadow-md flex items-center justify-center text-3xl sm:text-4xl shrink-0 overflow-hidden`}
+            >
               {booth.logoUrl ? (
                 <img
                   src={booth.logoUrl}
                   alt={`${booth.organization} 看板ロゴ`}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-contain"
                 />
               ) : (
                 <span>{booth.logoIcon || '🎪'}</span>
