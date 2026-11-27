@@ -85,7 +85,7 @@ export default function App() {
     }
   });
 
-  const [booths, setBooths] = useState<Booth[]>(() => {
+  const [booths, setBooths] = useState<Booth[]>([]);
     try {
       const saved = localStorage.getItem('matsuri_booths');
       return saved ? JSON.parse(saved) : INITIAL_BOOTHS;
@@ -94,7 +94,7 @@ export default function App() {
     }
   });
 
-  const [timeline, setTimeline] = useState<TimelineEvent[]>(() => {
+  const [timeline, setTimeline] = useState<TimelineEvent[]>([]);
     try {
       const saved = localStorage.getItem('matsuri_timeline');
       return saved ? JSON.parse(saved) : INITIAL_TIMELINE;
@@ -130,7 +130,7 @@ export default function App() {
     }
   });
 
-  const [stampSpots, setStampSpots] = useState<StampSpot[]>(() => {
+  const [stampSpots, setStampSpots] = useState<StampSpot[]>([]);
     try {
       const saved = localStorage.getItem('matsuri_stamps');
       return saved ? JSON.parse(saved) : INITIAL_STAMP_SPOTS;
@@ -148,7 +148,7 @@ export default function App() {
     }
   });
 
-  const [lostItems, setLostItems] = useState<LostItem[]>(() => {
+  const [lostItems, setLostItems] = useState<LostItem[]>([]);
     try {
       const saved = localStorage.getItem('matsuri_lost_items');
       return saved ? JSON.parse(saved) : INITIAL_LOST_ITEMS;
@@ -313,6 +313,16 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
       });
     }
   }, [activeTab, settings.siteTitle]);
+
+  useEffect(() => {
+    if (!currentUser && settings.moduleVisibility) {
+      const vis = settings.moduleVisibility;
+      if (vis.congestionList === false) setBooths([]);
+      if (vis.timelineSchedule === false) setTimeline([]);
+      if (vis.stampRally === false) setStampSpots([]);
+      if (vis.lostAndFound === false) setLostItems([]);
+    }
+  }, [currentUser, settings.moduleVisibility]);
 
   useEffect(() => {
     localStorage.setItem('matsuri_festival_settings', JSON.stringify(settings));
