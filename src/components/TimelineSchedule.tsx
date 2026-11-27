@@ -18,6 +18,7 @@ import {
   BookOpen
 } from 'lucide-react';
 import { soundManager } from '../utils/soundEffects';
+import { getThemePalette } from '../utils/themeColors';
 import { FESTIVAL_OFFICIAL_GUIDE } from '../data/initialData';
 
 interface TimelineScheduleProps {
@@ -43,6 +44,7 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
   const [onlyMySchedule, setOnlyMySchedule] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [showRulesBanner, setShowRulesBanner] = useState<boolean>(false);
+  const theme = getThemePalette(settings?.themeColor);
 
   const activeEventRef = useRef<HTMLDivElement | null>(null);
 
@@ -110,7 +112,7 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
             onClick={() => setSelectedDay(1)}
             className={`px-5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all ${
               selectedDay === 1
-                ? 'bg-slate-900 text-white shadow-md'
+                ? `${theme.primaryBg} text-white shadow-md`
                 : 'text-slate-700 hover:text-slate-900'
             }`}
           >
@@ -120,7 +122,7 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
             onClick={() => setSelectedDay(2)}
             className={`px-5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all ${
               selectedDay === 2
-                ? 'bg-slate-900 text-white shadow-md'
+                ? `${theme.primaryBg} text-white shadow-md`
                 : 'text-slate-700 hover:text-slate-900'
             }`}
           >
@@ -147,7 +149,7 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
             onClick={() => setSelectedVenue('all')}
             className={`py-3 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer ${
               selectedVenue === 'all'
-                ? 'bg-[#FF6B6B] text-white shadow-md'
+                ? `${theme.primaryBg} text-white shadow-md`
                 : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
@@ -157,7 +159,7 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
             onClick={() => setSelectedVenue('gym1')}
             className={`py-3 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer ${
               selectedVenue === 'gym1'
-                ? 'bg-[#E11D48] text-white shadow-md'
+                ? `${theme.primaryBg} text-white shadow-md`
                 : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
@@ -167,7 +169,7 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
             onClick={() => setSelectedVenue('courtyard' as any)}
             className={`py-3 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer ${
               (selectedVenue as string) === 'courtyard'
-                ? 'bg-[#E11D48] text-white shadow-md'
+                ? `${theme.primaryBg} text-white shadow-md`
                 : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
@@ -177,7 +179,7 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
             onClick={() => setSelectedVenue('hall')}
             className={`py-3 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer ${
               selectedVenue === 'hall'
-                ? 'bg-[#E11D48] text-white shadow-md'
+                ? `${theme.primaryBg} text-white shadow-md`
                 : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
@@ -254,7 +256,7 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
               onClick={() => setSelectedCategory(cat.id)}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
                 selectedCategory === cat.id
-                  ? 'bg-[#FF6B6B] text-white shadow-xs scale-105'
+                  ? `${theme.primaryBg} text-white shadow-xs scale-105`
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
