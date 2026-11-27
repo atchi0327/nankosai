@@ -104,7 +104,8 @@ const [onlyFavorites, setOnlyFavorites] = useState(false);
 
   // Accordion state for official rules
   const [isGuideOpen, setIsGuideOpen] = useState(false);
-  const [openGuideSection, setOpenGuideSection] = useState<'waste' | 'food' | 'stage' | 'evac'>('waste');
+  const [openGuideSection, setOpenGuideSection] = useState<'food' | 'waste'>('food');
+  const activeGuide = settings?.officialGuide || FESTIVAL_OFFICIAL_GUIDE;
 
   const categories: { id: string; label: string; icon?: string }[] = [
     { id: 'all', label: '全カテゴリー' },
@@ -230,20 +231,20 @@ if (onlyStamps && !booth.hasStamp) {
 
   return (
     <div className="space-y-5 animate-fade-in">
-      {/* 1. OFFICIAL FESTIVAL GUIDELINES ACCORDION */}
+      {/* 1. FOOD & WASTE RULES ACCORDION (Replicated from Home) */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <button
           onClick={() => setIsGuideOpen(!isGuideOpen)}
-          className="w-full px-5 py-4 flex items-center justify-between bg-gradient-to-r from-slate-50 to-rose-50/40 hover:bg-slate-100 transition-colors text-left"
+          className="w-full px-5 py-3.5 flex items-center justify-between bg-gradient-to-r from-amber-50/60 to-emerald-50/60 hover:bg-slate-100 transition-colors text-left cursor-pointer"
         >
           <div className="flex items-center gap-2.5">
-            <BookOpen className="w-5 h-5 text-[#FF6B6B]" />
+            <BookOpen className="w-5 h-5 text-amber-600" />
             <div>
               <div className="text-sm font-extrabold text-slate-800">
-                南高祭 公式ガイド＆マナー案内（ゴミ分別・模擬店・ステージ）
+                模擬店飲食ルール・ゴミ分別案内（飲食会場・エコステーション）
               </div>
               <div className="text-xs text-slate-500">
-                タップしてエコステーション分別方法・飲食ルール・避難手順を確認
+                タップして飲食可能エリア・ゴミ分別方法を確認（全体の観覧・避難要領はホーム画面に掲載）
               </div>
             </div>
           </div>
@@ -253,22 +254,11 @@ if (onlyStamps && !booth.hasStamp) {
         </button>
 
         {isGuideOpen && (
-          <div className="p-5 border-t border-slate-200 bg-white space-y-4">
-            {/* Guide Section Tabs */}
-            <div className="flex flex-wrap gap-2 border-b border-slate-100 pb-3">
-              <button
-                onClick={() => setOpenGuideSection('waste')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  openGuideSection === 'waste'
-                    ? 'bg-emerald-600 text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                🌱 ゴミ分別・エコステーション
-              </button>
+          <div className="p-4 sm:p-5 border-t border-slate-200 bg-white space-y-3.5">
+            <div className="flex flex-wrap gap-2 border-b border-slate-100 pb-2.5">
               <button
                 onClick={() => setOpenGuideSection('food')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   openGuideSection === 'food'
                     ? 'bg-amber-500 text-white shadow-xs'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -277,42 +267,20 @@ if (onlyStamps && !booth.hasStamp) {
                 🍔 模擬店・飲食ルール
               </button>
               <button
-                onClick={() => setOpenGuideSection('stage')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  openGuideSection === 'stage'
-                    ? 'bg-indigo-600 text-white shadow-xs'
+                onClick={() => setOpenGuideSection('waste')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  openGuideSection === 'waste'
+                    ? 'bg-emerald-600 text-white shadow-xs'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
-                🎭 ステージ観覧の注意点
-              </button>
-              <button
-                onClick={() => setOpenGuideSection('evac')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  openGuideSection === 'evac'
-                    ? 'bg-red-600 text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                🚨 避難手順・救護室
+                🌱 ゴミ分別・エコステーション
               </button>
             </div>
 
-            {/* Guide Content Bodies */}
-            {openGuideSection === 'waste' && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                {FESTIVAL_OFFICIAL_GUIDE.wasteRules.map((r, i) => (
-                  <div key={i} className="p-3 rounded-xl bg-emerald-50/60 border border-emerald-100">
-                    <div className="font-extrabold text-emerald-900 mb-1">{r.title}</div>
-                    <div className="text-emerald-700 leading-relaxed">{r.desc}</div>
-                  </div>
-                ))}
-              </div>
-            )}
-
             {openGuideSection === 'food' && (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-                {FESTIVAL_OFFICIAL_GUIDE.foodRules.map((r, i) => (
+                {activeGuide.foodRules.map((r, i) => (
                   <div key={i} className="p-3 rounded-xl bg-amber-50/60 border border-amber-100">
                     <div className="font-extrabold text-amber-900 mb-1">{r.title}</div>
                     <div className="text-amber-700 leading-relaxed">{r.desc}</div>
@@ -321,36 +289,21 @@ if (onlyStamps && !booth.hasStamp) {
               </div>
             )}
 
-            {openGuideSection === 'stage' && (
+            {openGuideSection === 'waste' && (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-                {FESTIVAL_OFFICIAL_GUIDE.stageRules.map((r, i) => (
-                  <div key={i} className="p-3 rounded-xl bg-indigo-50/60 border border-indigo-100">
-                    <div className="font-extrabold text-indigo-900 mb-1">{r.title}</div>
-                    <div className="text-indigo-700 leading-relaxed">{r.desc}</div>
+                {activeGuide.wasteRules.map((r, i) => (
+                  <div key={i} className="p-3 rounded-xl bg-emerald-50/60 border border-emerald-100">
+                    <div className="font-extrabold text-emerald-900 mb-1">{r.title}</div>
+                    <div className="text-emerald-700 leading-relaxed">{r.desc}</div>
                   </div>
                 ))}
-              </div>
-            )}
-
-            {openGuideSection === 'evac' && (
-              <div className="p-3.5 rounded-xl bg-red-50/70 border border-red-100 space-y-2 text-xs">
-                <div className="font-extrabold text-red-900 flex items-center gap-1.5">
-                  <span>{FESTIVAL_OFFICIAL_GUIDE.evacuationGuide.title}</span>
-                  <span className="bg-red-200 text-red-800 px-2 py-0.5 rounded text-[10px]">
-                    指定避難場所: {FESTIVAL_OFFICIAL_GUIDE.evacuationGuide.assemblyPoint}
-                  </span>
-                </div>
-                <ul className="list-disc list-inside space-y-1 text-red-800">
-                  {FESTIVAL_OFFICIAL_GUIDE.evacuationGuide.instructions.map((inst, idx) => (
-                    <li key={idx}>{inst}</li>
-                  ))}
-                </ul>
               </div>
             )}
           </div>
         )}
       </div>
 
+      
       {/* 2. SEARCH & FILTER CONTROLS */}
       <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4">
         {/* Search Bar with AI-Like Japanese Matching */}
