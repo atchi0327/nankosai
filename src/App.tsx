@@ -461,6 +461,10 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
       logoUrl?: string;
       logoIcon?: string;
       hasStamp?: boolean;
+      sns?: {
+        instagram?: string;
+        twitter?: string;
+      };
     }
   ) => {
     const updated = booths.map((b) => {
