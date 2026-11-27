@@ -313,6 +313,9 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
       });
     }
   }, [activeTab, settings.siteTitle]);
+
+  useEffect(() => {
+    localStorage.setItem('matsuri_festival_settings', JSON.stringify(settings));
     if (settings.siteTitle) {
       document.title = settings.siteTitle;
     }
