@@ -755,12 +755,97 @@ const ig = instagramUrl.trim();
     setBoothSaveSuccess('ブースを削除しました');
   };
 
+  // 場所名（locationName）から階数と校内マップ上の正確な中心座標（0〜100%）を自動判定
+  const resolveAutoPinFromLocation = (
+    locationText: string
+  ): { floor: number; coords: { x: number; y: number } } | null => {
+    const text = locationText.replace(/\s+/g, '');
+    if (!text) return null;
+
+    // SVG座標 (0..1040, 0..680) を正規化座標 (0..100%) に変換するヘルパー
+    const toNorm = (svgX: number, svgY: number) => ({
+      x: Math.round(((svgX - 70) / 900) * 1000) / 10,
+      y: Math.round(((svgY - 50) / 560) * 1000) / 10
+    });
+
+    // --- 5F (201〜208, 多目的5A/5B, 5Fホール, 飲食会場) ---
+    if (text.includes('多目的5B')) return { floor: 5, coords: toNorm(178, 280) };
+    if (text.includes('208')) return { floor: 5, coords: toNorm(263, 280) };
+    if (text.includes('207')) return { floor: 5, coords: toNorm(349, 280) };
+    if (text.includes('5Fホール') || text.includes('5階ホール')) return { floor: 5, coords: toNorm(520, 280) };
+    if (text.includes('203')) return { floor: 5, coords: toNorm(691, 280) };
+    if (text.includes('202')) return { floor: 5, coords: toNorm(776, 280) };
+    if (text.includes('201') || text.includes('多目的5A')) return { floor: 5, coords: toNorm(862, 280) };
+
+    // --- 4F (301〜308, 多目的4A/4B, 4Fホール) ---
+    if (text.includes('多目的4B')) return { floor: 4, coords: toNorm(178, 280) };
+    if (text.includes('308')) return { floor: 4, coords: toNorm(263, 280) };
+    if (text.includes('307')) return { floor: 4, coords: toNorm(349, 280) };
+    if (text.includes('306') || text.includes('305')) return { floor: 4, coords: toNorm(434, 280) };
+    if (text.includes('4Fホール') || text.includes('4階ホール')) return { floor: 4, coords: toNorm(520, 280) };
+    if (text.includes('304') || text.includes('303')) return { floor: 4, coords: toNorm(605, 280) };
+    if (text.includes('302')) return { floor: 4, coords: toNorm(691, 280) };
+    if (text.includes('301')) return { floor: 4, coords: toNorm(776, 280) };
+    if (text.includes('多目的4A')) return { floor: 4, coords: toNorm(862, 280) };
+
+    // --- 3F (101〜108, 調理, 被服, 第1視聴覚, 音楽, 社会科, 3Fホール) ---
+    if (text.includes('108')) return { floor: 3, coords: toNorm(212, 123) };
+    if (text.includes('107')) return { floor: 3, coords: toNorm(289, 123) };
+    if (text.includes('106')) return { floor: 3, coords: toNorm(366, 123) };
+    if (text.includes('105')) return { floor: 3, coords: toNorm(442, 123) };
+    if (text.includes('3Fホール') || text.includes('3階ホール')) return { floor: 3, coords: toNorm(519, 123) };
+    if (text.includes('104')) return { floor: 3, coords: toNorm(595, 123) };
+    if (text.includes('103')) return { floor: 3, coords: toNorm(672, 123) };
+    if (text.includes('102')) return { floor: 3, coords: toNorm(749, 123) };
+    if (text.includes('101')) return { floor: 3, coords: toNorm(825, 123) };
+    if (text.includes('調理')) return { floor: 3, coords: toNorm(250, 285) };
+    if (text.includes('被服')) return { floor: 3, coords: toNorm(250, 415) };
+    if (text.includes('視聴覚')) return { floor: 3, coords: toNorm(520, 348) };
+    if (text.includes('音楽')) return { floor: 3, coords: toNorm(520, 445) };
+    if (text.includes('社会')) return { floor: 3, coords: toNorm(790, 415) };
+
+    // --- 2F (化学, 生物, 物理, 地学, 理科講義, 英語, 情報, 作法, 会議室, 2Fホール) ---
+    if (text.includes('生徒会') || text.includes('放送')) return { floor: 2, coords: toNorm(252, 123) };
+    if (text.includes('作法')) return { floor: 2, coords: toNorm(367, 123) };
+    if (text.includes('2Fホール') || text.includes('2階ホール')) return { floor: 2, coords: toNorm(520, 132) };
+    if (text.includes('会議室A') || text.includes('会議室B') || text.includes('会議室C')) return { floor: 2, coords: toNorm(672, 123) };
+    if (text.includes('学習室')) return { floor: 2, coords: toNorm(787, 123) };
+    if (text.includes('化学')) return { floor: 2, coords: toNorm(262, 280) };
+    if (text.includes('生物')) return { floor: 2, coords: toNorm(262, 415) };
+    if (text.includes('物理')) return { floor: 2, coords: toNorm(378, 290) };
+    if (text.includes('地学')) return { floor: 2, coords: toNorm(378, 415) };
+    if (text.includes('理科講義')) return { floor: 2, coords: toNorm(520, 345) };
+    if (text.includes('英語')) return { floor: 2, coords: toNorm(520, 445) };
+    if (text.includes('情報')) return { floor: 2, coords: toNorm(662, 345) };
+    if (text.includes('記念館')) return { floor: 2, coords: toNorm(862, 570) };
+
+    // --- 1F (第1体育館, 第2体育館, 格技場, 書道, 工芸, 美術, 図書, 1Fホール, ロータリー/屋台, 食堂, 資料展示) ---
+    if (text.includes('第2体育館') || text.includes('第二体育館')) return { floor: 1, coords: toNorm(96, 140) };
+    if (text.includes('格技') || text.includes('柔剣道')) return { floor: 1, coords: toNorm(96, 250) };
+    if (text.includes('第1体育館') || text.includes('第一体育館') || text.includes('体育館') || text.includes('ステージ')) {
+      return { floor: 1, coords: toNorm(115, 415) };
+    }
+    if (text.includes('書道')) return { floor: 1, coords: toNorm(367, 123) };
+    if (text.includes('1Fホール') || text.includes('1階ホール')) return { floor: 1, coords: toNorm(530, 130) };
+    if (text.includes('工芸')) return { floor: 1, coords: toNorm(695, 123) };
+    if (text.includes('美術')) return { floor: 1, coords: toNorm(812, 123) };
+    if (text.includes('図書')) return { floor: 1, coords: toNorm(375, 370) };
+    if (text.includes('ロータリー') || text.includes('屋台') || text.includes('前庭') || text.includes('屋外')) {
+      return { floor: 1, coords: toNorm(530, 395) };
+    }
+    if (text.includes('食堂')) return { floor: 1, coords: toNorm(725, 565) };
+    if (text.includes('資料展示')) return { floor: 1, coords: toNorm(892, 575) };
+
+    return null;
+  };
+  
   // Mini-map schematic renderer for pin placement in Staff Console
   const renderPinPickerMap = (
     floor: number,
     onChangeFloor: (f: number) => void,
     coords: { x: number; y: number } | undefined,
-    onChangeCoords: (c: { x: number; y: number } | undefined) => void
+    onChangeCoords: (c: { x: number; y: number } | undefined) => void,
+    locationHint?: string
   ) => {
     const placePinAtClientPoint = (svgEl: SVGSVGElement, clientX: number, clientY: number) => {
       const ctm = svgEl.getScreenCTM();
@@ -842,15 +927,35 @@ const ig = instagramUrl.trim();
               未指定（公開マップには表示されません）
             </span>
           )}
-          {coords && (
-            <button
-              type="button"
-              onClick={() => onChangeCoords(undefined)}
-              className="text-red-600 font-bold hover:underline cursor-pointer"
-            >
-              ピンを解除（非表示にする）
-            </button>
-          )}
+          <div className="flex items-center gap-2.5">
+            {locationHint && (
+              <button
+                type="button"
+                onClick={() => {
+                  const resolved = resolveAutoPinFromLocation(locationHint);
+                  if (resolved) {
+                    soundManager.playPop();
+                    onChangeFloor(resolved.floor);
+                    onChangeCoords(resolved.coords);
+                  } else {
+                    alert(`「${locationHint}」に一致する教室が見つかりませんでした。下のマップを直接タップして配置してください。`);
+                  }
+                }}
+                className="px-2.5 py-1 bg-[#4ECDC4]/20 hover:bg-[#4ECDC4]/30 text-[#00796B] font-black rounded-lg border border-[#4ECDC4] cursor-pointer"
+              >
+                ✨ 「{locationHint}」へ自動配置
+              </button>
+            )}
+            {coords && (
+              <button
+                type="button"
+                onClick={() => onChangeCoords(undefined)}
+                className="text-red-600 font-bold hover:underline cursor-pointer"
+              >
+                ピンを解除（非表示にする）
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="relative bg-slate-900 rounded-xl p-1.5 border-2 border-[#4ECDC4] overflow-hidden">
@@ -1739,7 +1844,18 @@ const ig = instagramUrl.trim();
                       />
                       <span>スタンプラリー対象施設にする</span>
                     </label>
+
                     <div className="sm:col-span-2">
+                      {renderPinPickerMap(
+                        newBoothFloor,
+                        setNewBoothFloor,
+                        newBoothPinCoords,
+                        setNewBoothPinCoords,
+                        newBoothLocation
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex justify-end gap-2 pt-1">
                       {renderPinPickerMap(
                         newBoothFloor,
                         setNewBoothFloor,
@@ -1886,6 +2002,15 @@ const ig = instagramUrl.trim();
                   </p>
                 </div>
               </div>
+
+              {/* Map Pin Location Picker */}
+              {renderPinPickerMap(
+                pinFloor,
+                setPinFloor,
+                pinCoords,
+                setPinCoords,
+                currentBooth?.locationName
+              )}
 
               {/* Custom Logo Image Upload */}
               <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-2">
