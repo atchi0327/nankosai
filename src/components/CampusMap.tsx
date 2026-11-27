@@ -850,20 +850,20 @@ export const CampusMap: React.FC<CampusMapProps> = ({
               {/* ==================== 4F & 5F LAYOUT ==================== */}
               {(selectedFloor === 4 || selectedFloor === 5) && (
                 <g>
-                  {/* 北側メイン廊下（両端の縦2段教室の間に直線貫通） */}
-                  <rect x="235" y="340" width="570" height="44" fill="#FEF9C3" stroke="#94A3B8" strokeWidth="1.5" />
+                  {/* 北側メイン廊下（3Fと同じ位置・高さで直線貫通） */}
+                  <rect x="235" y="158" width="570" height="36" fill="#FEF9C3" stroke="#CBD5E1" strokeWidth="1.5" />
 
                   {/* 左端（東端）縦2段：上が 4F8 / 5F8、下が 多目的 */}
-                  <rect x="145" y="220" width="90" height="120" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2.2" />
-                  <text x="190" y="286" fill="#0F172A" fontSize="14" fontWeight="900" textAnchor="middle">
+                  <rect x="145" y="80" width="90" height="78" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                  <text x="190" y="124" fill="#0F172A" fontSize="13" fontWeight="900" textAnchor="middle">
                     {selectedFloor === 4 ? '4F8' : '5F8'}
                   </text>
-                  <rect x="145" y="340" width="90" height="110" fill="#F8FAFC" stroke="#1E293B" strokeWidth="2.2" />
-                  <text x="190" y="400" fill="#334155" fontSize="12" fontWeight="900" textAnchor="middle">
+                  <rect x="145" y="158" width="90" height="78" fill="#F8FAFC" stroke="#1E293B" strokeWidth="2" />
+                  <text x="190" y="202" fill="#334155" fontSize="11.5" fontWeight="900" textAnchor="middle">
                     {selectedFloor === 4 ? '多目的4B' : '多目的5B'}
                   </text>
 
-                  {/* 上段横並び 7区画（4F7〜4F2 / 5F7〜5F2） */}
+                  {/* 上段横並び 7区画（3Fと同じ y="88" height="70"） */}
                   {(selectedFloor === 4
                     ? [
                         { label: '4F7', isHall: false },
@@ -889,14 +889,14 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                       <g key={idx}>
                         <rect
                           x={x}
-                          y="220"
+                          y="88"
                           width="79.4"
-                          height="120"
+                          height="70"
                           fill={item.isHall ? '#FFFBEB' : '#FFFFFF'}
                           stroke={item.isHall ? '#D97706' : '#1E293B'}
-                          strokeWidth="2.2"
+                          strokeWidth="2"
                         />
-                        <text x={x + 39.7} y="286" fill="#0F172A" fontSize="13" fontWeight="900" textAnchor="middle">
+                        <text x={x + 39.7} y="128" fill="#0F172A" fontSize="12" fontWeight="900" textAnchor="middle">
                           {item.label}
                         </text>
                       </g>
@@ -904,21 +904,21 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                   })}
 
                   {/* 右端（西端）縦2段：上が 4F1 / 5F1、下が 多目的 */}
-                  <rect x="805" y="220" width="90" height="120" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2.2" />
-                  <text x="850" y="286" fill="#0F172A" fontSize="14" fontWeight="900" textAnchor="middle">
+                  <rect x="805" y="80" width="90" height="78" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                  <text x="850" y="124" fill="#0F172A" fontSize="13" fontWeight="900" textAnchor="middle">
                     {selectedFloor === 4 ? '4F1' : '5F1'}
                   </text>
-                  <rect x="805" y="340" width="90" height="110" fill="#F8FAFC" stroke="#1E293B" strokeWidth="2.2" />
-                  <text x="850" y="400" fill="#334155" fontSize="12" fontWeight="900" textAnchor="middle">
+                  <rect x="805" y="158" width="90" height="78" fill="#F8FAFC" stroke="#1E293B" strokeWidth="2" />
+                  <text x="850" y="202" fill="#334155" fontSize="11.5" fontWeight="900" textAnchor="middle">
                     {selectedFloor === 4 ? '多目的4A' : '多目的5A'}
                   </text>
 
                   {showFacilities && (
                     <g>
-                      {renderStairs(311, 415, '階段')}
-                      {renderStairs(729, 415, '階段')}
-                      {renderRestroomPair(375, 415, '女', '男')}
-                      {renderRestroomPair(665, 415, '男', '女')}
+                      {renderStairs(311, 225, '階段')}
+                      {renderStairs(729, 225, '階段')}
+                      {renderRestroomPair(368, 225, '女', '男')}
+                      {renderRestroomPair(672, 225, '男', '女')}
                     </g>
                   )}
                 </g>
