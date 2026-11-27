@@ -387,9 +387,13 @@ export async function loadBoothsFromSupabase(): Promise<Booth[] | null> {
 export async function saveBoothToSupabase(booth: Booth): Promise<boolean> {
   if (!supabase) return false;
   try {
+    const payload = {
+      ...booth,
+      sns: booth.sns ?? null
+    };
     const { error } = await supabase
       .from('booths')
-      .upsert(booth, { onConflict: 'id' });
+      .upsert(payload, { onConflict: 'id' });
     if (error) {
       console.error('Supabase upsert booth error:', error);
       return false;
