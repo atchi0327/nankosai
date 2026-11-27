@@ -11,53 +11,7 @@ import {
   FestivalSettings
 } from '../types';
 
-export const INITIAL_BUILDINGS: Building[] = [
-  {
-    id: 'building-1',
-    name: '本館（1号館）',
-    shortName: '本館',
-    floors: [1, 2, 3],
-    color: '#3B82F6',
-    iconName: 'Building2',
-    description: '1F〜3Fに多数のクラス展示・お化け屋敷・カフェ・カジノ・脱出ゲームが展開'
-  },
-  {
-    id: 'building-2',
-    name: '西館（2号館）',
-    shortName: '西館',
-    floors: [1, 2],
-    color: '#8B5CF6',
-    iconName: 'Sparkles',
-    description: '文化部発表・縁日・理科実験・ゲームコーナー'
-  },
-  {
-    id: 'gym',
-    name: '第1体育館',
-    shortName: '第1体育館',
-    floors: [1],
-    color: '#EF4444',
-    iconName: 'Mic2',
-    description: '開会式・吹奏楽部・軽音バンド・ダンス部・フィナーレ'
-  },
-  {
-    id: 'hall',
-    name: 'ホール',
-    shortName: 'ホール',
-    floors: [1],
-    color: '#F59E0B',
-    iconName: 'Theater',
-    description: '漫才・ボイパ・アコースティック演奏・演劇'
-  },
-  {
-    id: 'courtyard',
-    name: '中庭（模擬店・屋台エリア）',
-    shortName: '中庭',
-    floors: [1],
-    color: '#10B981',
-    iconName: 'Utensils',
-    description: '焼きそば・たこ焼き・クレープ・ドリンク屋台'
-  }
-];
+
 export const INITIAL_BUILDINGS: Building[] = [
   {
     id: 'building-1',
