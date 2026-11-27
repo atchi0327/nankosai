@@ -14,8 +14,7 @@ import {
   ZoomOut,
   RotateCcw,
   Move,
-  Utensils,
-  Compass
+  Utensils
 } from 'lucide-react';
 import { soundManager } from '../utils/soundEffects';
 
@@ -44,40 +43,39 @@ export const CampusMap: React.FC<CampusMapProps> = ({
   const [showFacilities, setShowFacilities] = useState<boolean>(true);
   const [showEvacuationRoutes, setShowEvacuationRoutes] = useState<boolean>(false);
 
-  // Pan, Zoom & Rotation state (synced with refs so wheel/touch math never uses stale closures)
-  const [transform, setTransform] = useState<{ x: number; y: number; scale: number; rotation: number }>({
+  // Pure Pan & Focal Zoom state (No rotation)
+  const [transform, setTransform] = useState<{ x: number; y: number; scale: number }>({
     x: 0,
     y: 0,
-    scale: 1,
-    rotation: 0
+    scale: 1
   });
   const transformRef = useRef(transform);
   transformRef.current = transform;
 
-  const [isDragging, setIsDragging] = useState<boolean>(false);
-  const [isGesturing, setIsGesturing] = useState<boolean>(false);
+  const [isInteracting, setIsInteracting] = useState<boolean>(false);
   const dragStartRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const pinchStartRef = useRef<{
+    dist: number;
+    startScale: number;
+    startX: number;
+    startY: number;
+    focalX: number;
+    focalY: number;
+  } | null>(null);
+
   const containerRef = useRef<HTMLDivElement>(null);
   const transformLayerRef = useRef<HTMLDivElement>(null);
 
-  const applyTransformToDom = (next: { x: number; y: number; scale: number; rotation: number }) => {
+  const currentBooth = booths.find((b) => b.id === selectedBoothId);
+
+  const applyTransformToDom = (next: { x: number; y: number; scale: number }) => {
     transformRef.current = next;
     if (transformLayerRef.current) {
-      transformLayerRef.current.style.transform = `translate3d(${next.x}px, ${next.y}px, 0) scale(${next.scale}) rotate(${next.rotation}deg)`;
+      transformLayerRef.current.style.transform = `translate3d(${next.x}px, ${next.y}px, 0) scale(${next.scale})`;
     }
   };
 
-  // Two-finger gesture state
-  const gestureRef = useRef<{
-    dist: number;
-    angle: number;
-    centerX: number;
-    centerY: number;
-  } | null>(null);
-
-  const currentBooth = booths.find((b) => b.id === selectedBoothId);
-
-  // Native non-passive Wheel Event: zooms strictly around mouse cursor
+  // Native non-passive Wheel & Touch blocker
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -95,22 +93,17 @@ export const CampusMap: React.FC<CampusMapProps> = ({
       const nextScale = Math.min(Math.max(prev.scale * zoomFactor, 0.55), 4.5);
       const ratio = nextScale / prev.scale;
 
-      // Keep the exact point under cursor stationary
-      const nextX = cursorX - (cursorX - prev.x) * ratio;
-      const nextY = cursorY - (cursorY - prev.y) * ratio;
-
-      setTransform({
-        x: nextX,
-        y: nextY,
-        scale: nextScale,
-        rotation: prev.rotation
-      });
+      const next = {
+        x: cursorX - (cursorX - prev.x) * ratio,
+        y: cursorY - (cursorY - prev.y) * ratio,
+        scale: nextScale
+      };
+      applyTransformToDom(next);
+      setTransform(next);
     };
 
     const preventBrowserTouch = (e: TouchEvent) => {
-      if (e.touches.length >= 1) {
-        e.preventDefault();
-      }
+      e.preventDefault();
     };
 
     el.addEventListener('wheel', handleWheelNative, { passive: false });
@@ -122,33 +115,33 @@ export const CampusMap: React.FC<CampusMapProps> = ({
   }, []);
 
   const handleZoomIn = () => {
-    setTransform((prev) => {
-      const nextScale = Math.min(prev.scale * 1.25, 4.5);
-      const ratio = nextScale / prev.scale;
-      return { ...prev, x: prev.x * ratio, y: prev.y * ratio, scale: nextScale };
-    });
+    const prev = transformRef.current;
+    const nextScale = Math.min(prev.scale * 1.25, 4.5);
+    const ratio = nextScale / prev.scale;
+    const next = { x: prev.x * ratio, y: prev.y * ratio, scale: nextScale };
+    applyTransformToDom(next);
+    setTransform(next);
   };
 
   const handleZoomOut = () => {
-    setTransform((prev) => {
-      const nextScale = Math.max(prev.scale * 0.8, 0.55);
-      const ratio = nextScale / prev.scale;
-      return { ...prev, x: prev.x * ratio, y: prev.y * ratio, scale: nextScale };
-    });
-  };
-
-  const handleResetRotation = () => {
-    setTransform((prev) => ({ ...prev, rotation: 0 }));
+    const prev = transformRef.current;
+    const nextScale = Math.max(prev.scale * 0.8, 0.55);
+    const ratio = nextScale / prev.scale;
+    const next = { x: prev.x * ratio, y: prev.y * ratio, scale: nextScale };
+    applyTransformToDom(next);
+    setTransform(next);
   };
 
   const handleResetZoom = () => {
-    setTransform({ x: 0, y: 0, scale: 1, rotation: 0 });
+    const next = { x: 0, y: 0, scale: 1 };
+    applyTransformToDom(next);
+    setTransform(next);
   };
 
   // Mouse Drag Handlers
   const handleMouseDown = (e: React.MouseEvent) => {
     if (e.button !== 0) return;
-    setIsDragging(true);
+    setIsInteracting(true);
     dragStartRef.current = {
       x: e.clientX - transformRef.current.x,
       y: e.clientY - transformRef.current.y
@@ -156,111 +149,89 @@ export const CampusMap: React.FC<CampusMapProps> = ({
   };
 
   const handleMouseMove = (e: React.MouseEvent) => {
-    if (!isDragging) return;
+    if (!isInteracting || pinchStartRef.current) return;
     applyTransformToDom({
-      ...transformRef.current,
       x: e.clientX - dragStartRef.current.x,
-      y: e.clientY - dragStartRef.current.y
+      y: e.clientY - dragStartRef.current.y,
+      scale: transformRef.current.scale
     });
   };
 
   const handleMouseUp = () => {
-    if (!isDragging) return;
-    setIsDragging(false);
+    if (!isInteracting) return;
+    setIsInteracting(false);
     setTransform({ ...transformRef.current });
   };
 
+  // Touch Handlers (1-finger pan & 2-finger focal pinch-zoom anchored to initial pinch midpoint)
   const handleTouchStart = (e: React.TouchEvent) => {
+    setIsInteracting(true);
     if (e.touches.length === 1) {
-      setIsDragging(true);
+      pinchStartRef.current = null;
       dragStartRef.current = {
         x: e.touches[0].clientX - transformRef.current.x,
         y: e.touches[0].clientY - transformRef.current.y
       };
-      gestureRef.current = null;
     } else if (e.touches.length === 2 && containerRef.current) {
-      setIsDragging(false);
-      setIsGesturing(true);
       const rect = containerRef.current.getBoundingClientRect();
       const t1 = e.touches[0];
       const t2 = e.touches[1];
-      const dx = t2.clientX - t1.clientX;
-      const dy = t2.clientY - t1.clientY;
-      gestureRef.current = {
-        dist: Math.hypot(dx, dy),
-        angle: (Math.atan2(dy, dx) * 180) / Math.PI,
-        centerX: (t1.clientX + t2.clientX) / 2 - rect.left - rect.width / 2,
-        centerY: (t1.clientY + t2.clientY) / 2 - rect.top - rect.height / 2
+      const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+      const focalX = (t1.clientX + t2.clientX) / 2 - rect.left - rect.width / 2;
+      const focalY = (t1.clientY + t2.clientY) / 2 - rect.top - rect.height / 2;
+
+      pinchStartRef.current = {
+        dist,
+        startScale: transformRef.current.scale,
+        startX: transformRef.current.x,
+        startY: transformRef.current.y,
+        focalX,
+        focalY
       };
     }
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
-    if (e.touches.length === 1 && isDragging) {
+    if (e.touches.length === 1 && !pinchStartRef.current) {
       applyTransformToDom({
-        ...transformRef.current,
         x: e.touches[0].clientX - dragStartRef.current.x,
-        y: e.touches[0].clientY - dragStartRef.current.y
+        y: e.touches[0].clientY - dragStartRef.current.y,
+        scale: transformRef.current.scale
       });
-    } else if (e.touches.length === 2 && gestureRef.current && containerRef.current) {
+    } else if (e.touches.length === 2 && pinchStartRef.current && containerRef.current) {
       const rect = containerRef.current.getBoundingClientRect();
       const t1 = e.touches[0];
       const t2 = e.touches[1];
-      const dx = t2.clientX - t1.clientX;
-      const dy = t2.clientY - t1.clientY;
+      const currentDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+      const currentFocalX = (t1.clientX + t2.clientX) / 2 - rect.left - rect.width / 2;
+      const currentFocalY = (t1.clientY + t2.clientY) / 2 - rect.top - rect.height / 2;
 
-      const newDist = Math.hypot(dx, dy);
-      const newAngle = (Math.atan2(dy, dx) * 180) / Math.PI;
-      const newCenterX = (t1.clientX + t2.clientX) / 2 - rect.left - rect.width / 2;
-      const newCenterY = (t1.clientY + t2.clientY) / 2 - rect.top - rect.height / 2;
+      const start = pinchStartRef.current;
+      if (start.dist <= 0) return;
 
-      const prevGesture = gestureRef.current;
-      const prev = transformRef.current;
+      const rawScale = start.startScale * (currentDist / start.dist);
+      const nextScale = Math.min(Math.max(rawScale, 0.55), 4.5);
+      const ratio = nextScale / start.startScale;
 
-      const scaleFactor = prevGesture.dist > 0 ? newDist / prevGesture.dist : 1;
-      const nextScale = Math.min(Math.max(prev.scale * scaleFactor, 0.55), 4.5);
-      const actualRatio = nextScale / prev.scale;
-
-      let deltaAngle = newAngle - prevGesture.angle;
-      if (deltaAngle > 180) deltaAngle -= 360;
-      if (deltaAngle < -180) deltaAngle += 360;
-      const nextRotation = prev.rotation + deltaAngle;
-
-      const rad = (deltaAngle * Math.PI) / 180;
-      const cos = Math.cos(rad);
-      const sin = Math.sin(rad);
-      const relX = prev.x - prevGesture.centerX;
-      const relY = prev.y - prevGesture.centerY;
-
-      const nextX = newCenterX + (relX * cos - relY * sin) * actualRatio;
-      const nextY = newCenterY + (relX * sin + relY * cos) * actualRatio;
+      // Exact focal point lock + simultaneous 2-finger pan
+      const nextX = currentFocalX - (start.focalX - start.startX) * ratio;
+      const nextY = currentFocalY - (start.focalY - start.startY) * ratio;
 
       applyTransformToDom({
         x: nextX,
         y: nextY,
-        scale: nextScale,
-        rotation: nextRotation
+        scale: nextScale
       });
-
-      gestureRef.current = {
-        dist: newDist,
-        angle: newAngle,
-        centerX: newCenterX,
-        centerY: newCenterY
-      };
     }
   };
 
   const handleTouchEnd = (e: React.TouchEvent) => {
     if (e.touches.length === 0) {
-      setIsDragging(false);
-      setIsGesturing(false);
-      gestureRef.current = null;
+      pinchStartRef.current = null;
+      setIsInteracting(false);
       setTransform({ ...transformRef.current });
     } else if (e.touches.length === 1) {
-      setIsGesturing(false);
-      gestureRef.current = null;
-      setIsDragging(true);
+      pinchStartRef.current = null;
       dragStartRef.current = {
         x: e.touches[0].clientX - transformRef.current.x,
         y: e.touches[0].clientY - transformRef.current.y
@@ -268,7 +239,6 @@ export const CampusMap: React.FC<CampusMapProps> = ({
     }
   };
 
-  
   const handleSelectPin = (boothId: string) => {
     soundManager.playPop();
     onSelectBooth(boothId);
@@ -461,9 +431,9 @@ export const CampusMap: React.FC<CampusMapProps> = ({
         </div>
       </div>
 
-      {/* Main Map Canvas with Focal Zoom, Pan & 2-Finger Rotation */}
+      {/* Main Map Canvas */}
       <div className="relative bg-[#0F2027] rounded-3xl overflow-hidden shadow-xl border-4 border-[#4ECDC4] min-h-[440px] sm:min-h-[540px] select-none">
-        {/* Floating Zoom, Compass & Reset Control Bar */}
+        {/* Floating Zoom & Reset Control Bar */}
         <div className="absolute top-3 right-3 z-30 flex flex-col items-center gap-1.5 bg-[#2F2F2F]/85 backdrop-blur-md p-1.5 rounded-2xl border border-white/20 shadow-lg text-white">
           <button
             id="map-zoom-in-btn"
@@ -483,21 +453,10 @@ export const CampusMap: React.FC<CampusMapProps> = ({
           </button>
           <div className="w-full h-px bg-white/20 my-0.5"></div>
           <button
-            id="map-compass-reset-btn"
-            onClick={handleResetRotation}
-            className="p-2 hover:bg-white/20 active:bg-white/30 rounded-xl transition-colors"
-            title="向き（回転）を北向きに戻す"
-          >
-            <Compass
-              className="w-4 h-4 text-[#4ECDC4] transition-transform duration-150"
-              style={{ transform: `rotate(${transform.rotation}deg)` }}
-            />
-          </button>
-          <button
             id="map-zoom-reset-btn"
             onClick={handleResetZoom}
             className="p-2 hover:bg-white/20 active:bg-white/30 rounded-xl transition-colors text-[10px] font-mono font-bold"
-            title="位置・倍率・向きをリセット"
+            title="位置・倍率をリセット"
           >
             <RotateCcw className="w-4 h-4 text-white" />
           </button>
@@ -513,7 +472,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
           </span>
           <div className="hidden sm:flex bg-[#2F2F2F]/80 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/20 text-[11px] font-bold text-white items-center gap-1.5 shadow-md">
             <Move className="w-3.5 h-3.5 text-[#4ECDC4]" />
-            <span>ドラッグで移動・ピンチで拡大・2本指で回転</span>
+            <span>ドラッグで移動・ピンチで拡大縮小</span>
           </div>
         </div>
 
@@ -528,16 +487,16 @@ export const CampusMap: React.FC<CampusMapProps> = ({
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
           className={`w-full h-[480px] sm:h-[580px] flex items-center justify-center overflow-hidden touch-none select-none cursor-${
-            isDragging ? 'grabbing' : 'grab'
+            isInteracting ? 'grabbing' : 'grab'
           }`}
         >
           <div
             ref={transformLayerRef}
             style={{
-              transform: `translate3d(${transform.x}px, ${transform.y}px, 0) scale(${transform.scale}) rotate(${transform.rotation}deg)`,
+              transform: `translate3d(${transform.x}px, ${transform.y}px, 0) scale(${transform.scale})`,
               transformOrigin: 'center center',
               willChange: 'transform',
-              transition: isDragging || isGesturing ? 'none' : 'transform 0.12s ease-out'
+              transition: isInteracting ? 'none' : 'transform 0.12s ease-out'
             }}
             className="w-full h-full flex items-center justify-center"
           >
