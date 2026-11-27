@@ -1881,21 +1881,6 @@ const ig = instagramUrl.trim();
                     </button>
                   </div>
                 </form>
-                    <button
-                      type="button"
-                      onClick={() => setIsCreatingBooth(false)}
-                      className="px-3 py-1.5 bg-slate-200 text-slate-700 text-xs font-bold rounded-lg cursor-pointer"
-                    >
-                      キャンセル
-                    </button>
-                    <button
-                      type="submit"
-                      className="px-4 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-black rounded-lg cursor-pointer"
-                    >
-                      ブースを登録
-                    </button>
-                  </div>
-                </form>
               )}
 
               {/* Admin Bulk Close All Booths */}
