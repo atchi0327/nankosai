@@ -113,9 +113,31 @@ export const BoothDetailModal: React.FC<BoothDetailModalProps> = ({
               <h2 className="text-lg sm:text-2xl font-extrabold text-white leading-tight">
                 {booth.name}
               </h2>
-              <div className="flex items-center gap-1 text-xs text-white/90 font-medium">
-                <MapPin className="w-3.5 h-3.5" />
-                <span>{booth.locationName}</span>
+              <div className="flex items-center gap-2 flex-wrap pt-0.5">
+                <div className="flex items-center gap-1 text-xs text-white/90 font-medium">
+                  <MapPin className="w-3.5 h-3.5" />
+                  <span>{booth.locationName}</span>
+                </div>
+                {booth.sns?.instagram && (
+                  <a
+                    href={booth.sns.instagram}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-2.5 py-0.5 rounded-full bg-white text-pink-600 hover:bg-pink-50 text-[11px] font-black shadow-xs transition-colors"
+                  >
+                    Instagram ↗
+                  </a>
+                )}
+                {booth.sns?.twitter && (
+                  <a
+                    href={booth.sns.twitter}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-2.5 py-0.5 rounded-full bg-white text-slate-900 hover:bg-slate-100 text-[11px] font-black shadow-xs transition-colors"
+                  >
+                    X (Twitter) ↗
+                  </a>
+                )}
               </div>
             </div>
           </div>
