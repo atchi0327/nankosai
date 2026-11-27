@@ -768,41 +768,47 @@ const ig = instagramUrl.trim();
       y: Math.round(((svgY - 50) / 560) * 1000) / 10
     });
 
-    // --- 5F (201〜208, 多目的5A/5B, 5Fホール, 飲食会場) ---
-    if (text.includes('多目的5B')) return { floor: 5, coords: toNorm(178, 280) };
-    if (text.includes('208')) return { floor: 5, coords: toNorm(263, 280) };
-    if (text.includes('207')) return { floor: 5, coords: toNorm(349, 280) };
+    // --- 5F (5F1〜5F8, 多目的5A/5B, 5Fホール, 飲食会場) ---
+    if (text.includes('5F8') || text.includes('5-8')) return { floor: 5, coords: toNorm(190, 280) };
+    if (text.includes('多目的5B')) return { floor: 5, coords: toNorm(190, 395) };
+    if (text.includes('5F7') || text.includes('5-7')) return { floor: 5, coords: toNorm(275, 280) };
+    if (text.includes('5F6') || text.includes('5-6')) return { floor: 5, coords: toNorm(357, 280) };
     if (text.includes('5Fホール') || text.includes('5階ホール')) return { floor: 5, coords: toNorm(520, 280) };
-    if (text.includes('203')) return { floor: 5, coords: toNorm(691, 280) };
-    if (text.includes('202')) return { floor: 5, coords: toNorm(776, 280) };
-    if (text.includes('201') || text.includes('多目的5A')) return { floor: 5, coords: toNorm(862, 280) };
+    if (text.includes('5F3') || text.includes('5-3')) return { floor: 5, coords: toNorm(683, 280) };
+    if (text.includes('5F2') || text.includes('5-2')) return { floor: 5, coords: toNorm(764, 280) };
+    if (text.includes('5F1') || text.includes('5-1')) return { floor: 5, coords: toNorm(850, 280) };
+    if (text.includes('多目的5A')) return { floor: 5, coords: toNorm(850, 395) };
 
-    // --- 4F (301〜308, 多目的4A/4B, 4Fホール) ---
-    if (text.includes('多目的4B')) return { floor: 4, coords: toNorm(178, 280) };
-    if (text.includes('308')) return { floor: 4, coords: toNorm(263, 280) };
-    if (text.includes('307')) return { floor: 4, coords: toNorm(349, 280) };
-    if (text.includes('306') || text.includes('305')) return { floor: 4, coords: toNorm(434, 280) };
+    // --- 4F (4F1〜4F8, 多目的4A/4B, 4Fホール) ---
+    if (text.includes('4F8') || text.includes('4-8')) return { floor: 4, coords: toNorm(190, 280) };
+    if (text.includes('多目的4B')) return { floor: 4, coords: toNorm(190, 395) };
+    if (text.includes('4F7') || text.includes('4-7')) return { floor: 4, coords: toNorm(275, 280) };
+    if (text.includes('4F6') || text.includes('4-6')) return { floor: 4, coords: toNorm(357, 280) };
+    if (text.includes('4F5') || text.includes('4-5')) return { floor: 4, coords: toNorm(438, 280) };
     if (text.includes('4Fホール') || text.includes('4階ホール')) return { floor: 4, coords: toNorm(520, 280) };
-    if (text.includes('304') || text.includes('303')) return { floor: 4, coords: toNorm(605, 280) };
-    if (text.includes('302')) return { floor: 4, coords: toNorm(691, 280) };
-    if (text.includes('301')) return { floor: 4, coords: toNorm(776, 280) };
-    if (text.includes('多目的4A')) return { floor: 4, coords: toNorm(862, 280) };
+    if (text.includes('4F4') || text.includes('4-4')) return { floor: 4, coords: toNorm(601, 280) };
+    if (text.includes('4F3') || text.includes('4-3')) return { floor: 4, coords: toNorm(683, 280) };
+    if (text.includes('4F2') || text.includes('4-2')) return { floor: 4, coords: toNorm(764, 280) };
+    if (text.includes('4F1') || text.includes('4-1')) return { floor: 4, coords: toNorm(850, 280) };
+    if (text.includes('多目的4A')) return { floor: 4, coords: toNorm(850, 395) };
 
-    // --- 3F (101〜108, 調理, 被服, 第1視聴覚, 音楽, 社会科, 3Fホール) ---
-    if (text.includes('108')) return { floor: 3, coords: toNorm(212, 123) };
-    if (text.includes('107')) return { floor: 3, coords: toNorm(289, 123) };
-    if (text.includes('106')) return { floor: 3, coords: toNorm(366, 123) };
-    if (text.includes('105')) return { floor: 3, coords: toNorm(442, 123) };
-    if (text.includes('3Fホール') || text.includes('3階ホール')) return { floor: 3, coords: toNorm(519, 123) };
-    if (text.includes('104')) return { floor: 3, coords: toNorm(595, 123) };
-    if (text.includes('103')) return { floor: 3, coords: toNorm(672, 123) };
-    if (text.includes('102')) return { floor: 3, coords: toNorm(749, 123) };
-    if (text.includes('101')) return { floor: 3, coords: toNorm(825, 123) };
-    if (text.includes('調理')) return { floor: 3, coords: toNorm(250, 285) };
-    if (text.includes('被服')) return { floor: 3, coords: toNorm(250, 415) };
+    // --- 3F (3F1〜3F8, 多目的3A/3B, 調理, 被服, 第1視聴覚, 音楽, 社会科, 3Fホール) ---
+    if (text.includes('3F8') || text.includes('3-8')) return { floor: 3, coords: toNorm(190, 119) };
+    if (text.includes('多目的3B')) return { floor: 3, coords: toNorm(190, 197) };
+    if (text.includes('3F7') || text.includes('3-7')) return { floor: 3, coords: toNorm(275, 123) };
+    if (text.includes('3F6') || text.includes('3-6')) return { floor: 3, coords: toNorm(357, 123) };
+    if (text.includes('3F5') || text.includes('3-5')) return { floor: 3, coords: toNorm(438, 123) };
+    if (text.includes('3Fホール') || text.includes('3階ホール')) return { floor: 3, coords: toNorm(520, 123) };
+    if (text.includes('3F4') || text.includes('3-4')) return { floor: 3, coords: toNorm(601, 123) };
+    if (text.includes('3F3') || text.includes('3-3')) return { floor: 3, coords: toNorm(683, 123) };
+    if (text.includes('3F2') || text.includes('3-2')) return { floor: 3, coords: toNorm(764, 123) };
+    if (text.includes('3F1') || text.includes('3-1')) return { floor: 3, coords: toNorm(850, 119) };
+    if (text.includes('多目的3A')) return { floor: 3, coords: toNorm(850, 197) };
+    if (text.includes('調理')) return { floor: 3, coords: toNorm(250, 312) };
+    if (text.includes('被服')) return { floor: 3, coords: toNorm(250, 427) };
     if (text.includes('視聴覚')) return { floor: 3, coords: toNorm(520, 348) };
     if (text.includes('音楽')) return { floor: 3, coords: toNorm(520, 445) };
-    if (text.includes('社会')) return { floor: 3, coords: toNorm(790, 415) };
+    if (text.includes('社会')) return { floor: 3, coords: toNorm(790, 427) };
 
     // --- 2F (化学, 生物, 物理, 地学, 理科講義, 英語, 情報, 作法, 会議室, 2Fホール) ---
     if (text.includes('生徒会') || text.includes('放送')) return { floor: 2, coords: toNorm(252, 123) };
@@ -1095,50 +1101,63 @@ const ig = instagramUrl.trim();
                 {/* 3F schematic */}
                 {floor === 3 && (
                   <g>
-                    <rect x="175" y="158" width="690" height="36" fill="#FEF9C3" />
+                    <rect x="235" y="158" width="570" height="36" fill="#FEF9C3" />
                     <rect x="295" y="158" width="32" height="342" fill="#FEF9C3" />
                     <rect x="713" y="158" width="32" height="342" fill="#FEF9C3" />
-                    {['8', '7', '6', '5', 'HALL', '4', '3', '2', '1'].map((num, idx) => {
-                      const x = 175 + idx * 76.6;
+                    <rect x="145" y="80" width="90" height="78" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                    <text x="190" y="124" fontSize="12" fontWeight="900" textAnchor="middle">3F8</text>
+                    <rect x="145" y="158" width="90" height="78" fill="#F8FAFC" stroke="#1E293B" strokeWidth="2" />
+                    <text x="190" y="202" fontSize="11" fontWeight="900" textAnchor="middle">多目的3B</text>
+                    {['3F7', '3F6', '3F5', '3Fホール', '3F4', '3F3', '3F2'].map((label, idx) => {
+                      const x = 235 + idx * 81.4;
                       return (
-                        <g key={num}>
-                          <rect x={x} y="88" width="75" height="70" fill={num === 'HALL' ? '#FFFBEB' : '#FFFFFF'} stroke="#1E293B" strokeWidth="2" />
-                          <text x={x + 37.5} y="127" fontSize="11" fontWeight="900" textAnchor="middle">
-                            {num === 'HALL' ? '3Fホール' : `10${num}`}
-                          </text>
+                        <g key={label}>
+                          <rect x={x} y="88" width="79.4" height="70" fill={label === '3Fホール' ? '#FFFBEB' : '#FFFFFF'} stroke="#1E293B" strokeWidth="2" />
+                          <text x={x + 39.7} y="127" fontSize="11" fontWeight="900" textAnchor="middle">{label}</text>
                         </g>
                       );
                     })}
-                    <rect x="205" y="218" width="90" height="265" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
-                    <text x="250" y="340" fontSize="11" fontWeight="900" textAnchor="middle">調理・被服</text>
+                    <rect x="805" y="80" width="90" height="78" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                    <text x="850" y="124" fontSize="12" fontWeight="900" textAnchor="middle">3F1</text>
+                    <rect x="805" y="158" width="90" height="78" fill="#F8FAFC" stroke="#1E293B" strokeWidth="2" />
+                    <text x="850" y="202" fontSize="11" fontWeight="900" textAnchor="middle">多目的3A</text>
+                    <rect x="205" y="255" width="90" height="230" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                    <text x="250" y="370" fontSize="11" fontWeight="900" textAnchor="middle">調理・被服</text>
                     <ellipse cx="520" cy="348" rx="76" ry="46" fill="#EFF6FF" stroke="#2563EB" strokeWidth="2" />
                     <text x="520" y="353" fontSize="11" fontWeight="900" textAnchor="middle">第1視聴覚室</text>
                     <ellipse cx="520" cy="445" rx="76" ry="44" fill="#FDF2F8" stroke="#DB2777" strokeWidth="2" />
                     <text x="520" y="450" fontSize="11" fontWeight="900" textAnchor="middle">音楽教室</text>
-                    <rect x="745" y="218" width="90" height="265" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
-                    <text x="790" y="340" fontSize="11" fontWeight="900" textAnchor="middle">社会科・職員室</text>
+                    <rect x="745" y="255" width="90" height="230" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                    <text x="790" y="370" fontSize="11" fontWeight="900" textAnchor="middle">社会科・職員室</text>
                   </g>
                 )}
 
                 {/* 4F & 5F schematic */}
                 {(floor === 4 || floor === 5) && (
                   <g>
-                    <rect x="135" y="340" width="770" height="44" fill="#FEF9C3" stroke="#94A3B8" strokeWidth="1.5" />
+                    <rect x="235" y="340" width="570" height="44" fill="#FEF9C3" stroke="#94A3B8" strokeWidth="1.5" />
+                    <rect x="145" y="220" width="90" height="120" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                    <text x="190" y="286" fontSize="12" fontWeight="900" textAnchor="middle">{floor === 4 ? '4F8' : '5F8'}</text>
+                    <rect x="145" y="340" width="90" height="110" fill="#F8FAFC" stroke="#1E293B" strokeWidth="2" />
+                    <text x="190" y="400" fontSize="11" fontWeight="900" textAnchor="middle">{floor === 4 ? '多目的4B' : '多目的5B'}</text>
                     {(floor === 4
-                      ? ['多目的4B', '308', '307', '306/305', '4Fホール', '304/303', '302', '301', '多目的4A']
-                      : ['多目的5B', '208', '207', '飲食会場', '5Fホール', '飲食会場', '203', '202', '201/5A']
+                      ? ['4F7', '4F6', '4F5', '4Fホール', '4F4', '4F3', '4F2']
+                      : ['5F7', '5F6', '飲食会場', '5Fホール', '飲食会場', '5F3', '5F2']
                     ).map((label, idx) => {
-                      const x = 135 + idx * 85.5;
+                      const x = 235 + idx * 81.4;
                       return (
                         <g key={idx}>
-                          <rect x={x} y="220" width="83.5" height="120" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
-                          <text x={x + 41.75} y="286" fontSize="11" fontWeight="900" textAnchor="middle">{label}</text>
+                          <rect x={x} y="220" width="79.4" height="120" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                          <text x={x + 39.7} y="286" fontSize="11" fontWeight="900" textAnchor="middle">{label}</text>
                         </g>
                       );
                     })}
+                    <rect x="805" y="220" width="90" height="120" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                    <text x="850" y="286" fontSize="12" fontWeight="900" textAnchor="middle">{floor === 4 ? '4F1' : '5F1'}</text>
+                    <rect x="805" y="340" width="90" height="110" fill="#F8FAFC" stroke="#1E293B" strokeWidth="2" />
+                    <text x="850" y="400" fontSize="11" fontWeight="900" textAnchor="middle">{floor === 4 ? '多目的4A' : '多目的5A'}</text>
                   </g>
                 )}
-
                 {/* Pin marker preview ONLY when coords are set */}
                 {coords && (
                   <g transform={`translate(${pinSvgX}, ${pinSvgY})`}>
