@@ -1864,7 +1864,6 @@ const ig = instagramUrl.trim();
                         newBoothLocation
                       )}
                     </div>
-                  </div>
 
                   <div className="flex justify-end gap-2 pt-1">
                     <button
