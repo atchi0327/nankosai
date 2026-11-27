@@ -948,8 +948,8 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
                     booths={booths}
                     stats={stampStats}
                     currentUser={currentUser}
+                    themeColor={settings.themeColor}
                     onCollectStamp={handleCollectStamp}
-                    onOpenStaffConsole={(tab) => handleOpenStaffConsole(tab as StaffConsoleTab)}
                   />
                 )}
 
@@ -958,9 +958,10 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
                   <LostAndFound
                     lostItems={lostItems}
                     currentUser={currentUser}
+                    themeColor={settings.themeColor}
+                    onOpenLogin={() => setIsLoginModalOpen(true)}
                     onAddLostItem={handleAddLostItem}
                     onUpdateStatus={handleUpdateLostItemStatus}
-                    onOpenLogin={() => setIsLoginModalOpen(true)}
                   />
                 )}
               </>
