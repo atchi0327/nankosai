@@ -1349,8 +1349,12 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
         const lastPostTime = Number(localStorage.getItem(lastPostKey) || '0');
         const now = Date.now();
         if (now - lastPostTime < limitMs) {
-          const remainingMin = Math.ceil((limitMs - (now - lastPostTime)) / 60000);
-          alert(`⚠️ 連投制限中: 前回の投稿から ${limitMins}分間 は再投稿できません（残り約 ${remainingMin}分）。`);
+          const remainingSec = Math.ceil((limitMs - (now - lastPostTime)) / 1000);
+          const mins = Math.floor(remainingSec / 60);
+          const secs = remainingSec % 60;
+          alert(
+            `⚠️ 現在 ${limitMins}分の投稿間隔が設定されています。あと ${mins}分${String(secs).padStart(2, '0')}秒 お待ちください。`
+          );
           return;
         }
       }
