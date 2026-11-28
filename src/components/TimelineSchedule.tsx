@@ -1,23 +1,18 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { TimelineEvent, UserSession, StageCategory, StageVenueId, FestivalSettings } from '../types';
+import React, { useState, useMemo, useRef } from 'react';
+import { TimelineEvent, FestivalSettings } from '../types';
 import { matchFuzzyText } from '../utils/searchFuzzy';
 import {
-  Calendar,
   Clock,
   MapPin,
-  Sparkles,
   Bookmark,
-  BookmarkCheck,
   Search,
   Sliders,
   AlertTriangle,
   ChevronDown,
   ChevronUp,
   Info,
-  Radio,
   BookOpen
 } from 'lucide-react';
-import { soundManager } from '../utils/soundEffects';
 import { getThemePalette } from '../utils/themeColors';
 import { FESTIVAL_OFFICIAL_GUIDE } from '../data/initialData';
 
@@ -27,7 +22,7 @@ interface TimelineScheduleProps {
   onToggleMySchedule: (eventId: string) => void;
   settings?: FestivalSettings;
   currentUser?: { role: string; assignedStageEventId?: string; displayName?: string } | null;
-  onEditStageEvent?: (eventId: string) => void;
+  onEditStageEvent?: (eventId: string, subId?: string) => void;
 }
 
 export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
@@ -39,7 +34,28 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
   onEditStageEvent
 }) => {
   const [selectedDay, setSelectedDay] = useState<1 | 2>(1);
-const [selectedVenue, setSelectedVenue] = useState<'all' | 'gym1' | 'hall'>('all');
+  const [selectedVenue, setSelectedVenue] = useState<'all' | 'gym1' | 'hall'>('all');
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [onlyMySchedule, setOnlyMySchedule] = useState<boolean>(false);
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [showRulesBanner, setShowRulesBanner] = useState<boolean>(false);
+  const theme = getThemePalette(settings?.themeColor);
+
+  const activeEventRef = useRef<HTMLDivElement | null>(null);
+
+  const categories: { id: string; label: string }[] = [
+    { id: 'all', label: '全ジャンル' },
+    { id: '吹奏楽', label: '🎺 吹奏楽' },
+    { id: 'バンド', label: '🎸 バンド' },
+    { id: 'ダンス', label: '💃 ダンス' },
+    { id: 'ダンスと歌', label: '🎤 ダンスと歌' },
+    { id: 'ボイパ', label: '🎙️ ボイパ' },
+    { id: '漫才', label: '🎭 漫才' }
+  ];
+
+  const currentInProgressEvent = useMemo(() => {
+    return timeline.find((e) => e.day === selectedDay && e.status === 'in_progress');
+  }, [timeline, selectedDay]);
 
   const getVenueDisplayName = (event: TimelineEvent) => {
     if (event.stageId === 'hall' || event.stageLocation?.includes('ホール')) {
@@ -78,45 +94,6 @@ const [selectedVenue, setSelectedVenue] = useState<'all' | 'gym1' | 'hall'>('all
       return true;
     });
   }, [timeline, selectedDay, selectedVenue, selectedCategory, onlyMySchedule, myScheduleIds, searchQuery, settings]);
- const getVenueDisplayName = (event: TimelineEvent) => {
-    if (event.stageId === 'hall') {
-      return settings?.hallCustomName || event.stageLocation || 'ホール';
-    }
-    if (event.stageId === 'gym1' || (event.stageId as string) === 'gym') {
-      return settings?.gymCustomName || event.stageLocation || '第1体育館';
-    }
-    if ((event.stageId as string) === 'courtyard') {
-      return settings?.courtyardCustomName || event.stageLocation || '中庭';
-    }
-    return event.stageLocation;
-  };
-
-  const filteredEvents = useMemo(() => {
-    return timeline.filter((event) => {
-      if (event.day !== selectedDay) return false;
-      if (selectedVenue !== 'all' && event.stageId !== selectedVenue) return false;
-      if (selectedCategory !== 'all' && event.category !== selectedCategory) return false;
-      if (onlyMySchedule && !myScheduleIds.includes(event.id)) return false;
-
-      if (searchQuery.trim()) {
-        const query = searchQuery.trim();
-        const targets = [
-          event.title,
-          event.performer,
-          event.stageLocation,
-          event.description,
-          event.category,
-          ...event.highlights
-        ].join(' ');
-
-        if (!matchFuzzyText(targets, query)) {
-          return false;
-        }
-      }
-
-      return true;
-    });
-  }, [timeline, selectedDay, selectedVenue, selectedCategory, onlyMySchedule, myScheduleIds, searchQuery]);
 
   return (
     <div className="space-y-5 animate-fade-in">
@@ -224,7 +201,7 @@ const [selectedVenue, setSelectedVenue] = useState<'all' | 'gym1' | 'hall'>('all
         }
         return null;
       })()}
-      
+
       {/* 3. SEARCH & CATEGORY PILLS */}
       <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4">
         {/* Fuzzy Search Input */}
@@ -366,30 +343,29 @@ const [selectedVenue, setSelectedVenue] = useState<'all' | 'gym1' | 'hall'>('all
                       {isInProgress ? '● 開演中' : isEnded ? '終演' : '開演予定'}
                     </span>
 
-                    
                     {currentUser &&
-                        onEditStageEvent &&
-                        (currentUser.role === 'admin' ||
-                          (currentUser.role === 'stage_staff' &&
-                            (currentUser.assignedStageEventId === event.id ||
-                              currentUser.displayName?.trim() === event.performer?.trim()))) && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              onEditStageEvent(event.id);
-                            }}
-                            className="relative z-10 px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-black flex items-center gap-1 shrink-0 transition-all cursor-pointer"
-                            title="関係者用：この公演の詳細を編集"
-                          >
-                            <span>✏️ 詳細編集</span>
-                          </button>
-                        )}
+                      onEditStageEvent &&
+                      (currentUser.role === 'admin' ||
+                        (currentUser.role === 'stage_staff' &&
+                          (currentUser.assignedStageEventId === event.id ||
+                            currentUser.displayName?.trim() === event.performer?.trim()))) && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            onEditStageEvent(event.id);
+                          }}
+                          className="relative z-10 px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-black flex items-center gap-1 shrink-0 transition-all cursor-pointer"
+                          title="関係者用：この公演の詳細を編集"
+                        >
+                          <span>✏️ 詳細編集</span>
+                        </button>
+                      )}
 
-                      <button
-                        onClick={() => onToggleMySchedule(event.id)}
-                        className={`p-2 rounded-xl transition-all shrink-0 ${
+                    <button
+                      onClick={() => onToggleMySchedule(event.id)}
+                      className={`p-2 rounded-xl transition-all shrink-0 ${
                         isBookmarked
                           ? 'bg-amber-50 text-amber-600 border-amber-200'
                           : 'bg-slate-50 hover:bg-slate-100 text-slate-400 border-slate-200'
