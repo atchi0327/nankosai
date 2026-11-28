@@ -464,7 +464,9 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div
-                      className={`w-11 h-11 rounded-xl flex items-center justify-center font-bold text-xl shrink-0 overflow-hidden ${
+                      className={`rounded-xl flex items-center justify-center font-bold text-xl shrink-0 overflow-hidden ${
+                        relatedBooth?.logoUrl ? 'w-20 h-11' : 'w-11 h-11'
+                      } ${
                         isAdmin
                           ? 'bg-rose-500 text-white shadow-md'
                           : relatedBooth?.logoUrl
