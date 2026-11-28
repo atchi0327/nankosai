@@ -289,30 +289,6 @@ export const CampusMap: React.FC<CampusMapProps> = ({
     </g>
   );
 
-
-  {/* 混雑度・アイコン凡例 */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-50 border-t border-slate-200 text-[11px] font-bold text-slate-600">
-        <div className="flex items-center gap-3">
-          <span className="flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" />
-            空きあり
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" />
-            やや混雑
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-red-500 inline-block" />
-            混雑中
-          </span>
-        </div>
-        <div className="flex items-center gap-2.5 text-slate-500">
-          <span>⚡体験</span>
-          <span>☕飲食</span>
-          <span>🎵ステージ</span>
-          <span>🖼展示</span>
-        </div>
-      </div>
   
   const renderRestroomPair = (x: number, y: number, leftGender: '女' | '男', rightGender: '女' | '男') => (
     <g transform={`translate(${x}, ${y})`}>
@@ -723,6 +699,32 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                   </g>
                 );
               })}
+            </g>
+            </svg>
+
+              {/* 混雑度・アイコン凡例 */}
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-50 border-t border-slate-200 text-[11px] font-bold text-slate-600">
+                <div className="flex items-center gap-3">
+                  <span className="flex items-center gap-1">
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" />
+                    空きあり
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" />
+                    やや混雑
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <span className="w-2.5 h-2.5 rounded-full bg-red-500 inline-block" />
+                    混雑中
+                  </span>
+                </div>
+                <div className="flex items-center gap-2.5 text-slate-500">
+                  <span>⚡体験</span>
+                  <span>☕飲食</span>
+                  <span>🎵ステージ</span>
+                  <span>🖼展示</span>
+                </div>
+              </div>
 
         {/* Map Legend Overlay in corner */}
         <div className="absolute bottom-3 left-3 bg-[#2F2F2F]/90 backdrop-blur-md p-2.5 sm:p-3 rounded-2xl border border-[#4ECDC4] text-xs text-white pointer-events-none space-y-1 shadow-lg max-w-[280px]">
