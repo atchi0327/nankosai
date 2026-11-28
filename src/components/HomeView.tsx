@@ -167,83 +167,103 @@ const unreadAnnouncements = announcements.slice(0, 2);
   return (
     <div className="space-y-6 animate-fade-in">
       {/* 1. HERO HEADER WITH COUNTDOWN & FESTIVAL THEME */}
-      <div className={`relative overflow-hidden rounded-2xl bg-gradient-to-br ${heroThemeClass} text-white p-6 sm:p-8 shadow-xl border`}>
-        <div className="absolute top-0 right-0 -mt-10 -mr-10 w-64 h-64 bg-rose-500/20 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-0 -mb-10 -ml-10 w-64 h-64 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none" />
+      <div className="relative overflow-hidden rounded-3xl bg-[#070B14] text-white p-6 sm:p-10 shadow-[0_20px_50px_-15px_rgba(15,23,42,0.5)] border border-white/15">
+        {/* テーマカラーのニュアンスを重ねるベースグラデーション */}
+        <div className={`absolute inset-0 bg-gradient-to-br ${heroThemeClass} opacity-45 pointer-events-none`} />
 
-        <div className="relative z-10 space-y-4">
+        {/* 近未来Web風の微細グリッド＆オーロラ光彩 */}
+        <div
+          className="absolute inset-0 opacity-[0.14] pointer-events-none"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, rgba(255,255,255,0.18) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.18) 1px, transparent 1px)',
+            backgroundSize: '32px 32px'
+          }}
+        />
+        <div className="absolute -top-24 -right-20 w-80 h-80 bg-cyan-500/20 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-24 -left-20 w-80 h-80 bg-indigo-500/25 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-40 bg-rose-500/10 rounded-full blur-3xl pointer-events-none" />
+
+        {/* 上辺のネオン・ハイライトライン */}
+        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-400/60 to-transparent pointer-events-none" />
+
+        <div className="relative z-10 space-y-5">
+          {/* メタバッジ */}
           <div className="flex flex-wrap items-center gap-2">
-            <span className="bg-rose-500/30 text-rose-200 text-xs font-black px-3 py-1 rounded-full border border-rose-400/30">
+            <span className="inline-flex items-center gap-1.5 bg-cyan-500/15 text-cyan-200 text-xs font-bold px-3 py-1 rounded-full border border-cyan-400/30 backdrop-blur-md">
+              <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
               第{settings.editionNumber}回 {settings.academicYear}年度
             </span>
-            <span className="bg-white/10 text-slate-200 text-xs font-bold px-3 py-1 rounded-full border border-white/10">
+            <span className="bg-white/[0.06] text-slate-200 text-xs font-semibold px-3.5 py-1 rounded-full border border-white/15 backdrop-blur-md">
               テーマ：{settings.subTitle}
             </span>
           </div>
 
-          <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
+          {/* サイトタイトル */}
+          <h1 className="text-2xl sm:text-4xl lg:text-[2.6rem] font-black tracking-tight leading-tight bg-gradient-to-r from-white via-slate-100 to-cyan-100 bg-clip-text text-transparent">
             {settings.siteTitle}
           </h1>
 
-          <div className="flex flex-wrap gap-4 text-xs sm:text-sm text-slate-300 font-medium pt-1">
-            <div className="flex items-center gap-1.5 bg-black/30 px-3 py-1.5 rounded-lg border border-white/10">
-              <Calendar className="w-4 h-4 text-rose-400" />
+          {/* 開催日時（ガラスモーフィズムピル） */}
+          <div className="flex flex-wrap gap-2.5 text-xs sm:text-sm text-slate-200 font-medium">
+            <div className="flex items-center gap-2 bg-white/[0.05] backdrop-blur-md px-3.5 py-2 rounded-xl border border-white/10 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)]">
+              <Calendar className="w-4 h-4 text-cyan-400 shrink-0" />
               <span>1日目: {settings.openHoursDay1}</span>
             </div>
-            <div className="flex items-center gap-1.5 bg-black/30 px-3 py-1.5 rounded-lg border border-white/10">
-              <Calendar className="w-4 h-4 text-indigo-400" />
+            <div className="flex items-center gap-2 bg-white/[0.05] backdrop-blur-md px-3.5 py-2 rounded-xl border border-white/10 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)]">
+              <Calendar className="w-4 h-4 text-indigo-400 shrink-0" />
               <span>2日目: {settings.openHoursDay2}</span>
             </div>
           </div>
 
-          {/* ACTIVE COUNTDOWN BANNER (Automatically switches to next upcoming target) */}
+          {/* ACTIVE COUNTDOWN BANNER (ガラスHUDスタイル) */}
           {timeLeft && (
-            <div className="mt-4 pt-4 border-t border-white/15">
-              <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-rose-300 mb-2">
-                <Clock className="w-4 h-4 animate-pulse text-rose-400" />
+            <div className="pt-4 border-t border-white/10">
+              <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-cyan-300 mb-3 tracking-wide">
+                <Clock className="w-4 h-4 text-cyan-400 animate-pulse" />
                 <span>{timeLeft.targetTitle}</span>
               </div>
-              <div className="grid grid-cols-4 gap-2 sm:gap-4 max-w-md">
-                <div className="bg-black/40 backdrop-blur-xs rounded-xl p-2 sm:p-3 text-center border border-white/10">
-                  <div className="text-xl sm:text-3xl font-extrabold text-white font-mono">
+              <div className="grid grid-cols-4 gap-2.5 sm:gap-3.5 max-w-md">
+                <div className="bg-white/[0.05] backdrop-blur-md rounded-2xl p-2.5 sm:p-3.5 text-center border border-white/15 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)]">
+                  <div className="text-xl sm:text-3xl font-black text-white font-mono tabular-nums tracking-tight">
                     {String(timeLeft.days).padStart(2, '0')}
                   </div>
-                  <div className="text-[10px] sm:text-xs text-slate-400 font-medium">日</div>
+                  <div className="text-[10px] sm:text-xs text-slate-400 font-semibold mt-0.5">日</div>
                 </div>
-                <div className="bg-black/40 backdrop-blur-xs rounded-xl p-2 sm:p-3 text-center border border-white/10">
-                  <div className="text-xl sm:text-3xl font-extrabold text-white font-mono">
+                <div className="bg-white/[0.05] backdrop-blur-md rounded-2xl p-2.5 sm:p-3.5 text-center border border-white/15 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)]">
+                  <div className="text-xl sm:text-3xl font-black text-white font-mono tabular-nums tracking-tight">
                     {String(timeLeft.hours).padStart(2, '0')}
                   </div>
-                  <div className="text-[10px] sm:text-xs text-slate-400 font-medium">時間</div>
+                  <div className="text-[10px] sm:text-xs text-slate-400 font-semibold mt-0.5">時間</div>
                 </div>
-                <div className="bg-black/40 backdrop-blur-xs rounded-xl p-2 sm:p-3 text-center border border-white/10">
-                  <div className="text-xl sm:text-3xl font-extrabold text-white font-mono">
+                <div className="bg-white/[0.05] backdrop-blur-md rounded-2xl p-2.5 sm:p-3.5 text-center border border-white/15 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)]">
+                  <div className="text-xl sm:text-3xl font-black text-white font-mono tabular-nums tracking-tight">
                     {String(timeLeft.minutes).padStart(2, '0')}
                   </div>
-                  <div className="text-[10px] sm:text-xs text-slate-400 font-medium">分</div>
+                  <div className="text-[10px] sm:text-xs text-slate-400 font-semibold mt-0.5">分</div>
                 </div>
-                <div className="bg-black/40 backdrop-blur-xs rounded-xl p-2 sm:p-3 text-center border border-white/10">
-                  <div className="text-xl sm:text-3xl font-extrabold text-rose-400 font-mono">
+                <div className="bg-cyan-500/10 backdrop-blur-md rounded-2xl p-2.5 sm:p-3.5 text-center border border-cyan-400/30 shadow-[inset_0_1px_0_0_rgba(34,211,238,0.2)]">
+                  <div className="text-xl sm:text-3xl font-black text-cyan-300 font-mono tabular-nums tracking-tight">
                     {String(timeLeft.seconds).padStart(2, '0')}
                   </div>
-                  <div className="text-[10px] sm:text-xs text-slate-400 font-medium">秒</div>
+                  <div className="text-[10px] sm:text-xs text-cyan-200/80 font-semibold mt-0.5">秒</div>
                 </div>
               </div>
             </div>
           )}
 
-          {/* VOTE FORM BUTTON (Google Form) */}
+          {/* VOTE FORM BUTTON (Webサイト向けルミナスCTAボタン) */}
           {(settings.votingFormUrl || settings.voteFormUrl) && (
             <div className="pt-2">
               <a
                 href={settings.votingFormUrl || settings.voteFormUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black text-sm sm:text-base shadow-lg hover:from-amber-400 hover:to-orange-400 transition-transform active:scale-95"
+                className="group relative inline-flex items-center gap-2.5 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-400 text-slate-950 font-black text-sm sm:text-base shadow-[0_0_28px_-4px_rgba(56,189,248,0.55)] hover:shadow-[0_0_36px_-2px_rgba(56,189,248,0.8)] hover:brightness-105 transition-all duration-200 active:scale-95"
               >
-                <Vote className="w-5 h-5" />
+                <Vote className="w-5 h-5 text-slate-900 transition-transform group-hover:rotate-6" />
                 <span>{settings.votingButtonLabel || settings.voteFormLabel || 'みなみ大賞に投票する！'}</span>
-                <ExternalLink className="w-4 h-4 ml-1 opacity-80" />
+                <ExternalLink className="w-4 h-4 ml-0.5 opacity-80 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </a>
             </div>
           )}
