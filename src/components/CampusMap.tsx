@@ -403,7 +403,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
               }`}
             >
               <Utensils className="w-3.5 h-3.5" />
-              <span>正面ロータリー・屋外屋台</span>
+              <span>ドーム下</span>
             </button>
           </div>
 
@@ -634,7 +634,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                   <rect x="335" y="235" width="80" height="275" fill="#EFF6FF" stroke="#2563EB" strokeWidth="2" />
                   <text x="375" y="375" fill="#1E40AF" fontSize="13" fontWeight="900" textAnchor="middle">図書室</text>
 
-                  {/* 5. 中央楕円ロータリー・屋外屋台エリア */}
+                  {/* 5. ドーム下エリア */}
                   <ellipse
                     cx="530"
                     cy="395"
@@ -645,8 +645,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                     strokeWidth="2.5"
                     strokeDasharray="6 4"
                   />
-                  <text x="530" y="388" fill="#065F46" fontSize="12.5" fontWeight="900" textAnchor="middle">正面ロータリー</text>
-                  <text x="530" y="407" fill="#047857" fontSize="10.5" fontWeight="800" textAnchor="middle">屋外屋台エリア</text>
+                  <text x="530" y="388" fill="#065F46" fontSize="12.5" fontWeight="900" textAnchor="middle">ドーム下</text>
 
                   {/* 6. 西側棟 */}
                   <rect x="645" y="235" width="83" height="275" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
