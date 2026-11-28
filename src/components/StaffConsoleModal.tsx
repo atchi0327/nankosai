@@ -1216,6 +1216,7 @@ const normalizeStageVenue = (
                   ブース情報を保存・反映
                 </button>
               </div>
+            </div>
           )}
 
           {/* ================= TAB: STAGE MANAGEMENT & OPERATIONS DASHBOARD ================= */}
