@@ -412,6 +412,21 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
             <text x="892" y="582" fill="#0F172A" fontSize="11" fontWeight="800" textAnchor="middle">資料展示室</text>
             <DoorMark x={835} y={577} orientation="v" />
           </g>
+          {/* 廊下（2層描画で交差点の仕切り線を消去） */}
+          <g stroke="#CBD5E1" strokeWidth="3" strokeLinejoin="round">
+            <rect x="155" y="152" width="665" height="28" fill="#FEF9C3" />
+            <rect x="155" y="140" width="25" height="166" fill="#FEF9C3" />
+            <rect x="303" y="152" width="30" height="398" fill="#FEF9C3" />
+            <rect x="728" y="152" width="30" height="398" fill="#FEF9C3" />
+            <rect x="495" y="152" width="70" height="34" fill="#FEF9C3" />
+          </g>
+          <g fill="#FEF9C3" stroke="none">
+            <rect x="155" y="152" width="665" height="28" />
+            <rect x="155" y="140" width="25" height="166" />
+            <rect x="303" y="152" width="30" height="398" />
+            <rect x="728" y="152" width="30" height="398" />
+            <rect x="495" y="152" width="70" height="34" />
+          </g>
         </g>
       )}
 
@@ -597,6 +612,19 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
             <text x="875" y="554" fill="#0F172A" fontSize="11" fontWeight="800" textAnchor="middle">研修室</text>
             <DoorMark x={830} y={550} orientation="v" />
           </g>
+          {/* 廊下（2層描画で交差点の仕切り線を消去） */}
+          <g stroke="#CBD5E1" strokeWidth="3" strokeLinejoin="round">
+            <rect x="230" y="152" width="580" height="28" fill="#FEF9C3" />
+            <rect x="305" y="152" width="30" height="335" fill="#FEF9C3" />
+            <rect x="705" y="152" width="30" height="350" fill="#FEF9C3" />
+            <rect x="305" y="388" width="430" height="26" fill="#FEF9C3" />
+          </g>
+          <g fill="#FEF9C3" stroke="none">
+            <rect x="230" y="152" width="580" height="28" />
+            <rect x="305" y="152" width="30" height="335" />
+            <rect x="705" y="152" width="30" height="350" />
+            <rect x="305" y="388" width="430" height="26" />
+          </g>
         </g>
       )}
 
@@ -734,6 +762,23 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
             <text x="792" y="464" fill="#334155" fontSize="9.5" fontWeight="800" textAnchor="middle">社会科準備室</text>
             <DoorMark x={745} y={460} orientation="v" />
           </g>
+          {/* 廊下（2層描画で交差点の仕切り線を消去） */}
+          <g stroke="#CBD5E1" strokeWidth="3" strokeLinejoin="round">
+            <rect x="220" y="88" width="22" height="110" fill="#FEF9C3" />
+            <rect x="798" y="88" width="22" height="110" fill="#FEF9C3" />
+            <rect x="220" y="152" width="600" height="28" fill="#FEF9C3" />
+            <rect x="295" y="152" width="32" height="295" fill="#FEF9C3" />
+            <rect x="713" y="152" width="32" height="295" fill="#FEF9C3" />
+            <rect x="295" y="416" width="450" height="30" fill="#FEF9C3" />
+          </g>
+          <g fill="#FEF9C3" stroke="none">
+            <rect x="220" y="88" width="22" height="110" />
+            <rect x="798" y="88" width="22" height="110" />
+            <rect x="220" y="152" width="600" height="28" />
+            <rect x="295" y="152" width="32" height="295" />
+            <rect x="713" y="152" width="32" height="295" />
+            <rect x="295" y="416" width="450" height="30" />
+          </g>
         </g>
       )}
 
@@ -854,6 +899,17 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
               {floor === 4 ? '第2視聴覚室' : '多目的教室5A'}
             </text>
             <DoorMark x={820} y={175} orientation="v" />
+          </g>
+          {/* 廊下（2層描画で交差点の仕切り線を消去） */}
+          <g stroke="#CBD5E1" strokeWidth="3" strokeLinejoin="round">
+            <rect x="220" y="88" width="22" height="110" fill="#FEF9C3" />
+            <rect x="798" y="88" width="22" height="110" fill="#FEF9C3" />
+            <rect x="220" y="152" width="600" height="32" fill="#FEF9C3" />
+          </g>
+          <g fill="#FEF9C3" stroke="none">
+            <rect x="220" y="88" width="22" height="110" />
+            <rect x="798" y="88" width="22" height="110" />
+            <rect x="220" y="152" width="600" height="32" />
           </g>
         </g>
       )}
