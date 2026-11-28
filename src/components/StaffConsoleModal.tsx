@@ -1,1066 +1,4 @@
-import { FESTIVAL_OFFICIAL_GUIDE } from '../data/initialData';
-import { CampusFloorBlueprint, resolveAutoPinFromLocation } from './CampusFloorBlueprint';
-import React, { useState, useEffect, useRef } from 'react';
-import {
-  Booth,
-  CongestionLevel,
-  UserSession,
-  LostItem,
-  LostItemCategory,
-  LostItemStatus,
-  BulletinPost,
-  MenuItem,
-  Announcement,
-  TimelineEvent,
-  StageStatus,
-  StampSpot,
-  StampRallyStats,
-  BoothCategory,
-  FestivalSettings,
-  checkIsBanned
-} from '../types';
-import { CongestionBadge } from './CongestionBadge';
-import {
-  X,
-  Sliders,
-  PackageSearch,
-  MessageSquare,
-  Megaphone,
-  CheckCircle2,
-  AlertCircle,
-  Plus,
-  Trash2,
-  Upload,
-  Lock,
-  Store,
-  ShieldCheck,
-  Tag,
-  Clock,
-  MapPin,
-  Utensils,
-  Image as ImageIcon,
-  Calendar,
-  Award,
-  Users,
-  Radio,
-  AlertTriangle,
-  Sparkles,
-  Check,
-  KeyRound,
-  Eye,
-  EyeOff,
-  Globe,
-  Settings,
-  ArrowUp,
-  ArrowDown,
-  Ban,
-  ToggleLeft,
-  ToggleRight,
-  HelpCircle,
-  Edit3,
-  Play,
-  Square
-} from 'lucide-react';
-import { soundManager } from '../utils/soundEffects';
-
-export type StaffConsoleTab =
-  | 'booth'
-  | 'schedule'
-  | 'lost_item'
-  | 'bulletin'
-  | 'emergency'
-  | 'stamp'
-  | 'settings'
-  | 'moderation';
-
-interface StaffConsoleModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  initialTab?: StaffConsoleTab;
-  initialSelectedBoothId?: string;
-  initialSelectedStageEventId?: string;
-  isDirectBoothEdit?: boolean;
-  currentUser: UserSession | null;
-  onOpenLogin: () => void;
-  booths: Booth[];
-onUpdateBooth: (
-    boothId: string,
-    updates: {
-      congestion?: CongestionLevel;
-      waitTimeMinutes?: number;
-      statusMessage?: string;
-      description?: string;
-      menuOrHighlights?: string[];
-      menuItems?: MenuItem[];
-      logoUrl?: string;
-      logoIcon?: string;
-      hasStamp?: boolean;
-      sns?: {
-        instagram?: string;
-        twitter?: string;
-      };
-    }
-  ) => void;
-  onCloseAllBooths?: () => void;
-  onAddNewBooth?: (newBooth: Booth) => void;
-  onDeleteBooth?: (boothId: string) => void;
-  timeline?: TimelineEvent[];
-  onUpdateStageEvent?: (eventId: string, updates: Partial<TimelineEvent>) => void;
-  onAddNewStageEvent?: (newEvent: TimelineEvent) => void;
-  onDeleteStageEvent?: (eventId: string) => void;
-  stampSpots?: StampSpot[];
-  stampStats?: StampRallyStats;
-  onAddNewStampSpot?: (newSpot: StampSpot) => void;
-  onDeleteStampSpot?: (spotId: string) => void;
-  onUpdateStampSpot?: (spotId: string, updates: Partial<StampSpot>) => void;
-  onReorderStampSpots?: (fromIndex: number, toIndex: number) => void;
-  onUpdateStampStats?: (stats: Partial<StampRallyStats>) => void;
-  lostItems: LostItem[];
-  onAddLostItem: (item: Omit<LostItem, 'id' | 'registeredAt'>) => void;
-  onUpdateLostItemStatus: (itemId: string, status: LostItemStatus) => void;
-  bulletinPosts: BulletinPost[];
-  onAddBulletinPost: (
-    newPost: Omit<BulletinPost, 'id' | 'timestamp' | 'likes' | 'likedByMe'>
-  ) => void;
-  onDeleteBulletinPost?: (postId: string) => void;
-  announcements?: Announcement[];
-  onAddAnnouncement: (
-    newAnnData: Omit<Announcement, 'id' | 'timestamp' | 'read'>
-  ) => void;
-  onDeleteAnnouncement?: (id: string) => void;
-  settings?: FestivalSettings;
-  onUpdateSettings?: (updated: Partial<FestivalSettings>) => void;
-  onToggleBanAuthor?: (authorName: string) => void;
-}
-
-const COMMON_ALLERGENS = ['卵', '乳', '小麦', 'そば', '落花生', 'えび', 'かに', '大豆', '豚肉', 'なし'];
-
-export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
-  isOpen,
-  onClose,
-  initialTab = 'booth',
- initialSelectedBoothId,
-  initialSelectedStageEventId,
-  isDirectBoothEdit = false,
-  currentUser,
-  onOpenLogin,
-  booths,
-  onUpdateBooth,
-  onCloseAllBooths,
-  onAddNewBooth,
-  onDeleteBooth,
-  timeline = [],
-  onUpdateStageEvent,
-  onAddNewStageEvent,
-  onDeleteStageEvent,
-  stampSpots = [],
-  stampStats,
-  onAddNewStampSpot,
-  onDeleteStampSpot,
-  onUpdateStampSpot,
-  onReorderStampSpots,
-  onUpdateStampStats,
-  lostItems,
-  onAddLostItem,
-  onUpdateLostItemStatus,
-  bulletinPosts,
-  onAddBulletinPost,
-  onDeleteBulletinPost,
-  announcements = [],
-  onAddAnnouncement,
-  onDeleteAnnouncement,
-  settings,
-  onUpdateSettings,
-  onToggleBanAuthor
-}) => {
-  // Determine default tab based on user role to avoid showing wrong tabs
-  const defaultTab: StaffConsoleTab = (
-    currentUser
-      ? currentUser.role === 'stage_staff'
-        ? 'schedule'
-        : currentUser.role === 'booth_staff'
-        ? 'booth'
-        : (initialTab || 'booth')
-      : (initialTab || 'booth')
-  ) as StaffConsoleTab;
-
-  const [activeTab, setActiveTab] = useState<StaffConsoleTab>(defaultTab);
-  const prevIsOpenRef = useRef<boolean>(false);
-
-  // Booth Tab state
-  const effectiveBoothId =
-    currentUser?.role === 'booth_staff' && currentUser.assignedBoothId
-      ? currentUser.assignedBoothId
-      : initialSelectedBoothId || booths[0]?.id || '';
-
-  const [selectedBoothId, setSelectedBoothId] = useState<string>(effectiveBoothId);
-  const [congestion, setCongestion] = useState<CongestionLevel>('moderate');
-  const [waitTime, setWaitTime] = useState<number>(10);
-  const [statusMessage, setStatusMessage] = useState<string>('');
-  const [descriptionText, setDescriptionText] = useState<string>('');
-  const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
-  const [highlightsText, setHighlightsText] = useState<string>('');
-  const [newBoothHighlights, setNewBoothHighlights] = useState<string>('');
-  const [editingMenuId, setEditingMenuId] = useState<string | null>(null);
-  const [editMenuName, setEditMenuName] = useState<string>('');
-  const [editMenuPrice, setEditMenuPrice] = useState<string>('');
-  const [editMenuDesc, setEditMenuDesc] = useState<string>('');
-  const [editMenuAllergens, setEditMenuAllergens] = useState<string>('');
-const [logoUrl, setLogoUrl] = useState<string | undefined>(undefined);
-  const [logoIcon, setLogoIcon] = useState<string>('🎪');
-  const [hasStamp, setHasStamp] = useState<boolean>(false);
-  const [boothSaveSuccess, setBoothSaveSuccess] = useState<string>('');
-
-// Admin New Booth Creation
-  const [isCreatingBooth, setIsCreatingBooth] = useState(false);
-  const [newBoothName, setNewBoothName] = useState('');
-  const [newBoothOrg, setNewBoothOrg] = useState('');
-  const [newBoothCategory, setNewBoothCategory] = useState<BoothCategory>('food');
-  const [newBoothLocation, setNewBoothLocation] = useState('');
-  const [newBoothDesc, setNewBoothDesc] = useState('');
-  const [newBoothHasStamp, setNewBoothHasStamp] = useState(false);
-
-  // Menu Item creation inside booth
-  const [instagramUrl, setInstagramUrl] = useState('');
-  const [twitterUrl, setTwitterUrl] = useState('');
-  const [newMenuName, setNewMenuName] = useState('');
-  const [newMenuPrice, setNewMenuPrice] = useState('');
-  const [newMenuAllergens, setNewMenuAllergens] = useState<string[]>([]);
-  const [newMenuAllergensText, setNewMenuAllergensText] = useState('');
-  const [newMenuDesc, setNewMenuDesc] = useState('');
-  const [isAddingMenu, setIsAddingMenu] = useState(false);
-
-  // Stage Tab state
-  const effectiveStageEventId =
-    currentUser?.role === 'stage_staff' && currentUser.assignedStageEventId
-      ? currentUser.assignedStageEventId
-      : initialSelectedStageEventId || timeline[0]?.id || '';
-
-  const [selectedStageEventId, setSelectedStageEventId] = useState<string>(effectiveStageEventId);
-  const [stageStatus, setStageStatus] = useState<StageStatus>('preparing');
-  const [stageDelayMinutes, setStageDelayMinutes] = useState<number>(0);
-  const [stageStatusMessage, setStageStatusMessage] = useState<string>('');
-  const [stageSaveSuccess, setStageSaveSuccess] = useState<string>('');
-
-  // Stage Event Detail Edit States
-  const [editingStageId, setEditingStageId] = useState<string | null>(null);
-  const [editStageTitle, setEditStageTitle] = useState('');
-  const [editStagePerformer, setEditStagePerformer] = useState('');
-  const [editStageDay, setEditStageDay] = useState<1 | 2>(1);
-  const [editStageStartTime, setEditStageStartTime] = useState('');
-  const [editStageEndTime, setEditStageEndTime] = useState('');
-  const [editStageVenueId, setEditStageVenueId] = useState<'gym1' | 'courtyard' | 'hall'>('gym1');
-  const [editStageCategory, setEditStageCategory] = useState<string>('吹奏楽');
-  const [editStageDesc, setEditStageDesc] = useState('');
-  const [editStageHighlights, setEditStageHighlights] = useState('');
-  // ステージ編集用SNSステート
-  const [editStageInstagram, setEditStageInstagram] = useState('');
-  const [editStageTwitter, setEditStageTwitter] = useState('');
-
-  // ブース編集用ジャンルステート
-  const [editBoothCategory, setEditBoothCategory] = useState<BoothCategory>('屋台');
-
-  // Stage Operations View States
-  const [stageOpsVenueFilter, setStageOpsVenueFilter] = useState<'all' | 'gym' | 'courtyard' | 'hall'>('all');
-  const [stageOpsDayFilter, setStageOpsDayFilter] = useState<1 | 2>(1);
-
-  // Admin New Stage Event Creation
-  const [isCreatingStageEvent, setIsCreatingStageEvent] = useState(false);
-  const [newStageTitle, setNewStageTitle] = useState('');
-  const [newStagePerformer, setNewStagePerformer] = useState('');
-  const [newStageLocation, setNewStageLocation] = useState('体育館 メインステージ');
-  const [newStageId, setNewStageId] = useState<'gym' | 'courtyard' | 'hall'>('gym');
-  const [newStageDay, setNewStageDay] = useState<1 | 2>(1);
-  const [newStageStartTime, setNewStageStartTime] = useState('14:00');
-  const [newStageEndTime, setNewStageEndTime] = useState('14:40');
-  const [newStageCategory, setNewStageCategory] = useState<'music' | 'dance' | 'theatre' | 'talk' | 'ceremony'>('music');
-  const [newStageDesc, setNewStageDesc] = useState('');
-
-  // Stamp Rally Tab State (Admin only, pure utilitarian)
-  const [isCreatingStampSpot, setIsCreatingStampSpot] = useState(false);
-  const [newSpotTitle, setNewSpotTitle] = useState('');
-  const [newSpotLocation, setNewSpotLocation] = useState('');
-  const [newSpotHint, setNewSpotHint] = useState('');
-  const [newSpotCode, setNewSpotCode] = useState('');
-  const [newSpotReward, setNewSpotReward] = useState('限定ステッカー');
-
-  const [statParticipants, setStatParticipants] = useState(stampStats?.totalParticipants || 0);
-  const [statCompletions, setStatCompletions] = useState(stampStats?.totalCompletions || 0);
-  const [statPrizesRemaining, setStatPrizesRemaining] = useState(stampStats?.prizesRemaining || 88);
-  const [statTotalPrizes, setStatTotalPrizes] = useState(stampStats?.totalPrizes || 500);
-  const [statPrizeAlertThreshold, setStatPrizeAlertThreshold] = useState(stampStats?.prizeAlertThreshold || 15);
-  const [stampSaveSuccess, setStampSaveSuccess] = useState('');
-
-  // Sync stamp stats from props
-  useEffect(() => {
-    if (stampStats) {
-      if (typeof stampStats.totalParticipants === 'number') setStatParticipants(stampStats.totalParticipants);
-      if (typeof stampStats.totalCompletions === 'number') setStatCompletions(stampStats.totalCompletions);
-      if (typeof stampStats.prizesRemaining === 'number') setStatPrizesRemaining(stampStats.prizesRemaining);
-      if (typeof stampStats.totalPrizes === 'number') setStatTotalPrizes(stampStats.totalPrizes);
-      if (typeof stampStats.prizeAlertThreshold === 'number') setStatPrizeAlertThreshold(stampStats.prizeAlertThreshold);
-    }
-  }, [stampStats]);
-
-  // Lost Item Tab state
-  const [lostTitle, setLostTitle] = useState('');
-  const [lostCategory, setLostCategory] = useState<LostItemCategory>('umbrella');
-  const [lostDesc, setLostDesc] = useState('');
-  const [lostLocation, setLostLocation] = useState('');
-  const [lostTime, setLostTime] = useState('');
-  const [lostStorage, setLostStorage] = useState('本部総合案内所（本館1F）');
-  const [lostReporter, setLostReporter] = useState('');
-  const [lostSuccess, setLostSuccess] = useState('');
-
-  // Bulletin Tab state
-  const [bulletinTag, setBulletinTag] = useState<'recommendation' | 'food' | 'stage_hype' | 'lost_item' | 'general'>('food');
-  const [bulletinContent, setBulletinContent] = useState('');
-  const [bulletinSuccess, setBulletinSuccess] = useState('');
-
-  // Emergency Announcement Tab state (Admin only)
-  const [annTitle, setAnnTitle] = useState('');
-  const [annContent, setAnnContent] = useState('');
-  const [annUrgency, setAnnUrgency] = useState<'normal' | 'important' | 'emergency'>('important');
-  const [annCategory, setAnnCategory] = useState<'general' | 'lost_item' | 'schedule_change' | 'safety' | 'booth_news'>('safety');
-  const [annSuccess, setAnnSuccess] = useState('');
-
-  // Settings Tab State (Admin only)
-  const [siteTitle, setSiteTitle] = useState(settings?.siteTitle || '第74回南高祭 公式ポータル');
-  const [siteLogoText, setSiteLogoText] = useState(settings?.logoText || '祭');
-  const [siteLogoUrl, setSiteLogoUrl] = useState<string | undefined>(settings?.logoUrl);
-  const [themeColor, setThemeColor] = useState<'coral' | 'indigo' | 'emerald' | 'amber' | 'rose'>(settings?.themeColor || 'coral');
-  const siteLogoInputRef = useRef<HTMLInputElement>(null);
-  const [editionNumber, setEditionNumber] = useState(settings?.editionNumber || 74);
-  const [subTitle, setSubTitle] = useState(settings?.subTitle || '南じゃもんじゃ');
-  const [academicYear, setAcademicYear] = useState(settings?.academicYear || '2026年度');
-  const [footerTitle, setFooterTitle] = useState(settings?.footerTitle || '北海道札幌南高等学校 第74回南高祭運営委員会');
-  const [footerSubtitle, setFooterSubtitle] = useState(settings?.footerSubtitle || '全校生徒と来場者の笑顔のために');
-const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || settings?.voteFormUrl || '');
-  const [votingButtonLabel, setVotingButtonLabel] = useState(settings?.votingButtonLabel || settings?.voteFormLabel || '南高大賞 投票フォーム');
-  const [openHoursDay1, setOpenHoursDay1] = useState(settings?.openHoursDay1 || '7/11(土) 9:00 - 16:00');
-  const [openHoursDay2, setOpenHoursDay2] = useState(settings?.openHoursDay2 || '7/12(日) 9:00 - 15:30');
-  const [publicHours, setPublicHours] = useState(settings?.publicHours || '9:00 - 16:00');
-  const [editableGuide, setEditableGuide] = useState(
-    settings?.officialGuide || FESTIVAL_OFFICIAL_GUIDE
-  );
-  
-  // Up to 3 configurable Countdowns
-  const [countdownsList, setCountdownsList] = useState<Array<{ id: string; title: string; targetTime: string }>>(() => {
-    if (settings?.countdowns && settings.countdowns.length > 0) {
-      const arr = [...settings.countdowns];
-      while (arr.length < 3) {
-        arr.push({
-          id: `cd-${arr.length + 1}`,
-          title: `カウントダウン ${arr.length + 1}`,
-          targetTime: '2026-07-11T09:00:00'
-        });
-      }
-      return arr.slice(0, 3);
-    }
-    return [
-      { id: 'cd-1', title: '南高祭 開催まで', targetTime: '2026-07-11T09:00:00' },
-      { id: 'cd-2', title: '一般公開 終了まで', targetTime: '2026-07-11T16:00:00' },
-      { id: 'cd-3', title: '後夜祭・フィナーレまで', targetTime: '2026-07-12T16:30:00' }
-    ];
-  });
-  const [activeCountdownId, setActiveCountdownId] = useState<string>(settings?.activeCountdownId || 'cd-1');
-
-  // Hall Operation Settings
-  const [hallOperationMode, setHallOperationMode] = useState<'auto_schedule' | 'manual' | 'paused'>(
-    settings?.hallOperationMode || 'auto_schedule'
-  );
-  const [gymOperationMode, setGymOperationMode] = useState<'auto_schedule' | 'manual' | 'paused'>(
-    settings?.gymOperationMode || 'manual'
-  );
-  const [courtyardOperationMode, setCourtyardOperationMode] = useState<'auto_schedule' | 'manual' | 'paused'>(
-    settings?.courtyardOperationMode || 'manual'
-  );
-  const [hallCustomName, setHallCustomName] = useState<string>(settings?.hallCustomName || 'ホール');
-  const [gymCustomName, setGymCustomName] = useState<string>(settings?.gymCustomName || '第1体育館');
-  const [courtyardCustomName, setCourtyardCustomName] = useState<string>(settings?.courtyardCustomName || '中庭');
-
-  const [settingsSuccess, setSettingsSuccess] = useState('');
-
-  // Moderation state
-  const [newBanAuthor, setNewBanAuthor] = useState('');
-  const [moderationSuccess, setModerationSuccess] = useState('');
-
-  // Stamp spot edit modal / editing state
-  const [editingSpotId, setEditingSpotId] = useState<string | null>(null);
-  const [editingSpotTitle, setEditingSpotTitle] = useState('');
-  const [editingSpotLocation, setEditingSpotLocation] = useState('');
-  const [editingSpotHint, setEditingSpotHint] = useState('');
-  // In-line confirmation states to replace window.confirm (compatible with iFrames)
-  const [confirmingDeleteBooth, setConfirmingDeleteBooth] = useState(false);
-  const [confirmingDeleteStage, setConfirmingDeleteStage] = useState(false);
-  const [confirmingDeletePostId, setConfirmingDeletePostId] = useState<string | null>(null);
-  const [confirmingDeleteSpotId, setConfirmingDeleteSpotId] = useState<string | null>(null);
-  const [confirmingDeleteAnnouncementId, setConfirmingDeleteAnnouncementId] = useState<string | null>(null);
-  const [confirmingDeleteGreetingId, setConfirmingDeleteGreetingId] = useState<string | null>(null);
-
-  // New greeting form states
-  const [isAddingGreeting, setIsAddingGreeting] = useState(false);
-  const [newGreetingTitle, setNewGreetingTitle] = useState('');
-  const [newGreetingRole, setNewGreetingRole] = useState('');
-  const [newGreetingName, setNewGreetingName] = useState('');
-  const [newGreetingMessage, setNewGreetingMessage] = useState('');
-
-  const [editingSpotCode, setEditingSpotCode] = useState('');
-  const [editingSpotIcon, setEditingSpotIcon] = useState('🏆');
-
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  // Sync settings when props change
-  useEffect(() => {
-    if (settings) {
-      setSiteTitle(settings.siteTitle);
-      setSiteLogoText(settings.logoText || '祭');
-      setSiteLogoUrl(settings.logoUrl);
-      setThemeColor(settings.themeColor || 'coral');
-      setEditionNumber(settings.editionNumber);
-      setSubTitle(settings.subTitle);
-      setAcademicYear(settings.academicYear);
-      setFooterTitle(settings.footerTitle);
-      setFooterSubtitle(settings.footerSubtitle);
-      setVotingFormUrl(settings.votingFormUrl || settings.voteFormUrl || '');
-      setVotingButtonLabel(settings.votingButtonLabel || settings.voteFormLabel || '南高大賞 投票フォーム');
-      setOpenHoursDay1(settings.openHoursDay1 || '7/11(土) 9:00 - 16:00');
-      setOpenHoursDay2(settings.openHoursDay2 || '7/12(日) 9:00 - 15:30');
-      setPublicHours(settings.publicHours || '9:00 - 16:00');
-      setGymOperationMode(settings.gymOperationMode || 'manual');
-      setCourtyardOperationMode(settings.courtyardOperationMode || 'manual');
-      setHallOperationMode(settings.hallOperationMode || 'auto_schedule');
-      setHallCustomName(settings.hallCustomName || 'ホール');
-      setGymCustomName(settings.gymCustomName || '第1体育館');
-      setCourtyardCustomName(settings.courtyardCustomName || '中庭');
-      setActiveCountdownId(settings.activeCountdownId || 'cd-1');
-
-      if (settings.officialGuide) {
-        setEditableGuide(settings.officialGuide);
-      }
-
-      if (settings.countdowns && settings.countdowns.length > 0) {
-        const arr = [...settings.countdowns];
-        while (arr.length < 3) {
-          arr.push({
-            id: `cd-${arr.length + 1}`,
-            title: `カウントダウン ${arr.length + 1}`,
-            targetTime: '2026-07-11T09:00:00'
-          });
-        }
-        setCountdownsList(arr.slice(0, 3));
-      }
-    }
-  }, [settings, isOpen]);
-
-  // Sync state when booth selection changes
-  const currentBooth = booths.find((b) => b.id === selectedBoothId) || booths[0];
-  const currentStageEvent = timeline.find((t) => t.id === selectedStageEventId) || timeline[0];
-
-    useEffect(() => {
-        if (currentBooth) {
-          setCongestion(currentBooth.congestion);
-          setWaitTime(currentBooth.waitTimeMinutes);
-          setStatusMessage(currentBooth.statusMessage || '');
-          setEditBoothCategory(currentBooth.category || '屋台');
-          setDescriptionText(currentBooth.description || '');
-          setMenuItems(currentBooth.menuItems || []);
-          setHighlightsText((currentBooth.menuOrHighlights || []).join(', '));
-          setEditingMenuId(null);
-          setLogoUrl(currentBooth.logoUrl);
-          setLogoIcon(currentBooth.logoIcon || '🎪');
-          setHasStamp(Boolean(currentBooth.hasStamp));
-          setInstagramUrl(currentBooth.sns?.instagram || '');
-          setTwitterUrl(currentBooth.sns?.twitter || '');
-        }
-      }, [selectedBoothId, currentBooth?.id, currentBooth?.congestion, isOpen]);
-
-  // Map Pin Picker states (for editing & creating booths)
-  const [pinFloor, setPinFloor] = useState<number>(currentBooth?.floor || 1);
-  const [pinCoords, setPinCoords] = useState<{ x: number; y: number } | undefined>(
-    currentBooth?.mapCoordinates
-  );
-
-  const [newBoothFloor, setNewBoothFloor] = useState<number>(1);
-  const [newBoothPinCoords, setNewBoothPinCoords] = useState<{ x: number; y: number } | undefined>(
-    undefined
-  );
-
-  // Mini-map zoom & pan state
-  const [pickerZoom, setPickerZoom] = useState<number>(1);
-  const [pickerPan, setPickerPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
-  const pickerDragRef = useRef<{ startX: number; startY: number; moved: boolean } | null>(null);
-
-  React.useEffect(() => {
-    if (currentBooth) {
-      setPinFloor(currentBooth.floor || 1);
-      setPinCoords(currentBooth.mapCoordinates);
-    }
-  }, [currentBooth?.id]);
-
-  
-  useEffect(() => {
-    if (currentStageEvent) {
-      setStageStatus(currentStageEvent.status || 'preparing');
-      setStageDelayMinutes(currentStageEvent.delayMinutes || 0);
-      setStageStatusMessage(currentStageEvent.statusMessage || '');
-    }
-  }, [selectedStageEventId, currentStageEvent?.id, isOpen]);
-
- useEffect(() => {
-    if (!isOpen) return;
-    if (initialSelectedBoothId && currentUser?.role !== 'booth_staff') {
-      setActiveTab('booth');
-      setSelectedBoothId(initialSelectedBoothId);
-    }
-  }, [isOpen, initialSelectedBoothId, currentUser?.role]);
-
-  useEffect(() => {
-    const justOpened = isOpen && !prevIsOpenRef.current;
-    prevIsOpenRef.current = isOpen;
-
-    if (!justOpened || !currentUser) return;
-
-    if (currentUser.role === 'booth_staff') {
-      setActiveTab('booth');
-      if (currentUser.assignedBoothId) {
-        setSelectedBoothId(currentUser.assignedBoothId);
-      }
-    } else if (currentUser.role === 'stage_staff') {
-      setActiveTab('schedule');
-      const targetId = initialSelectedStageEventId || currentUser.assignedStageEventId;
-      if (targetId) {
-        setSelectedStageEventId(targetId);
-        const assignedEv = timeline.find((t) => t.id === targetId);
-        if (assignedEv) {
-          setStageOpsDayFilter(assignedEv.day);
-          const vId = (assignedEv.stageId as string) === 'gym' ? 'gym1' : assignedEv.stageId;
-          setStageOpsVenueFilter(vId as any);
-          handleStartEditStageDetail(assignedEv);
-        }
-      }
-    } else {
-      if (initialTab) setActiveTab(initialTab);
-      if (initialSelectedBoothId) setSelectedBoothId(initialSelectedBoothId);
-      if (initialSelectedStageEventId) {
-        setSelectedStageEventId(initialSelectedStageEventId);
-        const targetEv = timeline.find((t) => t.id === initialSelectedStageEventId);
-        if (targetEv) {
-          setStageOpsDayFilter(targetEv.day);
-          const vId = (targetEv.stageId as string) === 'gym' ? 'gym1' : targetEv.stageId;
-          setStageOpsVenueFilter(vId as any);
-          handleStartEditStageDetail(targetEv);
-        }
-      }
-    }
-  }, [isOpen, currentUser, initialTab, initialSelectedBoothId, initialSelectedStageEventId]);
-
-  if (!isOpen) return null;
-
-  // Not logged in gatekeeper
-  if (!currentUser) {
-    return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
-        <div className="bg-white rounded-3xl max-w-md w-full p-6 text-center space-y-4 shadow-xl border-4 border-[#4ECDC4]">
-          <div className="w-14 h-14 rounded-2xl bg-[#FFF0F0] flex items-center justify-center mx-auto text-[#FF6B6B] border-2 border-[#FF6B6B]/40">
-            <Lock className="w-7 h-7" />
-          </div>
-          <h3 className="font-black text-xl text-[#2F2F2F]">関係者・係員ログインが必要です</h3>
-          <p className="text-xs text-slate-600 leading-relaxed font-medium">
-            混雑更新、完売管理、公演進行、パスワード変更は関係者専用の機能です。
-          </p>
-          <div className="flex gap-2 pt-2">
-            <button
-              onClick={onClose}
-              className="w-full py-2.5 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl hover:bg-slate-200 cursor-pointer"
-            >
-              閉じる
-            </button>
-            <button
-              onClick={() => {
-                onClose();
-                onOpenLogin();
-              }}
-              className="w-full py-2.5 bg-[#2F2F2F] text-[#FFE66D] text-xs font-bold rounded-xl hover:bg-black cursor-pointer"
-            >
-              ログイン画面を開く
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-// --- Handlers for Booth management ---
-  const handleSaveBooth = () => {
-    if (!currentBooth) return;
-    const parsedHighlights = highlightsText
-      .split(/[,、]/)
-      .map((s) => s.trim())
-      .filter(Boolean);
-
-    const ig = instagramUrl.trim();
-    const tw = twitterUrl.trim();
-
-    onUpdateBooth(currentBooth.id, {
-      category: editBoothCategory,
-      congestion,
-      waitTimeMinutes: waitTime,
-      statusMessage: statusMessage.trim() || '混雑状況を更新しました',
-      description: descriptionText.trim(),
-      menuOrHighlights: parsedHighlights,
-      menuItems,
-      logoUrl,
-      logoIcon,
-      hasStamp,
-      floor: pinFloor,
-      mapCoordinates: pinCoords,
-      sns: ig || tw ? { instagram: ig || undefined, twitter: tw || undefined } : undefined
-    });
-
-    setBoothSaveSuccess('ブース情報（ジャンル・混雑・スタンプ設定・ロゴ）を保存しました');
-    setTimeout(() => setBoothSaveSuccess(''), 2500);
-  };
-  
-  const handleToggleSoldOut = (menuId: string) => {
-    const updated = menuItems.map((m) =>
-      m.id === menuId ? { ...m, isSoldOut: !m.isSoldOut } : m
-    );
-    setMenuItems(updated);
-    onUpdateBooth(selectedBoothId, { menuItems: updated });
-    soundManager.playClick();
-  };
-
-  const handleDeleteMenuItem = (menuId: string) => {
-    const updated = menuItems.filter((m) => m.id !== menuId);
-    setMenuItems(updated);
-    onUpdateBooth(selectedBoothId, { menuItems: updated });
-  };
-
-  const formatPriceWithYen = (raw: string) => {
-    const cleaned = raw.trim().replace(/^[¥￥]/, '').replace(/円$/, '').trim();
-    if (!cleaned) return '¥0';
-    return `¥${cleaned}`;
-  };
-
-  const handleAddNewMenuItem = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newMenuName.trim()) return;
-
-    const parsedAllergens = newMenuAllergensText
-      .split(/[,、]/)
-      .map((s) => s.trim())
-      .filter(Boolean);
-
-    const newItem: MenuItem = {
-      id: `menu-${Date.now()}`,
-      name: newMenuName.trim(),
-      price: formatPriceWithYen(newMenuPrice),
-      isSoldOut: false,
-      allergens: parsedAllergens.length > 0 ? parsedAllergens : ['なし'],
-      description: newMenuDesc.trim() || undefined
-    };
-
-    const updated = [...menuItems, newItem];
-    setMenuItems(updated);
-    onUpdateBooth(selectedBoothId, { menuItems: updated });
-
-    setNewMenuName('');
-    setNewMenuPrice('');
-    setNewMenuAllergens([]);
-    setNewMenuAllergensText('');
-    setNewMenuDesc('');
-    setIsAddingMenu(false);
-  };
-
-  const handlePasteLogo = async () => {
-    try {
-      const items = await navigator.clipboard.read();
-      for (const item of items) {
-        const imageType = item.types.find((t) => t.startsWith('image/'));
-        if (imageType) {
-          const blob = await item.getType(imageType);
-          const reader = new FileReader();
-          reader.onload = () => {
-            const result = reader.result as string;
-            setLogoUrl(result);
-            if (currentBooth) {
-              onUpdateBooth(selectedBoothId, { logoUrl: result });
-            }
-          };
-          reader.readAsDataURL(blob);
-          return;
-        }
-      }
-      alert('クリップボードに画像が見つかりませんでした。画像をコピーしてから押してください。');
-    } catch {
-      alert('画像の貼り付けが許可されていません。ブラウザのクリップボード権限を確認してください。');
-    }
-  };
-
-  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const dataUrl = event.target?.result as string;
-      setLogoUrl(dataUrl);
-      if (currentBooth) {
-        onUpdateBooth(selectedBoothId, { logoUrl: dataUrl });
-      }
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleCreateBooth = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newBoothName.trim() || !onAddNewBooth) return;
-
-    const newBooth: Booth = {
-      id: `booth-${Date.now()}`,
-      name: newBoothName.trim(),
-      organization: newBoothOrg.trim() || '有志団体',
-      category: newBoothCategory,
-      buildingId: 'building-1',
-      floor: newBoothFloor,
-      locationName: newBoothLocation.trim() || `${newBoothFloor}F`,
-      mapCoordinates: newBoothPinCoords,
-      description: newBoothDesc.trim(),
-      menuOrHighlights: newBoothHighlights
-        .split(/[,、]/)
-        .map((s) => s.trim())
-        .filter(Boolean),
-      menuItems: [],
-      logoIcon: '🎪',
-      congestion: 'vacant',
-      waitTimeMinutes: 0,
-      statusMessage: 'オープンしました！ぜひお越しください！',
-      lastUpdated: new Date().toISOString(),
-      hasStamp: newBoothHasStamp,
-      stampSecretCode: `ST-${Math.floor(1000 + Math.random() * 9000)}`,
-      favoriteCount: 0
-    };
-
-    onAddNewBooth(newBooth);
-    setSelectedBoothId(newBooth.id);
-    setNewBoothName('');
-    setNewBoothOrg('');
-    setNewBoothLocation('');
-    setNewBoothHighlights('');
-    setNewBoothHasStamp(false);
-    setIsCreatingBooth(false);
-    soundManager.playSuccess();
-  };
-  
-  const handleDeleteCurrentBooth = () => {
-    if (!currentBooth || !onDeleteBooth) return;
-    onDeleteBooth(currentBooth.id);
-    const remaining = booths.filter((b) => b.id !== currentBooth.id);
-    if (remaining.length > 0) {
-      setSelectedBoothId(remaining[0].id);
-    }
-    setConfirmingDeleteBooth(false);
-    setBoothSaveSuccess('ブースを削除しました');
-  };
-  
-  // Mini-map schematic renderer for pin placement in Staff Console
-  const renderPinPickerMap = (
-    floor: number,
-    onChangeFloor: (f: number) => void,
-    coords: { x: number; y: number } | undefined,
-    onChangeCoords: (c: { x: number; y: number } | undefined) => void,
-    locationHint?: string
-  ) => {
-    const placePinAtClientPoint = (svgEl: SVGSVGElement, clientX: number, clientY: number) => {
-      const ctm = svgEl.getScreenCTM();
-      if (!ctm) return;
-      const pt = svgEl.createSVGPoint();
-      pt.x = clientX;
-      pt.y = clientY;
-      // Converts screen click directly into 0..1040 x 0..680 SVG coordinates regardless of aspect ratio or zoom
-      const svgPt = pt.matrixTransform(ctm.inverse());
-
-      const normX = Math.min(Math.max(Math.round(((svgPt.x - 70) / 900) * 1000) / 10, 0), 100);
-      const normY = Math.min(Math.max(Math.round(((svgPt.y - 50) / 560) * 1000) / 10, 0), 100);
-      soundManager.playPop();
-      onChangeCoords({ x: normX, y: normY });
-    };
-
-    const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
-      pickerDragRef.current = {
-        startX: e.clientX - pickerPan.x,
-        startY: e.clientY - pickerPan.y,
-        moved: false
-      };
-    };
-
-    const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
-      if (!pickerDragRef.current) return;
-      const dx = e.clientX - (pickerDragRef.current.startX + pickerPan.x);
-      const dy = e.clientY - (pickerDragRef.current.startY + pickerPan.y);
-      if (Math.hypot(dx, dy) > 5) {
-        pickerDragRef.current.moved = true;
-      }
-      if (pickerDragRef.current.moved && pickerZoom > 1) {
-        setPickerPan({
-          x: e.clientX - pickerDragRef.current.startX,
-          y: e.clientY - pickerDragRef.current.startY
-        });
-      }
-    };
-
-    const handlePointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
-      if (pickerDragRef.current && !pickerDragRef.current.moved) {
-        placePinAtClientPoint(e.currentTarget, e.clientX, e.clientY);
-      }
-      pickerDragRef.current = null;
-    };
-
-    const pinSvgX = coords ? (coords.x / 100) * 900 + 70 : 0;
-    const pinSvgY = coords ? (coords.y / 100) * 560 + 50 : 0;
-
-    return (
-      <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-2.5">
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <label className="text-xs font-black text-slate-700 flex items-center gap-1.5">
-            <span>📍 校内マップ上のピン位置（タップで配置）</span>
-          </label>
-          <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-slate-200">
-            {[1, 2, 3, 4, 5].map((f) => (
-              <button
-                key={f}
-                type="button"
-                onClick={() => onChangeFloor(f)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-black transition-all cursor-pointer ${
-                  floor === f ? 'bg-[#FF6B6B] text-white' : 'text-slate-600 hover:bg-slate-100'
-                }`}
-              >
-                {f}F
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between flex-wrap gap-2 text-[11px]">
-          {coords ? (
-            <span className="font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
-              ✅ {floor}F にピン配置中（X: {coords.x}%, Y: {coords.y}%）
-            </span>
-          ) : (
-            <span className="font-bold text-slate-500 bg-white px-2.5 py-1 rounded-lg border border-slate-200">
-              未指定（公開マップには表示されません）
-            </span>
-          )}
-          <div className="flex items-center gap-2.5">
-            {locationHint && (
-              <button
-                type="button"
-                onClick={() => {
-                  const resolved = resolveAutoPinFromLocation(locationHint);
-                  if (resolved) {
-                    soundManager.playPop();
-                    onChangeFloor(resolved.floor);
-                    onChangeCoords(resolved.coords);
-                  } else {
-                    alert(`「${locationHint}」に一致する教室が見つかりませんでした。下のマップを直接タップして配置してください。`);
-                  }
-                }}
-                className="px-2.5 py-1 bg-[#4ECDC4]/20 hover:bg-[#4ECDC4]/30 text-[#00796B] font-black rounded-lg border border-[#4ECDC4] cursor-pointer"
-              >
-                ✨ 「{locationHint}」へ自動配置
-              </button>
-            )}
-            {coords && (
-              <button
-                type="button"
-                onClick={() => onChangeCoords(undefined)}
-                className="text-red-600 font-bold hover:underline cursor-pointer"
-              >
-                ピンを解除（非表示にする）
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div className="relative bg-slate-900 rounded-xl p-1.5 border-2 border-[#4ECDC4] overflow-hidden">
-          {/* Picker Zoom Controls */}
-          <div className="absolute top-3 right-3 z-20 flex items-center gap-1 bg-slate-800/90 backdrop-blur-xs p-1 rounded-lg border border-white/20 text-white text-xs font-bold">
-            <button
-              type="button"
-              onClick={() => setPickerZoom((z) => Math.min(z + 0.5, 3.5))}
-              className="px-2 py-1 hover:bg-white/20 rounded cursor-pointer"
-              title="拡大"
-            >
-              ＋
-            </button>
-            <span className="px-1 text-[10px] font-mono">{Math.round(pickerZoom * 100)}%</span>
-            <button
-              type="button"
-              onClick={() => {
-                setPickerZoom((z) => {
-                  const next = Math.max(z - 0.5, 1);
-                  if (next === 1) setPickerPan({ x: 0, y: 0 });
-                  return next;
-                });
-              }}
-              className="px-2 py-1 hover:bg-white/20 rounded cursor-pointer"
-              title="縮小"
-            >
-              −
-            </button>
-            {pickerZoom > 1 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setPickerZoom(1);
-                  setPickerPan({ x: 0, y: 0 });
-                }}
-                className="px-1.5 py-1 text-[10px] bg-white/15 hover:bg-white/25 rounded cursor-pointer"
-              >
-                リセット
-              </button>
-            )}
-          </div>
-
-          <div className="w-full h-60 sm:h-72 overflow-hidden flex items-center justify-center touch-none">
-            <div
-              style={{
-                transform: `translate(${pickerPan.x}px, ${pickerPan.y}px) scale(${pickerZoom})`,
-                transformOrigin: 'center center'
-              }}
-              className="w-full h-full flex items-center justify-center"
-            >
-              <svg
-                viewBox="0 0 1040 680"
-                onPointerDown={handlePointerDown}
-                onPointerMove={handlePointerMove}
-                onPointerUp={handlePointerUp}
-                className="w-full h-full bg-[#F1F5F9] rounded-lg cursor-crosshair select-none"
-              >
-                <text x="36" y="54" fill="#0F172A" fontSize="28" fontWeight="900">{floor}F</text>
-                <text x="90" y="52" fill="#475569" fontSize="13" fontWeight="800">
-                  配置したい教室・場所をタップ（＋ボタンで拡大・ドラッグで移動）
-                </text>
-
-                <CampusFloorBlueprint floor={floor} isMini />
-                
-                {/* Pin marker preview ONLY when coords are set */}
-                {coords && (
-                  <g transform={`translate(${pinSvgX}, ${pinSvgY})`}>
-                    <circle r="24" fill="#FF6B6B" opacity="0.3" />
-                    <circle r="15" fill="#FF6B6B" stroke="#FFFFFF" strokeWidth="3" />
-                    <text x="0" y="5" fill="#FFFFFF" fontSize="12" fontWeight="900" textAnchor="middle">📍</text>
-                  </g>
-                )}
-              </svg>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  };
-
-  
-  // --- Handlers for Stage Event management ---
-  const handleQuickStartStage = (event: TimelineEvent) => {
-    // Automatically calculate delay: current clock minutes vs scheduled start time minutes
-    let computedDelay = 0;
-    try {
-      const parts = event.startTime.split(':');
-      if (parts.length >= 2) {
-        const schedH = parseInt(parts[0], 10);
-        const schedM = parseInt(parts[1], 10);
-        const now = new Date();
-        const currentTotal = now.getHours() * 60 + now.getMinutes();
-        const schedTotal = schedH * 60 + schedM;
-        computedDelay = Math.max(0, currentTotal - schedTotal);
-      }
-    } catch {
-      computedDelay = event.delayMinutes || 0;
-    }
-
-    soundManager.playPop();
-    if (onUpdateStageEvent) {
-      onUpdateStageEvent(event.id, {
-        status: 'in_progress',
-        delayMinutes: computedDelay,
-        statusMessage: '🔴 只今本番ステージ進行中！'
-      });
-    }
-    setStageSaveSuccess(`「${event.performer}」の公演を開始しました（遅延: +${computedDelay}分 自動計算）`);
-    setTimeout(() => setStageSaveSuccess(''), 3000);
-  };
-
-  const handleQuickEndStage = (event: TimelineEvent) => {
-    soundManager.playCelebration();
-    if (onUpdateStageEvent) {
-      onUpdateStageEvent(event.id, {
-        status: 'ended',
-        statusMessage: '本公演は終了いたしました。ありがとうございました！'
-      });
-    }
-    setStageSaveSuccess(`「${event.performer}」の公演を終了に設定しました`);
-    setTimeout(() => setStageSaveSuccess(''), 3000);
-  };
-
-  const handleQuickPreparingStage = (event: TimelineEvent) => {
-    soundManager.playPop();
-    if (onUpdateStageEvent) {
-      onUpdateStageEvent(event.id, {
-        status: 'preparing',
-        statusMessage: '開場前・準備中'
-      });
-    }
-    setStageSaveSuccess(`「${event.performer}」を準備中に戻しました`);
-    setTimeout(() => setStageSaveSuccess(''), 3000);
-  };
-
-  const handleQuickAdjustDelay = (event: TimelineEvent, delta: number) => {
-    const newDelay = Math.max(0, (event.delayMinutes || 0) + delta);
-    if (onUpdateStageEvent) {
-      onUpdateStageEvent(event.id, {
-        delayMinutes: newDelay
-      });
-    }
-    setStageSaveSuccess(`遅延時間を ${newDelay}分 に更新しました`);
-    setTimeout(() => setStageSaveSuccess(''), 2500);
-  };
-
-  const handleQuickResetDelay = (event: TimelineEvent) => {
-    if (onUpdateStageEvent) {
-      onUpdateStageEvent(event.id, {
-        delayMinutes: 0
-      });
-    }
-    setStageSaveSuccess(`定刻通りの進行（遅れ0分）にリセットしました`);
-    setTimeout(() => setStageSaveSuccess(''), 2500);
-  };
-
-  const handleQuickUpdateMessage = (event: TimelineEvent, message: string) => {
-    if (onUpdateStageEvent) {
-      onUpdateStageEvent(event.id, {
-        statusMessage: message
-      });
-    }
-    setStageSaveSuccess(`来場者向けメッセージを更新しました`);
-    setTimeout(() => setStageSaveSuccess(''), 2000);
-  };
-
- const handleSaveStageEvent = () => {
-    if (!currentStageEvent || !onUpdateStageEvent) return;
-
-    onUpdateStageEvent(selectedStageEventId, {
-      status: stageStatus,
-      delayMinutes: Number(stageDelayMinutes) || 0,
-      statusMessage: stageStatusMessage.trim() || undefined
-    });
-
-    setStageSaveSuccess('公演の進行状況（ステータス・遅延）を更新しました');
-    setTimeout(() => setStageSaveSuccess(''), 2500);
-  };
-  
-  const normalizeStageVenue = (
+const normalizeStageVenue = (
     stageId?: string,
     stageLocation?: string,
     currentSettings?: FestivalSettings
@@ -1085,15 +23,20 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
     setEditStageCategory(ev.category || '吹奏楽');
     setEditStageDesc(ev.description || '');
     setEditStageHighlights((ev.highlights || []).join(', '));
+    setEditStageInstagram(ev.sns?.instagram || '');
+    setEditStageTwitter(ev.sns?.twitter || '');
   };
 
   const handleSaveStageDetail = (eventId: string) => {
+    if (!onUpdateStageEvent) return;
     const parsedHighlights = editStageHighlights
       .split(/[,、]/)
       .map((s) => s.trim())
       .filter(Boolean);
 
     const venueInfo = normalizeStageVenue(editStageVenueId, undefined, settings);
+    const ig = editStageInstagram.trim();
+    const tw = editStageTwitter.trim();
 
     onUpdateStageEvent(eventId, {
       title: editStageTitle.trim(),
@@ -1105,11 +48,12 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
       stageLocation: venueInfo.label,
       category: editStageCategory as any,
       description: editStageDesc.trim(),
-      highlights: parsedHighlights
+      highlights: parsedHighlights,
+      sns: ig || tw ? { instagram: ig || undefined, twitter: tw || undefined } : undefined
     });
 
     setEditingStageId(null);
-    setStageSaveSuccess('公演詳細（日程・時間・会場・ジャンル・紹介文）を保存しました');
+    setStageSaveSuccess('公演詳細（日程・時間・会場・ジャンル・紹介文・SNS）を保存しました');
     setTimeout(() => setStageSaveSuccess(''), 2500);
     soundManager.playSuccess();
   };
@@ -1657,9 +601,17 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                       <option value="脱出ゲーム">🧪 脱出ゲーム</option>
                     </select>
                     <input
-                      placeholder="配置場所（本館 2F 等）"
+                      placeholder="配置場所（本館 2F 201教室 等）"
                       value={newBoothLocation}
-                      onChange={(e) => setNewBoothLocation(e.target.value)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setNewBoothLocation(val);
+                        const resolved = resolveAutoPinFromLocation(val);
+                        if (resolved) {
+                          setNewBoothFloor(resolved.floor);
+                          setNewBoothPinCoords(resolved.coords);
+                        }
+                      }}
                       className="p-2 bg-white border border-slate-300 rounded-xl font-bold"
                     />
                     <input
@@ -1688,15 +640,6 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                       )}
                     </div>
                   </div>
-                  <div className="sm:col-span-2">
-                      {renderPinPickerMap(
-                        newBoothFloor,
-                        setNewBoothFloor,
-                        newBoothPinCoords,
-                        setNewBoothPinCoords,
-                        newBoothLocation
-                      )}
-                    </div>
 
                   <div className="flex justify-end gap-2 pt-1">
                     <button
@@ -1716,6 +659,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                 </form>
               )}
 
+              
               {/* Admin Bulk Close All Booths */}
               {currentUser?.role === 'admin' && onCloseAllBooths && (
                 <div className="p-3 bg-purple-50 border border-purple-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -1805,6 +749,34 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                     className="w-full p-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-bold mt-1"
                   />
                 </div>
+
+                {/* 企画ジャンル変更 */}
+                <div className="sm:col-span-3 space-y-1.5">
+                  <label className="text-xs font-black text-slate-700">
+                    企画ジャンル（パンフレット表記）
+                  </label>
+                  <select
+                    value={editBoothCategory}
+                    onChange={(e) => setEditBoothCategory(e.target.value as BoothCategory)}
+                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm font-bold text-slate-800"
+                  >
+                    <option value="屋台">🍳 屋台</option>
+                    <option value="クラブ">🎺 クラブ</option>
+                    <option value="有志団体">✨ 有志団体</option>
+                    <option value="飲食店">☕ 飲食店</option>
+                    <option value="縁日">🎯 縁日</option>
+                    <option value="お化け屋敷">👻 お化け屋敷</option>
+                    <option value="アトラクション">🎪 アトラクション</option>
+                    <option value="カジノ">♠️ カジノ</option>
+                    <option value="脱出ゲーム">🧪 脱出ゲーム</option>
+                  </select>
+                </div>
+
+                {/* Booth Description */}
+                <div className="sm:col-span-3 space-y-1.5">
+                  <label className="text-xs font-black text-slate-700">
+                    企画紹介・説明文
+                  </label>
                 
                 {/* Booth Description */}
                 <div className="sm:col-span-3 space-y-1.5">
@@ -2826,6 +1798,33 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                                   className="w-full p-2 bg-white border border-slate-300 rounded-lg font-bold mt-0.5"
                                 />
                               </div>
+
+                              <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                                <div>
+                                  <label className="font-bold text-pink-700 text-[11px]">
+                                    Instagram URL（設定するとタイムテーブルにアイコン表示）
+                                  </label>
+                                  <input
+                                    type="url"
+                                    value={editStageInstagram}
+                                    onChange={(e) => setEditStageInstagram(e.target.value)}
+                                    placeholder="https://www.instagram.com/..."
+                                    className="w-full p-2 bg-white border border-slate-300 rounded-lg font-bold mt-0.5"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="font-bold text-slate-700 text-[11px]">
+                                    X (旧Twitter) URL（設定するとタイムテーブルにアイコン表示）
+                                  </label>
+                                  <input
+                                    type="url"
+                                    value={editStageTwitter}
+                                    onChange={(e) => setEditStageTwitter(e.target.value)}
+                                    placeholder="https://x.com/..."
+                                    className="w-full p-2 bg-white border border-slate-300 rounded-lg font-bold mt-0.5"
+                                  />
+                                </div>
+                              </div>
                             </div>
 
                             <div className="flex justify-end gap-2 pt-1">
@@ -2917,8 +1916,8 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                                   +10分
                                 </button>
                               </div>
-                              
 
+                              
                               {/* Status & Message Quick Toggle */}
                               <div className="flex items-center gap-1.5">
                                 <select
