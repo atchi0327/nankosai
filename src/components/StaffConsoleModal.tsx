@@ -253,6 +253,12 @@ const [logoUrl, setLogoUrl] = useState<string | undefined>(undefined);
   const [editStageCategory, setEditStageCategory] = useState<string>('吹奏楽');
   const [editStageDesc, setEditStageDesc] = useState('');
   const [editStageHighlights, setEditStageHighlights] = useState('');
+  // ステージ編集用SNSステート
+  const [editStageInstagram, setEditStageInstagram] = useState('');
+  const [editStageTwitter, setEditStageTwitter] = useState('');
+
+  // ブース編集用ジャンルステート
+  const [editBoothCategory, setEditBoothCategory] = useState<BoothCategory>('屋台');
 
   // Stage Operations View States
   const [stageOpsVenueFilter, setStageOpsVenueFilter] = useState<'all' | 'gym' | 'courtyard' | 'hall'>('all');
@@ -456,6 +462,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
           setCongestion(currentBooth.congestion);
           setWaitTime(currentBooth.waitTimeMinutes);
           setStatusMessage(currentBooth.statusMessage || '');
+          setEditBoothCategory(currentBooth.category || '屋台');
           setDescriptionText(currentBooth.description || '');
           setMenuItems(currentBooth.menuItems || []);
           setHighlightsText((currentBooth.menuOrHighlights || []).join(', '));
@@ -592,10 +599,11 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
       .map((s) => s.trim())
       .filter(Boolean);
 
-const ig = instagramUrl.trim();
+    const ig = instagramUrl.trim();
     const tw = twitterUrl.trim();
 
     onUpdateBooth(currentBooth.id, {
+      category: editBoothCategory,
       congestion,
       waitTimeMinutes: waitTime,
       statusMessage: statusMessage.trim() || '混雑状況を更新しました',
@@ -610,7 +618,7 @@ const ig = instagramUrl.trim();
       sns: ig || tw ? { instagram: ig || undefined, twitter: tw || undefined } : undefined
     });
 
-    setBoothSaveSuccess('ブース情報（混雑・スタンプ設定・ロゴ）を保存しました');
+    setBoothSaveSuccess('ブース情報（ジャンル・混雑・スタンプ設定・ロゴ）を保存しました');
     setTimeout(() => setBoothSaveSuccess(''), 2500);
   };
   
@@ -1051,7 +1059,7 @@ const ig = instagramUrl.trim();
     setStageSaveSuccess('公演の進行状況（ステータス・遅延）を更新しました');
     setTimeout(() => setStageSaveSuccess(''), 2500);
   };
-
+  
   const normalizeStageVenue = (
     stageId?: string,
     stageLocation?: string,
