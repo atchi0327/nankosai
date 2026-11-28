@@ -276,22 +276,48 @@ const computeCampusRoute = (
   return { pointsByFloor, steps, fromFloor: start.floor, toFloor: goal.floor, stairUsed };
 };
 
+const GENRE_META_MAP: Record<string, { label: string; emoji: string; badgeClass: string }> = {
+  '屋台': { label: '屋台', emoji: '🍳', badgeClass: 'bg-white text-slate-800 border-slate-300' },
+  'クラブ': { label: 'クラブ', emoji: '🎺', badgeClass: 'bg-sky-50 text-sky-900 border-sky-300' },
+  '有志団体': { label: '有志団体', emoji: '✨', badgeClass: 'bg-purple-50 text-purple-900 border-purple-300' },
+  '飲食店': { label: '飲食店', emoji: '☕', badgeClass: 'bg-white text-slate-800 border-slate-300' },
+  '縁日': { label: '縁日', emoji: '🎯', badgeClass: 'bg-fuchsia-50 text-fuchsia-900 border-fuchsia-300' },
+  'お化け屋敷': { label: 'お化け屋敷', emoji: '👻', badgeClass: 'bg-indigo-50 text-indigo-900 border-indigo-300' },
+  'アトラクション': { label: 'アトラクション', emoji: '🎪', badgeClass: 'bg-blue-50 text-blue-900 border-blue-300' },
+  'カジノ': { label: 'カジノ', emoji: '♠️', badgeClass: 'bg-violet-50 text-violet-900 border-violet-300' },
+  '脱出ゲーム': { label: '脱出ゲーム', emoji: '🧪', badgeClass: 'bg-cyan-50 text-cyan-900 border-cyan-300' }
+};
+
+const getBoothGenreMeta = (category?: string) => {
+  if (category && GENRE_META_MAP[category]) {
+    return GENRE_META_MAP[category];
+  }
+  return {
+    label: category || '企画・展示',
+    emoji: '🎪',
+    badgeClass: 'bg-white text-slate-800 border-slate-300'
+  };
+};
+
 interface CampusMapProps {
   booths: Booth[];
   buildings: Building[];
   facilities: FacilityMarker[];
   selectedBoothId: string | null;
   onSelectBooth: (boothId: string | null) => void;
+  onSelectBoothForDetail?: (booth: Booth) => void;
   onOpenBoothManager: (boothId: string) => void;
   onCollectStamp?: (boothId: string) => void;
   favorites: string[];
   onToggleFavorite: (boothId: string) => void;
+  themeColor?: string;
 }
 
 export const CampusMap: React.FC<CampusMapProps> = ({
   booths,
   selectedBoothId,
   onSelectBooth,
+  onSelectBoothForDetail,
   onOpenBoothManager,
   favorites,
   onToggleFavorite
@@ -866,11 +892,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                   pinStroke = '#92400E';
                 }
 
-                // カテゴリ・ブース内容からアイコン種別を判定（日本語ジャンル完全対応）
-                const searchSource = `${booth.category || ''} ${booth.genre || ''} ${booth.name || ''} ${booth.description || ''} ${(booth.menuOrHighlights || []).join(' ')}`;
-                const isAttraction = /お化け屋敷|脱出ゲーム|カジノ|縁日|アトラクション|体験|迷路|射的|クイズ|プラネタリウム/.test(searchSource);
-                const isFood = /飲食店|屋台|カフェ|喫茶|食品|模擬店|販売|ジュース|パン|お菓子|焼き|アイス|カレー/.test(searchSource);
-                const isStage = /第1体育館|第１体育館|1Fホール|ストリートパフォーマンス|ステージ|音楽|ライブ|発表|劇|ダンス|吹奏楽|演奏|バンド|合唱|演劇/.test(searchSource);
+                const genreMeta = getBoothGenreMeta(booth.category);
 
                 return (
                   <g
@@ -878,11 +900,12 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                     transform={`translate(${svgX}, ${svgY}) scale(${isSelected ? 1.25 : 1})`}
                     onClick={(e) => {
                       e.stopPropagation();
+                      soundManager.playPop();
                       onSelectBooth(booth.id);
                     }}
                     className="cursor-pointer transition-transform duration-150"
                   >
-                    {/* 混雑・大行列のときのみパルス波紋を表示（選択中は波紋を出さない） */}
+                    {/* 混雑・大行列のときのみパルス波紋を表示 */}
                     {isBusy && (
                       <circle
                         cx="0"
@@ -894,50 +917,31 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                       />
                     )}
 
-                    {/* ドロップ型ピン本体（先端 (0,0) が座標に刺さり、上側に伸びる） */}
+                    {/* ドロップ型ピン本体（外枠の色＝混雑状況、内側の白丸＝ジャンルアイコン） */}
                     <path
                       d="M 0 0 C -10 -10 -15 -18 -15 -26 A 15 15 0 1 1 15 -26 C 15 -18 10 -10 0 0 Z"
                       fill={pinColor}
                       stroke={isSelected ? '#FFFFFF' : pinStroke}
                       strokeWidth={isSelected ? '2.8' : '1.8'}
                     />
+                    <circle cx="0" cy="-26" r="11" fill="#FFFFFF" />
+                    <text
+                      x="0"
+                      y="-21"
+                      fontSize="13.5"
+                      textAnchor="middle"
+                      style={{ userSelect: 'none' }}
+                    >
+                      {genreMeta.emoji}
+                    </text>
 
-                    {/* カテゴリ別の白抜きアイコン（ピン上部 y=-26 中心） */}
-                    {isAttraction ? (
-                      /* アトラクション・体験：稲妻アイコン */
-                      <path
-                        d="M 1 -35 L -6 -25 H 0 L -2 -17 L 6 -27 H 0 Z"
-                        fill="#FFFFFF"
-                      />
-                    ) : isFood ? (
-                      /* 飲食・カフェ：カップアイコン */
-                      <g fill="#FFFFFF">
-                        <rect x="-5" y="-31" width="10" height="9" rx="1.5" />
-                        <path d="M 5 -29 H 7.5 A 2 2 0 0 1 7.5 -24 H 5" fill="none" stroke="#FFFFFF" strokeWidth="1.6" />
-                      </g>
-                    ) : isStage ? (
-                      /* ステージ・音楽：音符アイコン */
-                      <g fill="#FFFFFF">
-                        <circle cx="-3" cy="-21" r="2.6" />
-                        <circle cx="4" cy="-23" r="2.6" />
-                        <path d="M -0.8 -21 V -32 L 6.2 -34 V -23" fill="none" stroke="#FFFFFF" strokeWidth="1.8" />
-                      </g>
-                    ) : (
-                      /* 展示・学術（デフォルト）：展示パネルアイコン */
-                      <g fill="none" stroke="#FFFFFF" strokeWidth="1.8">
-                        <rect x="-6" y="-32" width="12" height="10" rx="1.5" />
-                        <circle cx="-2.5" cy="-28.5" r="1" fill="#FFFFFF" stroke="none" />
-                        <path d="M -5 -24 L -1 -27.5 L 2 -25 L 5 -28" strokeLinecap="round" strokeLinejoin="round" />
-                      </g>
-                    )}
-
-                    {/* 選択中のみブース名の吹き出しラベルをピン上部に表示 */}
+                    {/* 選択中のみジャンル＋ブース名の吹き出しラベルをピン上部に表示 */}
                     {isSelected && (
                       <g transform="translate(0, -48)">
                         <rect
-                          x="-58"
+                          x="-70"
                           y="-16"
-                          width="116"
+                          width="140"
                           height="20"
                           rx="6"
                           fill="#0F172A"
@@ -952,7 +956,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                           fontWeight="800"
                           textAnchor="middle"
                         >
-                          {booth.name.length > 10 ? `${booth.name.slice(0, 10)}…` : booth.name}
+                          {`${genreMeta.emoji} ${booth.name.length > 9 ? `${booth.name.slice(0, 9)}…` : booth.name}`}
                         </text>
                       </g>
                     )}
@@ -974,8 +978,9 @@ export const CampusMap: React.FC<CampusMapProps> = ({
       </div>
 
       {/* 混雑度・アイコン凡例（マップ枠の外側・下に配置してマップ位置を崩さない） */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-white rounded-2xl border-2 border-slate-200 text-xs font-bold text-slate-700 shadow-xs">
+      <div className="px-3.5 py-2.5 bg-white rounded-2xl border-2 border-slate-200 text-xs font-bold text-slate-700 shadow-xs space-y-2">
         <div className="flex flex-wrap items-center gap-3">
+          <span className="text-[11px] font-black text-slate-500">ピンの色（混雑状況）:</span>
           <span className="flex items-center gap-1.5">
             <span className="w-3 h-3 rounded-full bg-emerald-500 inline-block" />
             空いている
@@ -993,11 +998,17 @@ export const CampusMap: React.FC<CampusMapProps> = ({
             完売・終了
           </span>
         </div>
-        <div className="flex items-center gap-3 text-slate-600">
-          <span>⚡体験</span>
-          <span>☕飲食</span>
-          <span>🎵ステージ</span>
-          <span>🖼展示</span>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1.5 border-t border-slate-100 text-slate-700">
+          <span className="text-[11px] font-black text-slate-500">ジャンルアイコン:</span>
+          <span>🍳屋台</span>
+          <span>🎺クラブ</span>
+          <span>✨有志団体</span>
+          <span>☕飲食店</span>
+          <span>🎯縁日</span>
+          <span>👻お化け屋敷</span>
+          <span>🎪アトラクション</span>
+          <span>♠️カジノ</span>
+          <span>🧪脱出ゲーム</span>
         </div>
       </div>
 
@@ -1117,14 +1128,19 @@ export const CampusMap: React.FC<CampusMapProps> = ({
 
       
       {/* Selected Booth Slide-up Detail Card */}
-      {currentBooth && (
+      {currentBooth && (() => {
+        const selectedGenreMeta = getBoothGenreMeta(currentBooth.category);
+        return (
         <div
           id="map-selected-booth-card"
           className="bg-white rounded-2xl p-4 sm:p-5 border-4 border-[#FF6B6B] shadow-xl space-y-3.5 animate-in slide-in-from-bottom-2 duration-200"
         >
           <div className="flex items-start justify-between gap-3">
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <div className="flex items-center gap-2 flex-wrap">
+                <span className={`text-xs font-black px-2.5 py-0.5 rounded-full border ${selectedGenreMeta.badgeClass}`}>
+                  {selectedGenreMeta.emoji} {selectedGenreMeta.label}
+                </span>
                 <span className="text-xs font-bold text-[#8B4513] bg-[#FFE66D] px-2.5 py-0.5 rounded-full shadow-xs border border-[#8B4513]/10">
                   {currentBooth.organization}
                 </span>
@@ -1138,7 +1154,12 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                   </span>
                 )}
               </div>
-              <h3 className="text-base sm:text-lg font-bold text-[#2F2F2F]">{currentBooth.name}</h3>
+              <h3
+                onClick={() => onSelectBoothForDetail?.(currentBooth)}
+                className="text-base sm:text-lg font-black text-[#2F2F2F] hover:text-[#FF6B6B] transition-colors cursor-pointer"
+              >
+                {currentBooth.name}
+              </h3>
             </div>
 
             <button
@@ -1230,17 +1251,32 @@ export const CampusMap: React.FC<CampusMapProps> = ({
               </>
             )}
             
+            {onSelectBoothForDetail && (
+              <button
+                id="open-detail-from-map-btn"
+                onClick={() => {
+                  soundManager.playPop();
+                  onSelectBoothForDetail(currentBooth);
+                }}
+                className="w-full sm:w-auto px-4 py-2.5 bg-[#FF6B6B] hover:bg-[#ff5252] text-white rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 transition-all shadow-sm active:scale-95 cursor-pointer"
+              >
+                <Info className="w-4 h-4 text-white" />
+                <span>詳細・メニューを見る</span>
+              </button>
+            )}
+
             <button
               id="open-manager-from-map-btn"
               onClick={() => onOpenBoothManager(currentBooth.id)}
-              className="w-full sm:w-auto px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-95"
+              className="w-full sm:w-auto px-3.5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-95 cursor-pointer"
             >
               <Edit3 className="w-4 h-4 text-white" />
-              <span>混雑度・情報を確認/更新</span>
+              <span>関係者更新</span>
             </button>
           </div>
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 };
