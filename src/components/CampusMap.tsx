@@ -700,6 +700,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                 );
               })}
             </svg>
+          </div>
 
               {/* 混雑度・アイコン凡例 */}
               <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-50 border-t border-slate-200 text-[11px] font-bold text-slate-600">
