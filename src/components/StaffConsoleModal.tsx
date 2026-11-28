@@ -2088,9 +2088,6 @@ const ig = instagramUrl.trim();
                 </div>
               </div>
 
-              {/* Map Pin Location Picker */}
-              {renderPinPickerMap(pinFloor, setPinFloor, pinCoords, setPinCoords)}
-
               {/* SNS Links Settings */}
               <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-2.5">
                 <label className="text-xs font-black text-slate-700 block">
