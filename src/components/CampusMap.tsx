@@ -583,76 +583,121 @@ export const CampusMap: React.FC<CampusMapProps> = ({
               )}
 
               
-              {/* Interactive Dynamic Congestion Pins for Booths */}
+              {/* ブースピン描画（混雑状況で色分け ＋ カテゴリ別アイコン表示） */}
               {visibleBooths.map((booth) => {
                 if (!booth.mapCoordinates) return null;
-                const config = getCongestionConfig(booth.congestion);
-                const posX = (booth.mapCoordinates.x / 100) * 900 + 70;
-                const posY = (booth.mapCoordinates.y / 100) * 560 + 50;
+                const svgX = 70 + (booth.mapCoordinates.x / 100) * 900;
+                const svgY = 50 + (booth.mapCoordinates.y / 100) * 560;
                 const isSelected = selectedBoothId === booth.id;
+
+                // 混雑状況に応じたピンの色決定
+                const crowd = booth.crowdStatus || 'empty';
+                let pinColor = '#10B981'; // 空いている（緑）
+                let pinStroke = '#065F46';
+                if (crowd === 'moderate') {
+                  pinColor = '#F59E0B'; // やや混雑（黄・オレンジ）
+                  pinStroke = '#92400E';
+                } else if (crowd === 'crowded') {
+                  pinColor = '#EF4444'; // 混雑（赤）
+                  pinStroke = '#991B1B';
+                } else if (crowd === 'closed' || booth.status === 'closed') {
+                  pinColor = '#64748B'; // 終了・休止（グレー）
+                  pinStroke = '#334155';
+                }
+
+                // カテゴリ判定（アイコン切替用）
+                const cat = `${booth.category || ''} ${booth.tags?.join(' ') || ''}`;
+                const isAttraction = /アトラクション|体験|ゲーム|お化け|迷路|縁日/.test(cat);
+                const isFood = /飲食|カフェ|食品|模擬店|喫茶|販売/.test(cat);
+                const isStage = /ステージ|音楽|ライブ|発表|劇|ダンス|吹奏楽/.test(cat);
 
                 return (
                   <g
                     key={booth.id}
-                    id={`map-pin-${booth.id}`}
-                    transform={`translate(${posX}, ${posY})`}
-                    className="cursor-pointer group"
+                    transform={`translate(${svgX}, ${svgY}) scale(${isSelected ? 1.25 : 1})`}
                     onClick={(e) => {
                       e.stopPropagation();
-                      handleSelectPin(booth.id);
+                      onSelectBooth?.(booth);
                     }}
+                    className="cursor-pointer transition-transform duration-150"
                   >
-                    {(booth.congestion === 'crowded' || booth.congestion === 'very_crowded') && (
-                      <circle r={isSelected ? 34 : 26} fill={config.pinColor} opacity="0.4" className="animate-ping" />
+                    {/* 混雑中または選択中のパルス波紋 */}
+                    {(isSelected || crowd === 'crowded') && (
+                      <circle
+                        cx="0"
+                        cy="-24"
+                        r={isSelected ? '22' : '18'}
+                        fill={pinColor}
+                        opacity="0.28"
+                        className="animate-ping"
+                      />
                     )}
 
-                    <circle
-                      r={isSelected ? 26 : 20}
-                      fill={config.pinColor}
-                      opacity={isSelected ? 1 : 0.95}
-                      stroke="#ffffff"
-                      strokeWidth={isSelected ? 3.5 : 2.5}
+                    {/* ドロップ型ピン本体（先端 (0,0) が座標に刺さり、上側に伸びる） */}
+                    <path
+                      d="M 0 0 C -10 -10 -15 -18 -15 -26 A 15 15 0 1 1 15 -26 C 15 -18 10 -10 0 0 Z"
+                      fill={pinColor}
+                      stroke={isSelected ? '#FFFFFF' : pinStroke}
+                      strokeWidth={isSelected ? '2.8' : '1.8'}
                     />
 
-                    <text
-                      x="0"
-                      y="4.5"
-                      fill="#ffffff"
-                      fontSize={isSelected ? '14' : '11'}
-                      fontWeight="bold"
-                      textAnchor="middle"
-                    >
-                      {booth.logoIcon || '🎪'}
-                    </text>
-
-                    {booth.hasStamp && (
-                      <g transform="translate(12, -12)">
-                        <circle r="7" fill="#FFE66D" stroke="#8B4513" strokeWidth="1.5" />
-                        <text x="0" y="3.5" fontSize="9" fill="#8B4513" textAnchor="middle" fontWeight="900">★</text>
+                    {/* カテゴリ別の白抜きアイコン（ピン上部 y=-26 中心） */}
+                    {isAttraction ? (
+                      /* アトラクション・体験：稲妻アイコン */
+                      <path
+                        d="M 1 -35 L -6 -25 H 0 L -2 -17 L 6 -27 H 0 Z"
+                        fill="#FFFFFF"
+                      />
+                    ) : isFood ? (
+                      /* 飲食・カフェ：カップアイコン */
+                      <g fill="#FFFFFF">
+                        <rect x="-5" y="-31" width="10" height="9" rx="1.5" />
+                        <path d="M 5 -29 H 7.5 A 2 2 0 0 1 7.5 -24 H 5" fill="none" stroke="#FFFFFF" strokeWidth="1.6" />
+                      </g>
+                    ) : isStage ? (
+                      /* ステージ・音楽：音符アイコン */
+                      <g fill="#FFFFFF">
+                        <circle cx="-3" cy="-21" r="2.6" />
+                        <circle cx="4" cy="-23" r="2.6" />
+                        <path d="M -0.8 -21 V -32 L 6.2 -34 V -23" fill="none" stroke="#FFFFFF" strokeWidth="1.8" />
+                      </g>
+                    ) : (
+                      /* 展示・学術（デフォルト）：展示パネル/星アイコン */
+                      <g fill="none" stroke="#FFFFFF" strokeWidth="1.8">
+                        <rect x="-6" y="-32" width="12" height="10" rx="1.5" />
+                        <circle cx="-2.5" cy="-28.5" r="1" fill="#FFFFFF" stroke="none" />
+                        <path d="M -5 -24 L -1 -27.5 L 2 -25 L 5 -28" strokeLinecap="round" strokeLinejoin="round" />
                       </g>
                     )}
 
-                    <g transform="translate(0, -26)">
-                      <rect
-                        x="-38"
-                        y="-15"
-                        width="76"
-                        height="20"
-                        rx="10"
-                        fill="#2F2F2F"
-                        stroke={config.pinColor}
-                        strokeWidth="2"
-                      />
-                      <text x="0" y="-1" fill="#ffffff" fontSize="9.5" fontWeight="900" textAnchor="middle">
-                        {booth.congestion === 'sold_out' ? '完売 / 終了' : `${booth.waitTimeMinutes}分待`}
-                      </text>
-                    </g>
+                    {/* 選択中のみブース名の吹き出しラベルをピン上部に表示 */}
+                    {isSelected && (
+                      <g transform="translate(0, -48)">
+                        <rect
+                          x="-58"
+                          y="-16"
+                          width="116"
+                          height="20"
+                          rx="6"
+                          fill="#0F172A"
+                          stroke="#FFFFFF"
+                          strokeWidth="1.5"
+                        />
+                        <text
+                          x="0"
+                          y="-3"
+                          fill="#FFFFFF"
+                          fontSize="10"
+                          fontWeight="800"
+                          textAnchor="middle"
+                        >
+                          {booth.name.length > 10 ? `${booth.name.slice(0, 10)}…` : booth.name}
+                        </text>
+                      </g>
+                    )}
                   </g>
                 );
               })}
-            </svg>
-          </div>
-        </div>
 
         {/* Map Legend Overlay in corner */}
         <div className="absolute bottom-3 left-3 bg-[#2F2F2F]/90 backdrop-blur-md p-2.5 sm:p-3 rounded-2xl border border-[#4ECDC4] text-xs text-white pointer-events-none space-y-1 shadow-lg max-w-[280px]">
