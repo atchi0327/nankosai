@@ -1707,8 +1707,6 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                   </div>
 
                   <div className="flex justify-end gap-2 pt-1">
-
-                  <div className="flex justify-end gap-2 pt-1">
                     <button
                       type="button"
                       onClick={() => setIsCreatingBooth(false)}
