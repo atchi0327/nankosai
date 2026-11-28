@@ -1085,6 +1085,8 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
     setEditStageCategory(ev.category || '吹奏楽');
     setEditStageDesc(ev.description || '');
     setEditStageHighlights((ev.highlights || []).join(', '));
+    setEditStageInstagram(ev.sns?.instagram || '');
+    setEditStageTwitter(ev.sns?.twitter || '');
   };
 
   const handleSaveStageDetail = (eventId: string) => {
@@ -1105,7 +1107,14 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
       stageLocation: venueInfo.label,
       category: editStageCategory as any,
       description: editStageDesc.trim(),
-      highlights: parsedHighlights
+      highlights: parsedHighlights,
+      sns:
+        editStageInstagram.trim() || editStageTwitter.trim()
+          ? {
+              instagram: editStageInstagram.trim() || undefined,
+              twitter: editStageTwitter.trim() || undefined
+            }
+          : undefined
     });
 
     setEditingStageId(null);
@@ -2826,8 +2835,33 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                                   className="w-full p-2 bg-white border border-slate-300 rounded-lg font-bold mt-0.5"
                                 />
                               </div>
-                            </div>
 
+                              <div>
+                                <label className="font-bold text-slate-700 text-[11px]">
+                                  Instagram URL（任意）
+                                </label>
+                                <input
+                                  type="url"
+                                  value={editStageInstagram}
+                                  onChange={(e) => setEditStageInstagram(e.target.value)}
+                                  placeholder="https://instagram.com/..."
+                                  className="w-full p-2 bg-white border border-slate-300 rounded-lg font-medium mt-0.5"
+                                />
+                              </div>
+
+                              <div>
+                                <label className="font-bold text-slate-700 text-[11px]">
+                                  X（旧Twitter）URL（任意）
+                                </label>
+                                <input
+                                  type="url"
+                                  value={editStageTwitter}
+                                  onChange={(e) => setEditStageTwitter(e.target.value)}
+                                  placeholder="https://x.com/..."
+                                  className="w-full p-2 bg-white border border-slate-300 rounded-lg font-medium mt-0.5"
+                                />
+                              </div>
+                            </div>
                             <div className="flex justify-end gap-2 pt-1">
                               <button
                                 type="button"
