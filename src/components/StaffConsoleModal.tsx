@@ -1052,6 +1052,19 @@ const ig = instagramUrl.trim();
     setTimeout(() => setStageSaveSuccess(''), 2500);
   };
 
+  const normalizeStageVenue = (
+    stageId?: string,
+    stageLocation?: string,
+    currentSettings?: FestivalSettings
+  ): { id: 'gym1' | 'hall'; label: string } => {
+    const gymName = currentSettings?.gymCustomName || '第1体育館';
+    const hallName = currentSettings?.hallCustomName || '1Fホール（ストリートパフォーマンス）';
+    if (stageId === 'hall' || (stageLocation && stageLocation.includes('ホール'))) {
+      return { id: 'hall', label: hallName };
+    }
+    return { id: 'gym1', label: gymName };
+  };
+
   const handleStartEditStageDetail = (ev: TimelineEvent) => {
     setEditingStageId(ev.id);
     setEditStageTitle(ev.title);
@@ -1066,24 +1079,13 @@ const ig = instagramUrl.trim();
     setEditStageHighlights((ev.highlights || []).join(', '));
   };
 
-  const normalizeStageVenue = (
-  stageId?: string,
-  stageLocation?: string,
-  settings?: FestivalSettings
-): { id: 'gym1' | 'hall'; label: string } => {
-  const gymName = settings?.gymCustomName || '第1体育館';
-  const hallName = settings?.hallCustomName || '1Fホール（ストリートパフォーマンス）';
-  if (stageId === 'hall' || (stageLocation && stageLocation.includes('ホール'))) {
-    return { id: 'hall', label: hallName };
-  }
-  return { id: 'gym1', label: gymName };
-};
-
-const handleSaveStageDetail = (eventId: string) => {
+  const handleSaveStageDetail = (eventId: string) => {
     const parsedHighlights = editStageHighlights
       .split(/[,、]/)
       .map((s) => s.trim())
       .filter(Boolean);
+
+    const venueInfo = normalizeStageVenue(editStageVenueId, undefined, settings);
 
     onUpdateStageEvent(eventId, {
       title: editStageTitle.trim(),
@@ -1098,39 +1100,41 @@ const handleSaveStageDetail = (eventId: string) => {
       highlights: parsedHighlights
     });
 
+    setEditingStageId(null);
+    setStageSaveSuccess('公演詳細（日程・時間・会場・ジャンル・紹介文）を保存しました');
+    setTimeout(() => setStageSaveSuccess(''), 2500);
+    soundManager.playSuccess();
+  };
+
   const handleCreateStageEvent = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newStageTitle.trim() || !onAddNewStageEvent) return;
 
+    const venueInfo = normalizeStageVenue(newStageId, newStageLocation, settings);
+
     const newEv: TimelineEvent = {
-      id: `time-${Date.now()}`,
+      id: `stage-${Date.now()}`,
       title: newStageTitle.trim(),
       performer: newStagePerformer.trim() || '出演団体',
-      stageLocation: newStageLocation.trim(),
-      stageId: newStageId,
       day: newStageDay,
-      startTime: newStageStartTime.trim(),
-      endTime: newStageEndTime.trim(),
-      category: newStageCategory,
-      description: newStageDesc.trim() || '素晴らしいステージ発表をお届けします！',
-      highlights: ['必見パフォーマンス', '熱気あふれるステージ'],
+      startTime: newStageStartTime,
+      endTime: newStageEndTime,
+      stageId: venueInfo.id,
+      stageLocation: venueInfo.label,
+      category: newStageCategory as any,
+      description: newStageDesc.trim(),
+      highlights: [],
       status: 'preparing',
-      delayMinutes: 0,
-      statusMessage: '新設公演です'
+      delayMinutes: 0
     };
 
     onAddNewStageEvent(newEv);
-    setSelectedStageEventId(newEv.id);
     setIsCreatingStageEvent(false);
     setNewStageTitle('');
     setNewStagePerformer('');
     setNewStageDesc('');
     setStageSaveSuccess(`🎉 新規公演「${newEv.title}」を登録しました！`);
     setTimeout(() => setStageSaveSuccess(''), 3000);
-
-    setEditingStageId(null);
-    setStageSaveSuccess('公演詳細（日程・時間・会場・ジャンル・紹介文）を保存しました');
-    setTimeout(() => setStageSaveSuccess(''), 2500);
     soundManager.playSuccess();
   };
 
