@@ -56,6 +56,18 @@ export const BoothList: React.FC<BoothListProps> = ({
   onSelectBoothForDetail,
   onOpenStaffConsole
 }) => {
+
+  const normalizeBoothCategory = (cat?: string): string => {
+    if (!cat) return '有志団体';
+    const map: Record<string, string> = {
+      food: '飲食店',
+      rest: '飲食店',
+      attraction: 'アトラクション',
+      exhibition: 'クラブ',
+      stage: 'クラブ'
+    };
+    return map[cat] || cat;
+  };
   
   const theme = getThemePalette(themeColor);
 
