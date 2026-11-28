@@ -51,6 +51,7 @@ const ROUTING_NODES: GraphNode[] = [
   { id: '1f-west-south', floor: 1, svgX: 318, svgY: 410 },
   { id: '1f-east-south', floor: 1, svgX: 743, svgY: 410 },
   { id: '1f-east-bottom', floor: 1, svgX: 743, svgY: 528 },
+  { id: '1f-gym-corr', floor: 1, svgX: 167, svgY: 166 },
 
   // 2F 廊下・階段
   { id: '2f-west-end', floor: 2, svgX: 235, svgY: 166 },
@@ -111,6 +112,7 @@ const ROUTING_EDGES: GraphEdge[] = [
   { from: '1f-east-corr', to: '1f-east-stair', cost: 35 },
   { from: '1f-east-corr', to: '1f-east-south', cost: 220 },
   { from: '1f-east-south', to: '1f-east-bottom', cost: 135 },
+  { from: '1f-gym-corr', to: '1f-west-corr', cost: 150 },
 
   // 2F
   { from: '2f-west-end', to: '2f-west-corr', cost: 70 },
@@ -169,8 +171,9 @@ const computeCampusRoute = (
   start: { label: string; floor: number; svgX: number; svgY: number },
   goal: { label: string; floor: number; svgX: number; svgY: number }
 ) => {
+  // computeCampusRoute 内の屋外判定（ドーム下のみ屋外広場扱い）
   const isOutdoorPoint = (floor: number, x: number, y: number) =>
-    floor === 1 && (x < 215 || (x > 420 && x < 640 && y > 255));
+    floor === 1 && x > 420 && x < 640 && y > 255;
 
   const nearestNode = (floor: number, x: number, y: number) => {
     const outdoor = isOutdoorPoint(floor, x, y);
@@ -788,6 +791,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
 
                <CampusFloorBlueprint
                 floor={selectedFloor}
+                showFacilities={showFacilities}
                 selectedRoomId={selectedRoom?.id}
                 onSelectRoom={(room) => {
                   onSelectBooth(null);
