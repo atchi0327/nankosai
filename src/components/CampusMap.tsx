@@ -591,26 +591,26 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                 const svgY = 50 + (booth.mapCoordinates.y / 100) * 560;
                 const isSelected = selectedBoothId === booth.id;
 
-                // 混雑状況に応じたピンの色決定
-                const crowd = booth.crowdStatus || 'empty';
-                let pinColor = '#10B981'; // 空いている（緑）
+                // 混雑状況に応じたピンの色決定（booth.congestion を参照）
+                const crowd = String(booth.congestion || 'low').toLowerCase();
+                let pinColor = '#10B981'; // 空いている（緑: low / empty）
                 let pinStroke = '#065F46';
-                if (crowd === 'moderate') {
+                if (crowd === 'medium' || crowd === 'moderate' || crowd === 'yellow') {
                   pinColor = '#F59E0B'; // やや混雑（黄・オレンジ）
                   pinStroke = '#92400E';
-                } else if (crowd === 'crowded') {
+                } else if (crowd === 'high' || crowd === 'crowded' || crowd === 'red') {
                   pinColor = '#EF4444'; // 混雑（赤）
                   pinStroke = '#991B1B';
-                } else if (crowd === 'closed' || booth.status === 'closed') {
+                } else if (crowd === 'closed' || crowd === 'ended') {
                   pinColor = '#64748B'; // 終了・休止（グレー）
                   pinStroke = '#334155';
                 }
 
-                // カテゴリ判定（アイコン切替用）
-                const cat = `${booth.category || ''} ${booth.tags?.join(' ') || ''}`;
-                const isAttraction = /アトラクション|体験|ゲーム|お化け|迷路|縁日/.test(cat);
-                const isFood = /飲食|カフェ|食品|模擬店|喫茶|販売/.test(cat);
-                const isStage = /ステージ|音楽|ライブ|発表|劇|ダンス|吹奏楽/.test(cat);
+                // カテゴリ・ブース内容からアイコン種別を判定
+                const searchSource = `${booth.category || ''} ${booth.name || ''} ${booth.description || ''} ${(booth.menuOrHighlights || []).join(' ')}`;
+                const isAttraction = /attraction|game|体験|アトラクション|ゲーム|お化け|迷路|縁日|カジノ|脱出|射的|クイズ|プラネタリウム/i.test(searchSource);
+                const isFood = /food|drink|cafe|飲食|カフェ|食品|模擬店|喫茶|販売|ジュース|パン|お菓子|焼き|アイス|カレー/i.test(searchSource);
+                const isStage = /stage|music|live|performance|ステージ|音楽|ライブ|発表|劇|ダンス|吹奏楽|演奏|バンド|合唱|演劇/i.test(searchSource);
 
                 return (
                   <g
@@ -618,12 +618,12 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                     transform={`translate(${svgX}, ${svgY}) scale(${isSelected ? 1.25 : 1})`}
                     onClick={(e) => {
                       e.stopPropagation();
-                      onSelectBooth?.(booth);
+                      onSelectBooth(booth.id);
                     }}
                     className="cursor-pointer transition-transform duration-150"
                   >
                     {/* 混雑中または選択中のパルス波紋 */}
-                    {(isSelected || crowd === 'crowded') && (
+                    {(isSelected || crowd === 'high' || crowd === 'crowded') && (
                       <circle
                         cx="0"
                         cy="-24"
@@ -663,7 +663,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                         <path d="M -0.8 -21 V -32 L 6.2 -34 V -23" fill="none" stroke="#FFFFFF" strokeWidth="1.8" />
                       </g>
                     ) : (
-                      /* 展示・学術（デフォルト）：展示パネル/星アイコン */
+                      /* 展示・学術（デフォルト）：展示パネルアイコン */
                       <g fill="none" stroke="#FFFFFF" strokeWidth="1.8">
                         <rect x="-6" y="-32" width="12" height="10" rx="1.5" />
                         <circle cx="-2.5" cy="-28.5" r="1" fill="#FFFFFF" stroke="none" />
@@ -702,30 +702,6 @@ export const CampusMap: React.FC<CampusMapProps> = ({
             </svg>
           </div>
 
-          {/* 混雑度・アイコン凡例 */}
-          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-50 border-t border-slate-200 text-[11px] font-bold text-slate-600">
-            <div className="flex items-center gap-3">
-              <span className="flex items-center gap-1">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" />
-                空きあり
-              </span>
-              <span className="flex items-center gap-1">
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" />
-                やや混雑
-              </span>
-              <span className="flex items-center gap-1">
-                <span className="w-2.5 h-2.5 rounded-full bg-red-500 inline-block" />
-                混雑中
-              </span>
-            </div>
-            <div className="flex items-center gap-2.5 text-slate-500">
-              <span>⚡体験</span>
-              <span>☕飲食</span>
-              <span>🎵ステージ</span>
-              <span>🖼展示</span>
-            </div>
-          </div>
-
           {/* Map Legend Overlay in corner */}
           <div className="absolute bottom-3 left-3 bg-[#2F2F2F]/90 backdrop-blur-md p-2.5 sm:p-3 rounded-2xl border border-[#4ECDC4] text-xs text-white pointer-events-none space-y-1 shadow-lg max-w-[280px]">
             <div className="font-bold text-[#FFE66D] flex items-center gap-1.5 text-[11px] sm:text-xs">
@@ -734,6 +710,30 @@ export const CampusMap: React.FC<CampusMapProps> = ({
             </div>
             <div className="text-slate-300 text-[10px] sm:text-[11px]">★印 = スタンプラリー対象</div>
           </div>
+        </div>
+      </div>
+
+      {/* 混雑度・アイコン凡例（マップ枠の外側・下に配置してマップ位置を崩さない） */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-white rounded-2xl border-2 border-slate-200 text-xs font-bold text-slate-700 shadow-xs">
+        <div className="flex items-center gap-3">
+          <span className="flex items-center gap-1.5">
+            <span className="w-3 h-3 rounded-full bg-emerald-500 inline-block" />
+            空きあり
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="w-3 h-3 rounded-full bg-amber-500 inline-block" />
+            やや混雑
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="w-3 h-3 rounded-full bg-red-500 inline-block" />
+            混雑中
+          </span>
+        </div>
+        <div className="flex items-center gap-3 text-slate-600">
+          <span>⚡体験</span>
+          <span>☕飲食</span>
+          <span>🎵ステージ</span>
+          <span>🖼展示</span>
         </div>
       </div>
 
