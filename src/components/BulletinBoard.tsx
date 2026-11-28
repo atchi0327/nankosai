@@ -48,6 +48,29 @@ interface BulletinBoardProps {
   onUpdateSettings?: (updates: Partial<FestivalSettings>) => void;
 }
 
+const GENRE_META_MAP: Record<string, { label: string; emoji: string; badgeClass: string }> = {
+  '屋台': { label: '屋台', emoji: '🍳', badgeClass: 'bg-white text-slate-800 border-slate-300' },
+  'クラブ': { label: 'クラブ', emoji: '🎺', badgeClass: 'bg-sky-50 text-sky-900 border-sky-300' },
+  '有志団体': { label: '有志団体', emoji: '✨', badgeClass: 'bg-purple-50 text-purple-900 border-purple-300' },
+  '飲食店': { label: '飲食店', emoji: '☕', badgeClass: 'bg-white text-slate-800 border-slate-300' },
+  '縁日': { label: '縁日', emoji: '🎯', badgeClass: 'bg-fuchsia-50 text-fuchsia-900 border-fuchsia-300' },
+  'お化け屋敷': { label: 'お化け屋敷', emoji: '👻', badgeClass: 'bg-indigo-50 text-indigo-900 border-indigo-300' },
+  'アトラクション': { label: 'アトラクション', emoji: '🎪', badgeClass: 'bg-blue-50 text-blue-900 border-blue-300' },
+  'カジノ': { label: 'カジノ', emoji: '♠️', badgeClass: 'bg-violet-50 text-violet-900 border-violet-300' },
+  '脱出ゲーム': { label: '脱出ゲーム', emoji: '🧪', badgeClass: 'bg-cyan-50 text-cyan-900 border-cyan-300' }
+};
+
+const getBoothGenreMeta = (category?: string) => {
+  if (category && GENRE_META_MAP[category]) {
+    return GENRE_META_MAP[category];
+  }
+  return {
+    label: category || 'ブース',
+    emoji: '🎪',
+    badgeClass: 'bg-slate-100 text-slate-700 border-slate-300'
+  };
+};
+
 export const BulletinBoard: React.FC<BulletinBoardProps> = ({
   posts,
   booths,
@@ -175,16 +198,20 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
     e.preventDefault();
     if (!content.trim() || !currentUser) return;
 
-    // Rate limiting check
-    if (currentUser.role !== 'admin' && (settings.moderation?.globalRateLimitMinutes || 0) > 0) {
-      const limitMs = (settings.moderation.globalRateLimitMinutes) * 60 * 1000;
+    /// Rate limiting check
+    const limitMins = settings.moderation?.globalRateLimitMinutes || 0;
+    if (currentUser.role !== 'admin' && limitMins > 0) {
+      const limitMs = limitMins * 60 * 1000;
       const lastPostKey = `minami_last_post_${currentUser.username || currentUser.name}`;
       const lastPostTime = Number(localStorage.getItem(lastPostKey) || '0');
       const now = Date.now();
       if (now - lastPostTime < limitMs) {
         const remainingSec = Math.ceil((limitMs - (now - lastPostTime)) / 1000);
-        const remainingMin = Math.ceil(remainingSec / 60);
-        alert(`⚠️ 連投制限中: 前回の投稿から ${settings.moderation.globalRateLimitMinutes}分間 は再投稿できません（残り約 ${remainingMin}分 / ${remainingSec}秒）。`);
+        const mins = Math.floor(remainingSec / 60);
+        const secs = remainingSec % 60;
+        alert(
+          `⚠️ 現在 ${limitMins}分の投稿間隔が設定されています。あと ${mins}分${String(secs).padStart(2, '0')}秒 お待ちください。`
+        );
         return;
       }
     }
@@ -410,6 +437,16 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
         <div className="space-y-4">
           {filteredPosts.map((post) => {
             const isAdmin = post.category === '運営委員会' || post.posterType === 'admin';
+            const relatedBooth = !isAdmin
+              ? booths.find(
+                  (b) =>
+                    (post.relatedBoothId && b.id === post.relatedBoothId) ||
+                    post.authorName === `${b.organization}「${b.name}」` ||
+                    post.authorName === b.name
+                )
+              : undefined;
+            const genreMeta = relatedBooth ? getBoothGenreMeta(relatedBooth.category) : null;
+
             const canDelete =
               currentUser &&
               (currentUser.role === 'admin' ||
@@ -429,17 +466,35 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-lg shrink-0 ${
+                      className={`w-11 h-11 rounded-xl flex items-center justify-center font-bold text-xl shrink-0 overflow-hidden ${
                         isAdmin
                           ? 'bg-rose-500 text-white shadow-md'
+                          : relatedBooth?.logoUrl
+                          ? 'bg-white border border-slate-200 shadow-xs'
                           : post.category === 'ステージ発表'
                           ? 'bg-indigo-100 text-indigo-700'
                           : post.category === 'ストリートパフォーマンス'
                           ? 'bg-amber-100 text-amber-800'
-                          : 'bg-slate-100 text-slate-800'
+                          : 'bg-slate-100 text-slate-800 border border-slate-200'
                       }`}
                     >
-                      {isAdmin ? '📢' : post.category === 'ステージ発表' ? '🎤' : '🎪'}
+                      {isAdmin ? (
+                        '📢'
+                      ) : relatedBooth?.logoUrl ? (
+                        <img
+                          src={relatedBooth.logoUrl}
+                          alt={relatedBooth.name}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : relatedBooth ? (
+                        relatedBooth.logoIcon || genreMeta?.emoji || '🎪'
+                      ) : post.category === 'ステージ発表' ? (
+                        '🎤'
+                      ) : post.category === 'ストリートパフォーマンス' ? (
+                        '🤹'
+                      ) : (
+                        '🎪'
+                      )}
                     </div>
 
                     <div className="min-w-0">
@@ -448,8 +503,14 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
                           <span className="bg-rose-500 text-white text-[11px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-xs">
                             ★ 南高祭運営委員会 公式
                           </span>
+                        ) : genreMeta ? (
+                          <span
+                            className={`text-[11px] font-black px-2.5 py-0.5 rounded-full border ${genreMeta.badgeClass}`}
+                          >
+                            {genreMeta.emoji} {genreMeta.label}
+                          </span>
                         ) : (
-                          <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                          <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">
                             {post.category}
                           </span>
                         )}
