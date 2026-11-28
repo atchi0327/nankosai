@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { CampusFloorBlueprint, SelectedMapRoom } from './CampusFloorBlueprint';
-import { computeCampusRoute } from '../utils/campusRouting';
 import { Booth, Building, FacilityMarker } from '../types';
 import { CongestionBadge, getCongestionConfig } from './CongestionBadge';
 import {
