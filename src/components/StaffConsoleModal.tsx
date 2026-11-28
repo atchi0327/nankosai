@@ -313,7 +313,7 @@ const [logoUrl, setLogoUrl] = useState<string | undefined>(undefined);
   const [lostSuccess, setLostSuccess] = useState('');
 
   // Bulletin Tab state
-  const [bulletinTag, setBulletinTag] = useState<'recommendation' | 'food' | 'stage_hype' | 'lost_item' | 'general'>('food');
+  const [bulletinTag, setBulletinTag] = useState<string>('');
   const [bulletinContent, setBulletinContent] = useState('');
   const [bulletinSuccess, setBulletinSuccess] = useState('');
 
@@ -1366,7 +1366,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
         : currentUser.role === 'booth_staff'
         ? (currentBooth ? `${currentBooth.organization}「${currentBooth.name}」` : currentUser.displayName)
         : currentUser.role === 'stage_staff'
-        ? currentUser.displayName
+        ? (currentStageEvent ? currentStageEvent.performer : currentUser.displayName)
         : '関係者スタッフ';
 
     const role: 'admin' | 'booth_member' | 'stage_member' =
@@ -1383,17 +1383,27 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
         ? 'ブース'
         : 'ステージ発表';
 
+    const formattedTag = bulletinTag.trim()
+      ? bulletinTag.trim().startsWith('#')
+        ? bulletinTag.trim()
+        : `#${bulletinTag.trim()}`
+      : '';
+
     onAddBulletinPost({
       authorName,
       posterType: currentUser.role === 'admin' ? 'admin' : currentUser.role === 'booth_staff' ? 'booth' : 'stage',
       role,
       category,
-      tag: bulletinTag.startsWith('#') ? bulletinTag : `#${bulletinTag}`,
+      tag: formattedTag,
       content: bulletinContent.trim(),
       relatedBoothId:
-        currentUser.role === 'booth_staff' ? (currentUser.assignedBoothId || selectedBoothId) : undefined,
+        currentUser.role === 'booth_staff'
+          ? (currentBooth?.id || currentUser.assignedBoothId || selectedBoothId)
+          : undefined,
       relatedStageEventId:
-        currentUser.role === 'stage_staff' ? (currentUser.assignedStageEventId || selectedStageEventId) : undefined
+        currentUser.role === 'stage_staff'
+          ? (currentStageEvent?.id || currentUser.assignedStageEventId || selectedStageEventId)
+          : undefined
     });
 
     try {
@@ -1402,9 +1412,9 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
     } catch {}
 
     setBulletinContent('');
+    setBulletinTag('');
     setBulletinSuccess('掲示板に投稿しました');
     setTimeout(() => setBulletinSuccess(''), 2500);
-  };
 
   // Filter accessible posts for deletion in Bulletin tab
   const canDeletePost = (post: BulletinPost) => {
@@ -3114,18 +3124,42 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                  <select
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    ハッシュタグ（速報タグ・任意）
+                  </label>
+                  <div className="flex flex-wrap gap-1.5 mb-2">
+                    {[
+                      '#整理券速報',
+                      '#残りわずか',
+                      '#大盛況',
+                      '#タイムセール',
+                      '#ライブ速報',
+                      '#準備完了',
+                      '#今すぐ入れる',
+                      '#完売御礼'
+                    ].map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => setBulletinTag(bulletinTag === st ? '' : st)}
+                        className={`text-[11px] font-bold px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+                          bulletinTag === st
+                            ? 'bg-[#FF6B6B] text-white shadow-xs'
+                            : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+                        }`}
+                      >
+                        {st}
+                      </button>
+                    ))}
+                  </div>
+                  <input
+                    type="text"
                     value={bulletinTag}
-                    onChange={(e) => setBulletinTag(e.target.value as any)}
-                    className="p-2 bg-white border border-slate-300 rounded-xl font-bold"
-                  >
-                    <option value="recommendation">🌟 おすすめ・公式案内</option>
-                    <option value="food">🍜 模擬店・グルメ速報</option>
-                    <option value="stage_hype">🎤 ステージ熱気・開演案内</option>
-                    <option value="lost_item">🔍 忘れ物・呼び出し</option>
-                    <option value="general">💬 その他一般連絡</option>
-                  </select>
+                    onChange={(e) => setBulletinTag(e.target.value)}
+                    placeholder="タグなし（必要な場合のみ選択または入力）"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#FF6B6B]"
+                  />
                 </div>
 
                 <textarea
