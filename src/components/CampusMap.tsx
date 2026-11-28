@@ -633,14 +633,14 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                     }}
                     className="cursor-pointer transition-transform duration-150"
                   >
-                    {/* 混雑中・大行列または選択中のパルス波紋 */}
-                    {(isSelected || isBusy) && (
+                    {/* 混雑・大行列のときのみパルス波紋を表示（選択中は波紋を出さない） */}
+                    {isBusy && (
                       <circle
                         cx="0"
                         cy="-24"
-                        r={isSelected ? '22' : '18'}
+                        r="18"
                         fill={pinColor}
-                        opacity="0.28"
+                        opacity="0.32"
                         className="animate-ping"
                       />
                     )}
