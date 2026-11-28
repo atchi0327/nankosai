@@ -535,17 +535,8 @@ export const CampusMap: React.FC<CampusMapProps> = ({
     if (selectedView === 'gym') {
       return booth.buildingId === 'gym' || booth.locationName.includes('体育館');
     }
-    if (selectedView === 'courtyard') {
-      return (
-        booth.buildingId === 'courtyard' ||
-        booth.locationName.includes('屋台') ||
-        booth.locationName.includes('前庭') ||
-        booth.locationName.includes('中庭')
-      );
-    }
     return (booth.floor || 1) === selectedFloor;
   });
-
   
   const renderStairs = (x: number, y: number, label?: string) => (
     <g transform={`translate(${x}, ${y})`}>
@@ -875,11 +866,11 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                   pinStroke = '#92400E';
                 }
 
-                // カテゴリ・ブース内容からアイコン種別を判定
-                const searchSource = `${booth.category || ''} ${booth.name || ''} ${booth.description || ''} ${(booth.menuOrHighlights || []).join(' ')}`;
-                const isAttraction = /attraction|game|体験|アトラクション|ゲーム|お化け|迷路|縁日|カジノ|脱出|射的|クイズ|プラネタリウム/i.test(searchSource);
-                const isFood = /food|drink|cafe|飲食|カフェ|食品|模擬店|喫茶|販売|ジュース|パン|お菓子|焼き|アイス|カレー/i.test(searchSource);
-                const isStage = /stage|music|live|performance|ステージ|音楽|ライブ|発表|劇|ダンス|吹奏楽|演奏|バンド|合唱|演劇/i.test(searchSource);
+                // カテゴリ・ブース内容からアイコン種別を判定（日本語ジャンル完全対応）
+                const searchSource = `${booth.category || ''} ${booth.genre || ''} ${booth.name || ''} ${booth.description || ''} ${(booth.menuOrHighlights || []).join(' ')}`;
+                const isAttraction = /お化け屋敷|脱出ゲーム|カジノ|縁日|アトラクション|体験|迷路|射的|クイズ|プラネタリウム/.test(searchSource);
+                const isFood = /飲食店|屋台|カフェ|喫茶|食品|模擬店|販売|ジュース|パン|お菓子|焼き|アイス|カレー/.test(searchSource);
+                const isStage = /第1体育館|第１体育館|1Fホール|ストリートパフォーマンス|ステージ|音楽|ライブ|発表|劇|ダンス|吹奏楽|演奏|バンド|合唱|演劇/.test(searchSource);
 
                 return (
                   <g
