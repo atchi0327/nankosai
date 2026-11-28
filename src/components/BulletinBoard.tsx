@@ -91,7 +91,7 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
 
   // New post form fields
   const [category, setCategory] = useState<'ブース' | 'ステージ発表' | 'ストリートパフォーマンス' | '運営委員会'>('ブース');
-  const [tag, setTag] = useState<string>('速報');
+  const [tag, setTag] = useState<string>('');
   const [content, setContent] = useState<string>('');
   const [selectedBoothId, setSelectedBoothId] = useState<string>('');
   const [selectedStageId, setSelectedStageId] = useState<string>('');
@@ -178,18 +178,16 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
       return;
     }
 
-    // Auto set defaults based on current user role
+    // Auto set defaults based on current user role（タグはデフォルト空欄）
+    setTag('');
     if (currentUser.role === 'admin') {
       setCategory('運営委員会');
-      setTag('公式案内');
     } else if (currentUser.role === 'booth_staff') {
       setCategory('ブース');
       setSelectedBoothId(currentUser.assignedBoothId || (booths[0]?.id ?? ''));
-      setTag('#速報');
     } else if (currentUser.role === 'stage_staff') {
       setCategory('ステージ発表');
       setSelectedStageId(currentUser.assignedStageEventId || (timeline[0]?.id ?? ''));
-      setTag('#ライブ速報');
     }
     setIsNewPostOpen(true);
   };
@@ -246,7 +244,7 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
       posterType,
       role: currentUser.role === 'admin' ? 'admin' : (category === 'ステージ発表' || currentUser.role === 'stage_staff') ? 'stage_member' : 'booth_member',
       category: currentUser.role === 'booth_staff' ? 'ブース' : currentUser.role === 'stage_staff' ? 'ステージ発表' : category,
-      tag: tag.startsWith('#') ? tag : `#${tag}`,
+      tag: tag.trim() ? (tag.trim().startsWith('#') ? tag.trim() : `#${tag.trim()}`) : '',
       content: content.trim(),
       relatedBoothId,
       relatedStageEventId,
@@ -752,7 +750,7 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
                     <button
                       key={st}
                       type="button"
-                      onClick={() => setTag(st)}
+                      onClick={() => setTag(tag === st ? '' : st)}
                       className={`text-[11px] font-bold px-2 py-0.5 rounded-md transition-all ${
                         tag === st
                           ? 'bg-[#FF6B6B] text-white shadow-xs'
