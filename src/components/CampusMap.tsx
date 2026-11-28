@@ -702,37 +702,38 @@ export const CampusMap: React.FC<CampusMapProps> = ({
             </svg>
           </div>
 
-              {/* 混雑度・アイコン凡例 */}
-              <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-50 border-t border-slate-200 text-[11px] font-bold text-slate-600">
-                <div className="flex items-center gap-3">
-                  <span className="flex items-center gap-1">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" />
-                    空きあり
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" />
-                    やや混雑
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <span className="w-2.5 h-2.5 rounded-full bg-red-500 inline-block" />
-                    混雑中
-                  </span>
-                </div>
-                <div className="flex items-center gap-2.5 text-slate-500">
-                  <span>⚡体験</span>
-                  <span>☕飲食</span>
-                  <span>🎵ステージ</span>
-                  <span>🖼展示</span>
-                </div>
-              </div>
-
-        {/* Map Legend Overlay in corner */}
-        <div className="absolute bottom-3 left-3 bg-[#2F2F2F]/90 backdrop-blur-md p-2.5 sm:p-3 rounded-2xl border border-[#4ECDC4] text-xs text-white pointer-events-none space-y-1 shadow-lg max-w-[280px]">
-          <div className="font-bold text-[#FFE66D] flex items-center gap-1.5 text-[11px] sm:text-xs">
-            <Info className="w-3.5 h-3.5 text-[#FFE66D]" />
-            <span>ピンをタップして詳細を確認</span>
+          {/* 混雑度・アイコン凡例 */}
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-50 border-t border-slate-200 text-[11px] font-bold text-slate-600">
+            <div className="flex items-center gap-3">
+              <span className="flex items-center gap-1">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" />
+                空きあり
+              </span>
+              <span className="flex items-center gap-1">
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" />
+                やや混雑
+              </span>
+              <span className="flex items-center gap-1">
+                <span className="w-2.5 h-2.5 rounded-full bg-red-500 inline-block" />
+                混雑中
+              </span>
+            </div>
+            <div className="flex items-center gap-2.5 text-slate-500">
+              <span>⚡体験</span>
+              <span>☕飲食</span>
+              <span>🎵ステージ</span>
+              <span>🖼展示</span>
+            </div>
           </div>
-          <div className="text-slate-300 text-[10px] sm:text-[11px]">★印 = スタンプラリー対象</div>
+
+          {/* Map Legend Overlay in corner */}
+          <div className="absolute bottom-3 left-3 bg-[#2F2F2F]/90 backdrop-blur-md p-2.5 sm:p-3 rounded-2xl border border-[#4ECDC4] text-xs text-white pointer-events-none space-y-1 shadow-lg max-w-[280px]">
+            <div className="font-bold text-[#FFE66D] flex items-center gap-1.5 text-[11px] sm:text-xs">
+              <Info className="w-3.5 h-3.5 text-[#FFE66D]" />
+              <span>ピンをタップして詳細を確認</span>
+            </div>
+            <div className="text-slate-300 text-[10px] sm:text-[11px]">★印 = スタンプラリー対象</div>
+          </div>
         </div>
       </div>
 
