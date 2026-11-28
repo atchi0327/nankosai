@@ -1415,6 +1415,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
     setBulletinTag('');
     setBulletinSuccess('掲示板に投稿しました');
     setTimeout(() => setBulletinSuccess(''), 2500);
+  };
 
   // Filter accessible posts for deletion in Bulletin tab
   const canDeletePost = (post: BulletinPost) => {
@@ -3120,7 +3121,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                     <span>掲示板に速報を投稿</span>
                   </label>
                   <span className="text-[11px] font-bold text-slate-500">
-                    投稿者名: {currentUser.role === 'admin' ? '本部実行委員会' : currentUser.displayName}
+                    投稿者名: {currentUser.role === 'admin' ? '南高祭運営委員会' : currentUser.displayName}
                   </span>
                 </div>
 
@@ -3181,7 +3182,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                   </button>
                 </div>
               </form>
-
+              
               {/* Manage Existing Posts (Admin can delete all, Staff can delete own) */}
               <div className="space-y-2 pt-2 border-t border-slate-200">
                 <h4 className="text-xs font-black text-slate-700">
