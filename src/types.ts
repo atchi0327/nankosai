@@ -111,6 +111,27 @@ export interface TimelineEvent {
   passcode?: string;
 }
 
+export interface TimelineEvent {
+  id: string;
+  title: string;
+  performer: string;
+  stageLocation: string; // "第1体育館", "1Fホール（ストリートパフォーマンス）"
+  stageId: StageVenueId;
+  day: 1 | 2;
+  startTime: string; // "10:30"
+  endTime: string; // "11:15"
+  category: StageCategory;
+  description: string;
+  highlights: string[];
+  status?: StageStatus;
+  delayMinutes?: number;
+  statusMessage?: string;
+  performerLogoUrl?: string;
+  performerLogoIcon?: string;
+  passcode?: string;
+  sns?: BoothSNS; // ← 追加
+}
+
 export type BulletinPosterType = 'booth' | 'stage' | 'street' | 'admin';
 
 export interface BulletinPost {
