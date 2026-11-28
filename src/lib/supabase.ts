@@ -445,9 +445,13 @@ export async function loadTimelineFromSupabase(): Promise<TimelineEvent[] | null
 export async function saveTimelineEventToSupabase(event: TimelineEvent): Promise<boolean> {
   if (!supabase) return false;
   try {
+    const payload = {
+      ...event,
+      sns: event.sns ?? null
+    };
     const { error } = await supabase
       .from('timeline_events')
-      .upsert(event, { onConflict: 'id' });
+      .upsert(payload, { onConflict: 'id' });
     if (error) throw error;
     return true;
   } catch (err) {
