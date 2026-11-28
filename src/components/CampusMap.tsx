@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { CampusFloorBlueprint } from './CampusFloorBlueprint';
+import { CampusFloorBlueprint, SelectedMapRoom } from './CampusFloorBlueprint';
+import { computeCampusRoute } from '../utils/campusRouting';
 import { Booth, Building, FacilityMarker } from '../types';
 import { CongestionBadge, getCongestionConfig } from './CongestionBadge';
 import {
@@ -68,6 +69,24 @@ export const CampusMap: React.FC<CampusMapProps> = ({
   const transformLayerRef = useRef<HTMLDivElement>(null);
 
   const currentBooth = booths.find((b) => b.id === selectedBoothId);
+
+  // 経路案内用の出発地・目的地・選択中マップ部屋
+  const [selectedRoom, setSelectedRoom] = useState<SelectedMapRoom | null>(null);
+  const [routeStart, setRouteStart] = useState<{
+    label: string;
+    floor: number;
+    svgX: number;
+    svgY: number;
+  } | null>(null);
+  const [routeGoal, setRouteGoal] = useState<{
+    label: string;
+    floor: number;
+    svgX: number;
+    svgY: number;
+  } | null>(null);
+
+  const activeRoute =
+    routeStart && routeGoal ? computeCampusRoute(routeStart, routeGoal) : null;
 
   const applyTransformToDom = (next: { x: number; y: number; scale: number }) => {
     transformRef.current = next;
@@ -511,33 +530,54 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                 </g>
               )}
 
-              <CampusFloorBlueprint floor={selectedFloor} />
+               <CampusFloorBlueprint
+                floor={selectedFloor}
+                selectedRoomId={selectedRoom?.id}
+                onSelectRoom={(room) => {
+                  onSelectBooth(null);
+                  setSelectedRoom(room);
+                }}
+              />
 
-              {/* 階段・トイレ表示（表示ON時のみ） */}
-              {showFacilities && selectedFloor === 1 && (
-                <g>
-                  {renderStairs(319, 225, '階段')}
-                  {renderStairs(744, 225, '階段')}
-                  {renderStairs(319, 465, '階段')}
-                  {renderStairs(744, 465, '階段')}
-                  {renderRestroomPair(375, 225, '女', '男')}
-                  {renderRestroomPair(686, 225, '男', '女')}
+              {/* 経路案内ルート線の描画（現在表示中のフロアに該当区間がある場合） */}
+              {activeRoute && activeRoute.pointsByFloor[selectedFloor]?.length >= 2 && (
+                <g className="pointer-events-none">
+                  <polyline
+                    points={activeRoute.pointsByFloor[selectedFloor]
+                      .map((p) => `${p.x},${p.y}`)
+                      .join(' ')}
+                    fill="none"
+                    stroke="#FFFFFF"
+                    strokeWidth="9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    opacity="0.9"
+                  />
+                  <polyline
+                    points={activeRoute.pointsByFloor[selectedFloor]
+                      .map((p) => `${p.x},${p.y}`)
+                      .join(' ')}
+                    fill="none"
+                    stroke="#F97316"
+                    strokeWidth="5"
+                    strokeDasharray="10 7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
                 </g>
               )}
-              {showFacilities && selectedFloor === 2 && (
-                <g>
-                  {renderStairs(321, 225, '階段')}
-                  {renderStairs(719, 225, '階段')}
-                  {renderRestroomPair(378, 225, '女', '男')}
-                  {renderRestroomPair(662, 225, '男', '女')}
+
+              {/* 出発地（S）・目的地（G）マーカー */}
+              {routeStart && routeStart.floor === selectedFloor && (
+                <g transform={`translate(${routeStart.svgX}, ${routeStart.svgY})`} className="pointer-events-none">
+                  <circle r="13" fill="#0284C7" stroke="#FFFFFF" strokeWidth="2.5" />
+                  <text y="4" fill="#FFFFFF" fontSize="11" fontWeight="900" textAnchor="middle">S</text>
                 </g>
               )}
-              {showFacilities && (selectedFloor === 3 || selectedFloor === 4 || selectedFloor === 5) && (
-                <g>
-                  {renderStairs(311, 225, '階段')}
-                  {renderStairs(729, 225, '階段')}
-                  {renderRestroomPair(368, 225, '女', '男')}
-                  {renderRestroomPair(672, 225, '男', '女')}
+              {routeGoal && routeGoal.floor === selectedFloor && (
+                <g transform={`translate(${routeGoal.svgX}, ${routeGoal.svgY})`} className="pointer-events-none">
+                  <circle r="13" fill="#EA580C" stroke="#FFFFFF" strokeWidth="2.5" />
+                  <text y="4" fill="#FFFFFF" fontSize="11" fontWeight="900" textAnchor="middle">G</text>
                 </g>
               )}
 
@@ -710,6 +750,120 @@ export const CampusMap: React.FC<CampusMapProps> = ({
         </div>
       </div>
 
+      {/* 経路案内アクティブ時のナビゲーションバー */}
+      {(routeStart || routeGoal) && (
+        <div className="bg-orange-50 rounded-2xl p-3.5 sm:p-4 border-2 border-orange-400 shadow-md space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-orange-900">
+              <Navigation className="w-4 h-4 text-orange-600 shrink-0" />
+              <span>経路案内</span>
+            </div>
+            <button
+              onClick={() => {
+                setRouteStart(null);
+                setRouteGoal(null);
+              }}
+              className="text-xs font-bold text-slate-500 hover:text-slate-800 px-2 py-1 rounded-lg bg-white border border-slate-200"
+            >
+              クリア
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            <div className="bg-white px-3 py-2 rounded-xl border border-sky-200 flex items-center gap-2">
+              <span className="w-5 h-5 rounded-full bg-sky-600 text-white font-black flex items-center justify-center text-[11px] shrink-0">
+                S
+              </span>
+              <span className="font-bold text-slate-700 truncate">
+                {routeStart ? `${routeStart.label} (${routeStart.floor}F)` : '出発地を選択してください'}
+              </span>
+            </div>
+            <div className="bg-white px-3 py-2 rounded-xl border border-orange-200 flex items-center gap-2">
+              <span className="w-5 h-5 rounded-full bg-orange-600 text-white font-black flex items-center justify-center text-[11px] shrink-0">
+                G
+              </span>
+              <span className="font-bold text-slate-700 truncate">
+                {routeGoal ? `${routeGoal.label} (${routeGoal.floor}F)` : '目的地を選択してください'}
+              </span>
+            </div>
+          </div>
+
+          {activeRoute && (
+            <div className="bg-white/90 rounded-xl p-2.5 border border-orange-200 space-y-1.5">
+              {activeRoute.steps.map((step, i) => (
+                <div key={i} className="text-xs font-bold text-slate-800">
+                  {step}
+                </div>
+              ))}
+              {activeRoute.fromFloor !== activeRoute.toFloor && (
+                <div className="flex items-center gap-2 pt-1">
+                  <button
+                    onClick={() => setSelectedFloor(activeRoute.fromFloor)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
+                      selectedFloor === activeRoute.fromFloor
+                        ? 'bg-sky-600 text-white border-sky-600'
+                        : 'bg-white text-sky-700 border-sky-300'
+                    }`}
+                  >
+                    出発階 ({activeRoute.fromFloor}F) を表示
+                  </button>
+                  <button
+                    onClick={() => setSelectedFloor(activeRoute.toFloor)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
+                      selectedFloor === activeRoute.toFloor
+                        ? 'bg-orange-600 text-white border-orange-600'
+                        : 'bg-white text-orange-700 border-orange-300'
+                    }`}
+                  >
+                    目的階 ({activeRoute.toFloor}F) を表示
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 図面上の部屋（ドーム下・ホール・教室など）タップ時の簡易カード（説明なし・出発/到着ボタンのみ） */}
+      {selectedRoom && !currentBooth && (
+        <div className="bg-white rounded-2xl p-3.5 sm:p-4 border-2 border-sky-400 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <span className="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 text-xs font-bold">
+              {selectedRoom.floor}F
+            </span>
+            <span className="font-bold text-sm sm:text-base text-slate-900">{selectedRoom.label}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() =>
+                setRouteStart({
+                  label: selectedRoom.label,
+                  floor: selectedRoom.floor,
+                  svgX: selectedRoom.svgX,
+                  svgY: selectedRoom.svgY
+                })
+              }
+              className="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition-all active:scale-95"
+            >
+              🚩 ここから出発
+            </button>
+            <button
+              onClick={() =>
+                setRouteGoal({
+                  label: selectedRoom.label,
+                  floor: selectedRoom.floor,
+                  svgX: selectedRoom.svgX,
+                  svgY: selectedRoom.svgY
+                })
+              }
+              className="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold transition-all active:scale-95"
+            >
+              📍 ここに行く
+            </button>
+          </div>
+        </div>
+      )}
+
       
       {/* Selected Booth Slide-up Detail Card */}
       {currentBooth && (
@@ -789,6 +943,42 @@ export const CampusMap: React.FC<CampusMapProps> = ({
               </div>
             )}
 
+            
+            {currentBooth.mapCoordinates && (
+              <>
+                <button
+                  onClick={() => {
+                    const svgX = 70 + (currentBooth.mapCoordinates!.x / 100) * 900;
+                    const svgY = 50 + (currentBooth.mapCoordinates!.y / 100) * 560;
+                    setRouteStart({
+                      label: `${currentBooth.name} (${currentBooth.locationName})`,
+                      floor: currentBooth.floor || selectedFloor,
+                      svgX,
+                      svgY
+                    });
+                  }}
+                  className="px-3.5 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs sm:text-sm font-bold transition-all shadow-xs active:scale-95"
+                >
+                  🚩 ここから出発
+                </button>
+                <button
+                  onClick={() => {
+                    const svgX = 70 + (currentBooth.mapCoordinates!.x / 100) * 900;
+                    const svgY = 50 + (currentBooth.mapCoordinates!.y / 100) * 560;
+                    setRouteGoal({
+                      label: `${currentBooth.name} (${currentBooth.locationName})`,
+                      floor: currentBooth.floor || selectedFloor,
+                      svgX,
+                      svgY
+                    });
+                  }}
+                  className="px-3.5 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-xs sm:text-sm font-bold transition-all shadow-xs active:scale-95"
+                >
+                  📍 ここに行く
+                </button>
+              </>
+            )}
+            
             <button
               id="open-manager-from-map-btn"
               onClick={() => onOpenBoothManager(currentBooth.id)}
