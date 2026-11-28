@@ -591,19 +591,30 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                 const svgY = 50 + (booth.mapCoordinates.y / 100) * 560;
                 const isSelected = selectedBoothId === booth.id;
 
-                // 混雑状況に応じたピンの色決定（booth.congestion を参照）
-                const crowd = String(booth.congestion || 'low').toLowerCase();
-                let pinColor = '#10B981'; // 空いている（緑: low / empty）
+                // 混雑状況に応じたピンの色決定（日本語・英語のあらゆるステータス名に対応）
+                const crowd = String(booth.congestion || '').trim();
+                let pinColor = '#10B981'; // 空いている・余裕あり（エメラルドグリーン）
                 let pinStroke = '#065F46';
-                if (crowd === 'medium' || crowd === 'moderate' || crowd === 'yellow') {
-                  pinColor = '#F59E0B'; // やや混雑（黄・オレンジ）
-                  pinStroke = '#92400E';
-                } else if (crowd === 'high' || crowd === 'crowded' || crowd === 'red') {
-                  pinColor = '#EF4444'; // 混雑（赤）
-                  pinStroke = '#991B1B';
-                } else if (crowd === 'closed' || crowd === 'ended') {
-                  pinColor = '#64748B'; // 終了・休止（グレー）
+                let isBusy = false;
+
+                if (/完売|終了|休止|closed|ended|sold/i.test(crowd)) {
+                  // 完売・終了・休止（グレー）
+                  pinColor = '#64748B';
                   pinStroke = '#334155';
+                } else if (/大行列|満員|非常に混雑|激混み|very|full|jam/i.test(crowd)) {
+                  // 大行列・満員（濃いクリムゾンレッド・パルス強）
+                  pinColor = '#DC2626';
+                  pinStroke = '#7F1D1D';
+                  isBusy = true;
+                } else if (/混雑|混み|high|crowded|red/i.test(crowd)) {
+                  // 混雑（赤）
+                  pinColor = '#EF4444';
+                  pinStroke = '#991B1B';
+                  isBusy = true;
+                } else if (/やや|少し|普通|並|medium|moderate|yellow/i.test(crowd)) {
+                  // やや混雑・少し待ち（黄色・アンバー）
+                  pinColor = '#F59E0B';
+                  pinStroke = '#92400E';
                 }
 
                 // カテゴリ・ブース内容からアイコン種別を判定
@@ -622,8 +633,8 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                     }}
                     className="cursor-pointer transition-transform duration-150"
                   >
-                    {/* 混雑中または選択中のパルス波紋 */}
-                    {(isSelected || crowd === 'high' || crowd === 'crowded') && (
+                    {/* 混雑中・大行列または選択中のパルス波紋 */}
+                    {(isSelected || isBusy) && (
                       <circle
                         cx="0"
                         cy="-24"
@@ -715,10 +726,10 @@ export const CampusMap: React.FC<CampusMapProps> = ({
 
       {/* 混雑度・アイコン凡例（マップ枠の外側・下に配置してマップ位置を崩さない） */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-white rounded-2xl border-2 border-slate-200 text-xs font-bold text-slate-700 shadow-xs">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <span className="flex items-center gap-1.5">
             <span className="w-3 h-3 rounded-full bg-emerald-500 inline-block" />
-            空きあり
+            空いている
           </span>
           <span className="flex items-center gap-1.5">
             <span className="w-3 h-3 rounded-full bg-amber-500 inline-block" />
@@ -726,7 +737,11 @@ export const CampusMap: React.FC<CampusMapProps> = ({
           </span>
           <span className="flex items-center gap-1.5">
             <span className="w-3 h-3 rounded-full bg-red-500 inline-block" />
-            混雑中
+            混雑・大行列
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="w-3 h-3 rounded-full bg-slate-500 inline-block" />
+            完売・終了
           </span>
         </div>
         <div className="flex items-center gap-3 text-slate-600">
@@ -737,6 +752,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
         </div>
       </div>
 
+      
       {/* Selected Booth Slide-up Detail Card */}
       {currentBooth && (
         <div
