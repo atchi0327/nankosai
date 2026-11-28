@@ -454,8 +454,15 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
   }, [settings, isOpen]);
 
   // Sync state when booth selection changes
-  const currentBooth = booths.find((b) => b.id === selectedBoothId) || booths[0];
-  const currentStageEvent = timeline.find((t) => t.id === selectedStageEventId) || timeline[0];
+  const currentBooth =
+    currentUser?.role === 'booth_staff'
+      ? booths.find((b) => b.id === (currentUser.assignedBoothId || selectedBoothId))
+      : booths.find((b) => b.id === selectedBoothId) || booths[0];
+
+  const currentStageEvent =
+    currentUser?.role === 'stage_staff'
+      ? timeline.find((t) => t.id === (currentUser.assignedStageEventId || selectedStageEventId))
+      : timeline.find((t) => t.id === selectedStageEventId) || timeline[0];
 
     useEffect(() => {
         if (currentBooth) {
@@ -584,6 +591,37 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
               className="w-full py-2.5 bg-[#2F2F2F] text-[#FFE66D] text-xs font-bold rounded-xl hover:bg-black cursor-pointer"
             >
               ログイン画面を開く
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 担当ブース・ステージが削除済みの場合の誤編集防止ロック
+  const isDeletedAssignedBooth = currentUser.role === 'booth_staff' && !currentBooth;
+  const isDeletedAssignedStage = currentUser.role === 'stage_staff' && !currentStageEvent;
+
+  if (isDeletedAssignedBooth || isDeletedAssignedStage) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
+        <div className="bg-white rounded-3xl max-w-md w-full p-6 text-center space-y-4 shadow-xl border-4 border-amber-400">
+          <div className="w-14 h-14 rounded-2xl bg-amber-50 flex items-center justify-center mx-auto text-amber-600 border-2 border-amber-300">
+            <Lock className="w-7 h-7" />
+          </div>
+          <h3 className="font-black text-lg text-[#2F2F2F]">
+            担当の{isDeletedAssignedBooth ? 'ブース' : 'ステージ企画'}が見つかりません
+          </h3>
+          <p className="text-xs text-slate-600 leading-relaxed font-medium">
+            このアカウントに紐づいていた企画データは削除されたか、まだ割り当てられていません。<br />
+            他団体の誤編集を防ぐため操作をロックしています。必要な場合は運営本部までご連絡ください。
+          </p>
+          <div className="flex gap-2 pt-2">
+            <button
+              onClick={onClose}
+              className="w-full py-2.5 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 cursor-pointer"
+            >
+              閉じる
             </button>
           </div>
         </div>
