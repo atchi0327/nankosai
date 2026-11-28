@@ -777,12 +777,6 @@ const normalizeStageVenue = (
                   <label className="text-xs font-black text-slate-700">
                     企画紹介・説明文
                   </label>
-                
-                {/* Booth Description */}
-                <div className="sm:col-span-3 space-y-1.5">
-                  <label className="text-xs font-black text-slate-700">
-                    企画紹介・説明文
-                  </label>
                   <textarea
                     rows={2}
                     value={descriptionText}
