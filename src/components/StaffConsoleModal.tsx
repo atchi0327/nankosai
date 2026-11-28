@@ -1055,7 +1055,7 @@ const ig = instagramUrl.trim();
                     <rect x="335" y="235" width="80" height="275" fill="#EFF6FF" stroke="#2563EB" strokeWidth="2" />
                     <text x="375" y="375" fontSize="12" fontWeight="900" textAnchor="middle">図書室</text>
                     <ellipse cx="530" cy="395" rx="82" ry="112" fill="#ECFDF5" stroke="#059669" strokeWidth="2" />
-                    <text x="530" y="395" fontSize="12" fontWeight="900" textAnchor="middle">正面ロータリー・屋台</text>
+                    <text x="530" y="395" fontSize="12" fontWeight="900" textAnchor="middle">ドーム下</text>
                     <rect x="645" y="235" width="83" height="275" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
                     <text x="686" y="375" fontSize="11" fontWeight="900" textAnchor="middle">校長室・事務室</text>
                     <rect x="760" y="215" width="85" height="315" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
