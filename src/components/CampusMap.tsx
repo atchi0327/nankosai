@@ -367,48 +367,6 @@ export const CampusMap: React.FC<CampusMapProps> = ({
         </div>
 
         <div className="flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-slate-100">
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-            <button
-              onClick={() => {
-                soundManager.playPop();
-                setSelectedView('building-1');
-                setSelectedFloor(1);
-              }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
-                selectedView === 'building-1'
-                  ? 'bg-[#4ECDC4] text-white shadow-xs'
-                  : 'bg-[#F7FFF7] text-[#2F2F2F] hover:bg-[#E8F8F5] border border-slate-200'
-              }`}
-            >
-              <Building2 className="w-3.5 h-3.5" />
-              <span>校舎全体（1F〜5F）</span>
-            </button>
-
-            <button
-              onClick={() => handleBuildingChange('gym')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
-                selectedView === 'gym'
-                  ? 'bg-[#FF6B6B] text-white shadow-xs'
-                  : 'bg-[#F7FFF7] text-[#2F2F2F] hover:bg-[#E8F8F5] border border-slate-200'
-              }`}
-            >
-              <Navigation className="w-3.5 h-3.5" />
-              <span>第1・第2体育館</span>
-            </button>
-
-            <button
-              onClick={() => handleBuildingChange('courtyard')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
-                selectedView === 'courtyard'
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'bg-[#F7FFF7] text-[#2F2F2F] hover:bg-[#E8F8F5] border border-slate-200'
-              }`}
-            >
-              <Utensils className="w-3.5 h-3.5" />
-              <span>ドーム下</span>
-            </button>
-          </div>
-
           <div className="flex items-center gap-2 flex-wrap">
             <button
               onClick={() => setShowFacilities((prev) => !prev)}
