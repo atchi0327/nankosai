@@ -816,6 +816,126 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                 }}
               />
 
+              {/* 避難経路レイヤー（1F〜5Fの廊下・階段・生徒玄関への誘導ルート） */}
+              {showEvacuationRoutes && (
+                <g className="pointer-events-none">
+                  {selectedFloor === 1 && (
+                    <>
+                      {/* 西側・体育館側から生徒玄関へ */}
+                      <polyline
+                        points="180,166 318,166 518,166"
+                        fill="none"
+                        stroke="#EF4444"
+                        strokeWidth="4"
+                        strokeDasharray="8 6"
+                        markerEnd="url(#evac-arrow)"
+                      />
+                      <polyline
+                        points="318,405 318,178"
+                        fill="none"
+                        stroke="#EF4444"
+                        strokeWidth="4"
+                        strokeDasharray="8 6"
+                        markerEnd="url(#evac-arrow)"
+                      />
+                      {/* 東側・南側から生徒玄関へ */}
+                      <polyline
+                        points="743,520 743,410 743,178"
+                        fill="none"
+                        stroke="#EF4444"
+                        strokeWidth="4"
+                        strokeDasharray="8 6"
+                        markerEnd="url(#evac-arrow)"
+                      />
+                      <polyline
+                        points="743,166 542,166"
+                        fill="none"
+                        stroke="#EF4444"
+                        strokeWidth="4"
+                        strokeDasharray="8 6"
+                        markerEnd="url(#evac-arrow)"
+                      />
+                      {/* 生徒玄関から屋外・ドーム下避難広場へ */}
+                      <polyline
+                        points="530,172 530,262"
+                        fill="none"
+                        stroke="#DC2626"
+                        strokeWidth="5"
+                        strokeDasharray="8 5"
+                        markerEnd="url(#evac-arrow)"
+                      />
+                      <g transform="translate(530, 292)">
+                        <rect x="-56" y="-13" width="112" height="24" rx="7" fill="#DC2626" stroke="#FFFFFF" strokeWidth="2" />
+                        <text y="3" fill="#FFFFFF" fontSize="11" fontWeight="900" textAnchor="middle">
+                          🚪 避難口（生徒玄関）
+                        </text>
+                      </g>
+                    </>
+                  )}
+
+                  {selectedFloor === 2 && (
+                    <>
+                      {/* 西階段への誘導 */}
+                      <polyline points="235,166 278,166 278,186" fill="none" stroke="#EF4444" strokeWidth="4" strokeDasharray="8 6" markerEnd="url(#evac-arrow)" />
+                      <polyline points="505,166 320,166 286,190" fill="none" stroke="#EF4444" strokeWidth="4" strokeDasharray="8 6" markerEnd="url(#evac-arrow)" />
+                      <polyline points="505,400 320,400 320,178" fill="none" stroke="#EF4444" strokeWidth="4" strokeDasharray="8 6" markerEnd="url(#evac-arrow)" />
+                      {/* 東階段への誘導 */}
+                      <polyline points="805,166 760,166 760,186" fill="none" stroke="#EF4444" strokeWidth="4" strokeDasharray="8 6" markerEnd="url(#evac-arrow)" />
+                      <polyline points="535,166 720,166 752,190" fill="none" stroke="#EF4444" strokeWidth="4" strokeDasharray="8 6" markerEnd="url(#evac-arrow)" />
+                      <polyline points="535,400 720,400 720,178" fill="none" stroke="#EF4444" strokeWidth="4" strokeDasharray="8 6" markerEnd="url(#evac-arrow)" />
+                      <g transform="translate(278, 224)">
+                        <rect x="-38" y="-11" width="76" height="20" rx="6" fill="#DC2626" stroke="#FFFFFF" strokeWidth="1.5" />
+                        <text y="3" fill="#FFFFFF" fontSize="10" fontWeight="900" textAnchor="middle">⬇ 避難階段</text>
+                      </g>
+                      <g transform="translate(760, 224)">
+                        <rect x="-38" y="-11" width="76" height="20" rx="6" fill="#DC2626" stroke="#FFFFFF" strokeWidth="1.5" />
+                        <text y="3" fill="#FFFFFF" fontSize="10" fontWeight="900" textAnchor="middle">⬇ 避難階段</text>
+                      </g>
+                    </>
+                  )}
+
+                  {selectedFloor === 3 && (
+                    <>
+                      {/* 西階段への誘導 */}
+                      <polyline points="235,166 268,166 268,186" fill="none" stroke="#EF4444" strokeWidth="4" strokeDasharray="8 6" markerEnd="url(#evac-arrow)" />
+                      <polyline points="505,166 311,166 276,190" fill="none" stroke="#EF4444" strokeWidth="4" strokeDasharray="8 6" markerEnd="url(#evac-arrow)" />
+                      <polyline points="505,431 311,431 311,310 311,178" fill="none" stroke="#EF4444" strokeWidth="4" strokeDasharray="8 6" markerEnd="url(#evac-arrow)" />
+                      {/* 東階段への誘導 */}
+                      <polyline points="805,166 770,166 770,186" fill="none" stroke="#EF4444" strokeWidth="4" strokeDasharray="8 6" markerEnd="url(#evac-arrow)" />
+                      <polyline points="535,166 729,166 762,190" fill="none" stroke="#EF4444" strokeWidth="4" strokeDasharray="8 6" markerEnd="url(#evac-arrow)" />
+                      <polyline points="535,431 729,431 729,310 729,178" fill="none" stroke="#EF4444" strokeWidth="4" strokeDasharray="8 6" markerEnd="url(#evac-arrow)" />
+                      <g transform="translate(268, 224)">
+                        <rect x="-38" y="-11" width="76" height="20" rx="6" fill="#DC2626" stroke="#FFFFFF" strokeWidth="1.5" />
+                        <text y="3" fill="#FFFFFF" fontSize="10" fontWeight="900" textAnchor="middle">⬇ 避難階段</text>
+                      </g>
+                      <g transform="translate(770, 224)">
+                        <rect x="-38" y="-11" width="76" height="20" rx="6" fill="#DC2626" stroke="#FFFFFF" strokeWidth="1.5" />
+                        <text y="3" fill="#FFFFFF" fontSize="10" fontWeight="900" textAnchor="middle">⬇ 避難階段</text>
+                      </g>
+                    </>
+                  )}
+
+                  {(selectedFloor === 4 || selectedFloor === 5) && (
+                    <>
+                      {/* 西階段への誘導 */}
+                      <polyline points="235,168 278,168 278,189" fill="none" stroke="#EF4444" strokeWidth="4" strokeDasharray="8 6" markerEnd="url(#evac-arrow)" />
+                      <polyline points="505,168 278,168 278,189" fill="none" stroke="#EF4444" strokeWidth="4" strokeDasharray="8 6" markerEnd="url(#evac-arrow)" />
+                      {/* 東階段への誘導 */}
+                      <polyline points="805,168 762,168 762,189" fill="none" stroke="#EF4444" strokeWidth="4" strokeDasharray="8 6" markerEnd="url(#evac-arrow)" />
+                      <polyline points="535,168 762,168 762,189" fill="none" stroke="#EF4444" strokeWidth="4" strokeDasharray="8 6" markerEnd="url(#evac-arrow)" />
+                      <g transform="translate(278, 226)">
+                        <rect x="-38" y="-11" width="76" height="20" rx="6" fill="#DC2626" stroke="#FFFFFF" strokeWidth="1.5" />
+                        <text y="3" fill="#FFFFFF" fontSize="10" fontWeight="900" textAnchor="middle">⬇ 避難階段</text>
+                      </g>
+                      <g transform="translate(762, 226)">
+                        <rect x="-38" y="-11" width="76" height="20" rx="6" fill="#DC2626" stroke="#FFFFFF" strokeWidth="1.5" />
+                        <text y="3" fill="#FFFFFF" fontSize="10" fontWeight="900" textAnchor="middle">⬇ 避難階段</text>
+                      </g>
+                    </>
+                  )}
+                </g>
+              )}
+
               {/* 経路案内ルート線の描画（現在表示中のフロアに該当区間がある場合） */}
               {activeRoute && activeRoute.pointsByFloor[selectedFloor]?.length >= 2 && (
                 <g className="pointer-events-none">
