@@ -1666,9 +1666,17 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                       <option value="脱出ゲーム">🧪 脱出ゲーム</option>
                     </select>
                     <input
-                      placeholder="配置場所（本館 2F 等）"
+                      placeholder="配置場所（例: 本館 2F 201教室）"
                       value={newBoothLocation}
-                      onChange={(e) => setNewBoothLocation(e.target.value)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setNewBoothLocation(val);
+                        const resolved = resolveAutoPinFromLocation(val);
+                        if (resolved) {
+                          setNewBoothFloor(resolved.floor);
+                          setNewBoothPinCoords(resolved.coords);
+                        }
+                      }}
                       className="p-2 bg-white border border-slate-300 rounded-xl font-bold"
                     />
                     <input
@@ -1696,6 +1704,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                         newBoothLocation
                       )}
                     </div>
+                  </div>
                   </div>
                   <div className="sm:col-span-2">
                       {renderPinPickerMap(
@@ -1813,6 +1822,27 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                     placeholder="例: 只今焼き立てをご提供中！残りわずかです"
                     className="w-full p-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-bold mt-1"
                   />
+                </div>
+
+                <div className="sm:col-span-3 space-y-1">
+                  <label className="text-xs font-black text-slate-700">
+                    企画ジャンル（パンフレット表記）
+                  </label>
+                  <select
+                    value={editBoothCategory}
+                    onChange={(e) => setEditBoothCategory(e.target.value as BoothCategory)}
+                    className="w-full p-2 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm font-bold text-slate-800"
+                  >
+                    <option value="屋台">🍳 屋台</option>
+                    <option value="クラブ">🎺 クラブ</option>
+                    <option value="有志団体">✨ 有志団体</option>
+                    <option value="飲食店">☕ 飲食店</option>
+                    <option value="縁日">🎯 縁日</option>
+                    <option value="お化け屋敷">👻 お化け屋敷</option>
+                    <option value="アトラクション">🎪 アトラクション</option>
+                    <option value="カジノ">♠️ カジノ</option>
+                    <option value="脱出ゲーム">🧪 脱出ゲーム</option>
+                  </select>
                 </div>
                 
                 {/* Booth Description */}
