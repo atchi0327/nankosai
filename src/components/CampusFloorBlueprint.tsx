@@ -57,8 +57,8 @@ export const resolveAutoPinFromLocation = (
   if (text.includes('調理')) return { floor: 3, coords: toNorm(250, 276) };
   if (text.includes('被服')) return { floor: 3, coords: toNorm(250, 390) };
   if (text.includes('第2視聴覚') || text.includes('第二視聴覚')) return { floor: 3, coords: toNorm(790, 276) };
-  if (text.includes('視聴覚')) return { floor: 3, coords: toNorm(520, 314) };
-  if (text.includes('音楽')) return { floor: 3, coords: toNorm(520, 412) };
+  if (text.includes('視聴覚')) return { floor: 3, coords: toNorm(520, 344) };
+  if (text.includes('音楽')) return { floor: 3, coords: toNorm(520, 488) };
   if (text.includes('社会')) return { floor: 3, coords: toNorm(790, 390) };
 
   // --- 2F ---
@@ -186,9 +186,12 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({ floo
       {/* ==================== 3F LAYOUT ==================== */}
       {floor === 3 && (
         <g>
+          {/* 上部横廊下・左右縦廊下 */}
           <rect x="235" y="158" width="570" height="36" fill="#FEF9C3" stroke="#CBD5E1" strokeWidth="1.5" />
-          <rect x="295" y="158" width="32" height="342" fill="#FEF9C3" stroke="#CBD5E1" strokeWidth="1.5" />
-          <rect x="713" y="158" width="32" height="342" fill="#FEF9C3" stroke="#CBD5E1" strokeWidth="1.5" />
+          <rect x="295" y="158" width="32" height="302" fill="#FEF9C3" stroke="#CBD5E1" strokeWidth="1.5" />
+          <rect x="713" y="158" width="32" height="302" fill="#FEF9C3" stroke="#CBD5E1" strokeWidth="1.5" />
+          {/* 縦廊下2本の下端から中央へ向かう横廊下（第1視聴覚室と音楽教室の間） */}
+          <rect x="295" y="426" width="450" height="34" fill="#FEF9C3" stroke="#CBD5E1" strokeWidth="1.5" />
 
           <rect x="145" y="80" width="90" height="78" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
           <text x="190" y="124" fill="#0F172A" fontSize="13" fontWeight="900" textAnchor="middle">3F8</text>
@@ -221,6 +224,32 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({ floo
                 </text>
               </g>
             );
+          })}
+
+          <rect x="805" y="80" width="90" height="78" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+          <text x="850" y="124" fill="#0F172A" fontSize="13" fontWeight="900" textAnchor="middle">3F1</text>
+          <rect x="805" y="158" width="90" height="78" fill="#F8FAFC" stroke="#1E293B" strokeWidth="2" />
+          <text x="850" y="202" fill="#334155" fontSize="11.5" fontWeight="900" textAnchor="middle">多目的3A</text>
+
+          <rect x="205" y="255" width="90" height="115" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+          <text x="250" y="317" fill="#0F172A" fontSize="12" fontWeight="900" textAnchor="middle">調理室</text>
+          <rect x="205" y="370" width="90" height="115" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+          <text x="250" y="432" fill="#0F172A" fontSize="12" fontWeight="900" textAnchor="middle">被服室</text>
+
+          {/* 中央廊下の上側：第1視聴覚室 */}
+          <ellipse cx="520" cy="364" rx="76" ry="44" fill="#EFF6FF" stroke="#2563EB" strokeWidth="2" />
+          <text x="520" y="369" fill="#1E3A8A" fontSize="12" fontWeight="900" textAnchor="middle">第1視聴覚室</text>
+
+          {/* 中央廊下の下側：音楽教室 */}
+          <ellipse cx="520" cy="512" rx="76" ry="44" fill="#FDF2F8" stroke="#DB2777" strokeWidth="2" />
+          <text x="520" y="517" fill="#831843" fontSize="12" fontWeight="900" textAnchor="middle">音楽教室</text>
+
+          <rect x="745" y="255" width="90" height="115" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+          <text x="790" y="317" fill="#0F172A" fontSize="11.5" fontWeight="900" textAnchor="middle">第2視聴覚室</text>
+          <rect x="745" y="370" width="90" height="115" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+          <text x="790" y="432" fill="#0F172A" fontSize="11.5" fontWeight="900" textAnchor="middle">社会科・職員室</text>
+        </g>
+      )}
           })}
 
           <rect x="805" y="80" width="90" height="78" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
