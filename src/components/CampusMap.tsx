@@ -699,7 +699,6 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                   </g>
                 );
               })}
-            </g>
             </svg>
 
               {/* 混雑度・アイコン凡例 */}
