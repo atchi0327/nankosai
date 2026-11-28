@@ -251,28 +251,6 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({ floo
         </g>
       )}
 
-          <rect x="805" y="80" width="90" height="78" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
-          <text x="850" y="124" fill="#0F172A" fontSize="13" fontWeight="900" textAnchor="middle">3F1</text>
-          <rect x="805" y="158" width="90" height="78" fill="#F8FAFC" stroke="#1E293B" strokeWidth="2" />
-          <text x="850" y="202" fill="#334155" fontSize="11.5" fontWeight="900" textAnchor="middle">多目的3A</text>
-
-          <rect x="205" y="255" width="90" height="115" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
-          <text x="250" y="317" fill="#0F172A" fontSize="12" fontWeight="900" textAnchor="middle">調理室</text>
-          <rect x="205" y="370" width="90" height="115" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
-          <text x="250" y="432" fill="#0F172A" fontSize="12" fontWeight="900" textAnchor="middle">被服室</text>
-
-          <ellipse cx="520" cy="348" rx="76" ry="46" fill="#EFF6FF" stroke="#2563EB" strokeWidth="2" />
-          <text x="520" y="353" fill="#1E3A8A" fontSize="12" fontWeight="900" textAnchor="middle">第1視聴覚室</text>
-          <ellipse cx="520" cy="445" rx="76" ry="44" fill="#FDF2F8" stroke="#DB2777" strokeWidth="2" />
-          <text x="520" y="450" fill="#831843" fontSize="12" fontWeight="900" textAnchor="middle">音楽教室</text>
-
-          <rect x="745" y="255" width="90" height="115" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
-          <text x="790" y="317" fill="#0F172A" fontSize="11.5" fontWeight="900" textAnchor="middle">第2視聴覚室</text>
-          <rect x="745" y="370" width="90" height="115" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
-          <text x="790" y="432" fill="#0F172A" fontSize="11.5" fontWeight="900" textAnchor="middle">社会科・職員室</text>
-        </g>
-      )}
-
       {/* ==================== 4F & 5F LAYOUT ==================== */}
       {(floor === 4 || floor === 5) && (
         <g>
@@ -336,5 +314,6 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({ floo
           </text>
         </g>
       )}
+    </g>
   );
 };
