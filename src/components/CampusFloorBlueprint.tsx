@@ -250,7 +250,6 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({ floo
           <text x="790" y="432" fill="#0F172A" fontSize="11.5" fontWeight="900" textAnchor="middle">社会科・職員室</text>
         </g>
       )}
-          })}
 
           <rect x="805" y="80" width="90" height="78" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
           <text x="850" y="124" fill="#0F172A" fontSize="13" fontWeight="900" textAnchor="middle">3F1</text>
