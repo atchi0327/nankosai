@@ -336,6 +336,5 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({ floo
           </text>
         </g>
       )}
-    </g>
   );
 };
