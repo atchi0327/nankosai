@@ -1059,15 +1059,27 @@ const ig = instagramUrl.trim();
     setEditStageDay(ev.day);
     setEditStageStartTime(ev.startTime);
     setEditStageEndTime(ev.endTime);
-    const normalizedVenue =
-      (ev.stageId as string) === 'gym' ? 'gym1' : (ev.stageId as 'gym1' | 'courtyard' | 'hall');
-    setEditStageVenueId(normalizedVenue || 'gym1');
+    const normalized = normalizeStageVenue(ev.stageId, ev.stageLocation, settings);
+    setEditStageVenueId(normalized.id);
     setEditStageCategory(ev.category || '吹奏楽');
     setEditStageDesc(ev.description || '');
     setEditStageHighlights((ev.highlights || []).join(', '));
   };
 
-  const handleSaveStageDetail = (eventId: string) => {
+  const normalizeStageVenue = (
+  stageId?: string,
+  stageLocation?: string,
+  settings?: FestivalSettings
+): { id: 'gym1' | 'hall'; label: string } => {
+  const gymName = settings?.gymCustomName || '第1体育館';
+  const hallName = settings?.hallCustomName || '1Fホール（ストリートパフォーマンス）';
+  if (stageId === 'hall' || (stageLocation && stageLocation.includes('ホール'))) {
+    return { id: 'hall', label: hallName };
+  }
+  return { id: 'gym1', label: gymName };
+};
+
+const handleSaveStageDetail = (eventId: string) => {
     const parsedHighlights = editStageHighlights
       .split(/[,、]/)
       .map((s) => s.trim())
@@ -1076,13 +1088,15 @@ const ig = instagramUrl.trim();
     onUpdateStageEvent(eventId, {
       title: editStageTitle.trim(),
       performer: editStagePerformer.trim(),
+      day: editStageDay,
+      startTime: editStageStartTime.trim(),
+      endTime: editStageEndTime.trim(),
+      stageId: venueInfo.id,
+      stageLocation: venueInfo.label,
+      category: editStageCategory as any,
       description: editStageDesc.trim(),
       highlights: parsedHighlights
     });
-
-    setEditingStageId(null);
-    soundManager.playSuccess();
-  };
 
   const handleCreateStageEvent = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1113,6 +1127,11 @@ const ig = instagramUrl.trim();
     setNewStageDesc('');
     setStageSaveSuccess(`🎉 新規公演「${newEv.title}」を登録しました！`);
     setTimeout(() => setStageSaveSuccess(''), 3000);
+
+    setEditingStageId(null);
+    setStageSaveSuccess('公演詳細（日程・時間・会場・ジャンル・紹介文）を保存しました');
+    setTimeout(() => setStageSaveSuccess(''), 2500);
+    soundManager.playSuccess();
   };
 
   const handleDeleteCurrentStageEvent = () => {
@@ -1615,11 +1634,15 @@ const ig = instagramUrl.trim();
                       onChange={(e) => setNewBoothCategory(e.target.value as BoothCategory)}
                       className="p-2 bg-white border border-slate-300 rounded-xl font-bold"
                     >
-                      <option value="food">🍜 飲食・食品模擬店</option>
-                      <option value="attraction">🎯 アトラクション・縁日</option>
-                      <option value="exhibition">🎨 展示・体験・文化部</option>
-                      <option value="stage">🎤 ステージ</option>
-                      <option value="rest">☕ 休憩・カフェ</option>
+                      <option value="屋台">🍳 屋台</option>
+                      <option value="クラブ">🎺 クラブ</option>
+                      <option value="有志団体">✨ 有志団体</option>
+                      <option value="飲食店">☕ 飲食店</option>
+                      <option value="縁日">🎯 縁日</option>
+                      <option value="お化け屋敷">👻 お化け屋敷</option>
+                      <option value="アトラクション">🎪 アトラクション</option>
+                      <option value="カジノ">♠️ カジノ</option>
+                      <option value="脱出ゲーム">🧪 脱出ゲーム</option>
                     </select>
                     <input
                       placeholder="配置場所（本館 2F 等）"
@@ -2284,13 +2307,12 @@ const ig = instagramUrl.trim();
                       </button>
                     </div>
 
-                    {/* Venue Filter */}
+                    {/* Venue Filter（第1体育館 と 1Fホール のみ） */}
                     <div className="flex items-center gap-1 bg-slate-800 p-1 rounded-xl overflow-x-auto">
                       {[
                         { id: 'all', label: '全会場' },
                         { id: 'gym1', label: `🏟️ ${settings?.gymCustomName || '第1体育館'}` },
-                        { id: 'courtyard', label: `🍢 ${settings?.courtyardCustomName || '中庭'}` },
-                        { id: 'hall', label: `🎬 ${settings?.hallCustomName || 'ホール'}` }
+                        { id: 'hall', label: `🎤 ${settings?.hallCustomName || '1Fホール（ストリートパフォーマンス）'}` }
                       ].map((v) => (
                         <button
                           key={v.id}
@@ -2324,22 +2346,13 @@ const ig = instagramUrl.trim();
                       defaultNote: 'ステージ係員による手動操作、または定刻自動進行に切替可能'
                     },
                     {
-                      id: 'courtyard' as const,
-                      icon: '🍢',
-                      name: settings?.courtyardCustomName || '中庭',
-                      mode: courtyardOperationMode,
-                      setMode: setCourtyardOperationMode,
-                      settingKey: 'courtyardOperationMode' as const,
-                      defaultNote: '天候や進行状況に応じて手動・定刻自動・一時停止を切替可能'
-                    },
-                    {
                       id: 'hall' as const,
-                      icon: '🎬',
-                      name: settings?.hallCustomName || 'ホール',
+                      icon: '🎤',
+                      name: settings?.hallCustomName || '1Fホール（ストリートパフォーマンス）',
                       mode: hallOperationMode,
                       setMode: setHallOperationMode,
                       settingKey: 'hallOperationMode' as const,
-                      defaultNote: '基本無人のため定刻スケジュール通り自動進行中（不測の事態時は停止または手動に切替可能）'
+                      defaultNote: '定刻スケジュール進行または手動操作・一時停止に切替可能'
                     }
                   ]
                     .filter((v) => stageOpsVenueFilter === 'all' || stageOpsVenueFilter === v.id)
@@ -2485,23 +2498,20 @@ const ig = instagramUrl.trim();
                       />
                     </div>
                     <select
-                      value={newStageId}
+                      value={newStageId === 'hall' ? 'hall' : 'gym1'}
                       onChange={(e) => {
-                        const id = e.target.value as 'gym' | 'courtyard' | 'hall';
+                        const id = e.target.value as 'gym1' | 'hall';
                         setNewStageId(id);
                         setNewStageLocation(
-                          id === 'gym'
-                            ? '体育館 メインステージ'
-                            : id === 'courtyard'
-                            ? '中庭 特設ステージ'
-                            : (settings?.hallCustomName || 'ホール')
+                          id === 'gym1'
+                            ? settings?.gymCustomName || '第1体育館'
+                            : settings?.hallCustomName || '1Fホール（ストリートパフォーマンス）'
                         );
                       }}
                       className="p-2 bg-white border border-slate-300 rounded-xl font-bold"
                     >
-                      <option value="gym">🏟️ 体育館 メインステージ</option>
-                      <option value="courtyard">🍢 中庭 特設ステージ</option>
-                      <option value="hall">🎬 {settings?.hallCustomName || 'ホール'}</option>
+                      <option value="gym1">🏟️ {settings?.gymCustomName || '第1体育館'}</option>
+                      <option value="hall">🎤 {settings?.hallCustomName || '1Fホール（ストリートパフォーマンス）'}</option>
                     </select>
                   </div>
                   <div className="flex justify-end gap-2 pt-1">
@@ -2739,14 +2749,13 @@ const ig = instagramUrl.trim();
                                     <option value={2}>2日目</option>
                                   </select>
                                   <select
-                                    value={editStageVenueId}
-                                    onChange={(e) => setEditStageVenueId(e.target.value as any)}
+                                    value={editStageVenueId === 'hall' ? 'hall' : 'gym1'}
+                                    onChange={(e) => setEditStageVenueId(e.target.value as 'gym1' | 'hall')}
                                     disabled={currentUser.role !== 'admin'}
                                     className="p-2 bg-white border border-slate-300 rounded-lg font-bold disabled:bg-slate-100"
                                   >
                                     <option value="gym1">{settings?.gymCustomName || '第1体育館'}</option>
-                                    <option value="courtyard">{settings?.courtyardCustomName || '中庭'}</option>
-                                    <option value="hall">{settings?.hallCustomName || '視聴覚ホール'}</option>
+                                    <option value="hall">{settings?.hallCustomName || '1Fホール（ストリートパフォーマンス）'}</option>
                                   </select>
                                 </div>
                               </div>
