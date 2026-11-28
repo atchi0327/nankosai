@@ -120,16 +120,16 @@ export const resolveAutoPinFromLocation = (
   return null;
 };
 
-// 教室入口マーク（オレンジ色のドア記号）
+// 教室入口マーク（オレンジ色のドア記号・廊下枠線より手前にくっきり表示）
 const DoorMark: React.FC<{ x: number; y: number; orientation?: 'h' | 'v' }> = ({
   x,
   y,
   orientation = 'h'
 }) =>
   orientation === 'h' ? (
-    <rect x={x - 6} y={y - 2.5} width="12" height="5" rx="1.5" fill="#F97316" stroke="#FFFFFF" strokeWidth="1" />
+    <rect x={x - 7} y={y - 3.5} width="14" height="7" rx="2" fill="#F97316" stroke="#FFFFFF" strokeWidth="1.4" />
   ) : (
-    <rect x={x - 2.5} y={y - 6} width="5" height="12" rx="1.5" fill="#F97316" stroke="#FFFFFF" strokeWidth="1" />
+    <rect x={x - 3.5} y={y - 7} width="7" height="14" rx="2" fill="#F97316" stroke="#FFFFFF" strokeWidth="1.4" />
   );
 
 // 凡例と統一デザインの階段・女子トイレ・男子トイレアイコン
