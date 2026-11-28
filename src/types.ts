@@ -111,7 +111,6 @@ export interface TimelineEvent {
   passcode?: string;
 }
 
-statPrizesRemaining <= statPrizeAlertThreshold ? (
 export type BulletinPosterType = 'booth' | 'stage' | 'street' | 'admin';
 
 export interface BulletinPost {
