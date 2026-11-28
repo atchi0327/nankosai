@@ -929,6 +929,7 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
                     facilities={INITIAL_FACILITIES}
                     selectedBoothId={selectedBoothIdOnMap}
                     onSelectBooth={(id) => setSelectedBoothIdOnMap(id)}
+                    onSelectBoothForDetail={(b) => setSelectedBoothForDetail(b)}
                     onOpenBoothManager={(id) => handleOpenStaffConsole('booth', id)}
                     favorites={favorites}
                     onToggleFavorite={handleToggleFavorite}
