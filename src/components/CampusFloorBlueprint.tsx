@@ -166,7 +166,7 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({ floo
           <rect x="200" y="88" width="105" height="70" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
           <text x="252" y="127" fill="#0F172A" fontSize="10" fontWeight="900" textAnchor="middle">生徒会・放送</text>
           <rect x="305" y="88" width="125" height="70" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
-          <text x="367" y="127" fill="#0F172A" fontSize="11" fontWeight="800" textAnchor="middle">作法室
+          <text x="367" y="127" fill="#0F172A" fontSize="11" fontWeight="800" textAnchor="middle">作法室</text>
           <path d="M 430 158 A 90 66 0 0 1 610 158 Z" fill="#FFFBEB" stroke="#D97706" strokeWidth="2" />
           <text x="520" y="132" fill="#0F172A" fontSize="13" fontWeight="900" textAnchor="middle">2F ホール</text>
           <rect x="610" y="88" width="125" height="70" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
