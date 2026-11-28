@@ -451,21 +451,7 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
 
   const handleUpdateBooth = (
     boothId: string,
-    updates: {
-      congestion?: CongestionLevel;
-      waitTimeMinutes?: number;
-      statusMessage?: string;
-      description?: string;
-      menuOrHighlights?: string[];
-      menuItems?: MenuItem[];
-      logoUrl?: string;
-      logoIcon?: string;
-      hasStamp?: boolean;
-      sns?: {
-        instagram?: string;
-        twitter?: string;
-      };
-    }
+    updates: Partial<Booth>
   ) => {
     const updated = booths.map((b) => {
       if (b.id === boothId) {
@@ -919,10 +905,11 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
                   />
                 )}
 
-{/* 2. BOOTHS TAB */}
+                {/* 2. BOOTHS TAB */}
                 {activeTab === 'booths' && (
                   <BoothList
                     booths={booths}
+                    buildings={INITIAL_BUILDINGS}
                     favorites={favorites}
                     onToggleFavorite={handleToggleFavorite}
                     onViewBoothOnMap={handleViewBoothOnMap}
@@ -930,6 +917,7 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
                     onOpenStaffConsole={(boothId) => handleOpenStaffConsole('booth', boothId)}
                     currentUser={currentUser}
                     themeColor={settings.themeColor}
+                    settings={settings}
                   />
                 )}
 
