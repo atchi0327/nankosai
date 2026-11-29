@@ -1,6 +1,6 @@
 import React from 'react';
 import { CongestionLevel } from '../types';
-import { Sparkles, Users, AlertCircle, Clock, CheckCircle2 } from 'lucide-react';
+import { Sparkles, Users, AlertCircle, CheckCircle2 } from 'lucide-react';
 
 interface CongestionBadgeProps {
   level: CongestionLevel;
@@ -14,17 +14,17 @@ export const getCongestionConfig = (level: CongestionLevel) => {
     case 'vacant':
       return {
         label: '空いている',
-        sublabel: 'すぐ入れる / 0〜5分待ち',
+        sublabel: 'すぐにご案内できます',
         bgColor: 'bg-[#E8F8F5] text-[#00796B] border-2 border-[#4ECDC4]',
         dotColor: 'bg-[#4ECDC4]',
-        pinColor: '#4ECDC4',
+        pinColor: '#10B981',
         icon: CheckCircle2,
         lightBg: 'bg-[#4ECDC4]/15'
       };
     case 'moderate':
       return {
         label: 'やや混雑',
-        sublabel: '待ち時間 10〜15分',
+        sublabel: '少しお待ちいただきます',
         bgColor: 'bg-[#FFFDE7] text-[#8B4513] border-2 border-[#FFE66D]',
         dotColor: 'bg-[#FBC02D]',
         pinColor: '#F59E0B',
@@ -34,20 +34,20 @@ export const getCongestionConfig = (level: CongestionLevel) => {
     case 'crowded':
       return {
         label: '混雑中',
-        sublabel: '待ち時間 20〜30分',
+        sublabel: '現在混み合っています',
         bgColor: 'bg-[#FFF3E0] text-[#E65100] border-2 border-[#FFA07A]',
         dotColor: 'bg-[#FF7043]',
-        pinColor: '#FF7043',
+        pinColor: '#EF4444',
         icon: Users,
         lightBg: 'bg-[#FFA07A]/20'
       };
     case 'very_crowded':
       return {
         label: '大行列',
-        sublabel: '待ち時間 45分以上',
+        sublabel: 'かなりお待ちいただきます',
         bgColor: 'bg-[#FFF0F0] text-[#C62828] border-2 border-[#FF6B6B]',
         dotColor: 'bg-[#FF6B6B]',
-        pinColor: '#FF6B6B',
+        pinColor: '#DC2626',
         icon: AlertCircle,
         lightBg: 'bg-[#FF6B6B]/20'
       };
@@ -57,7 +57,7 @@ export const getCongestionConfig = (level: CongestionLevel) => {
         sublabel: '本日の提供・公開終了',
         bgColor: 'bg-[#F3E5F5] text-[#6A1B9A] border-2 border-[#BA68C8]',
         dotColor: 'bg-[#AB47BC]',
-        pinColor: '#AB47BC',
+        pinColor: '#64748B',
         icon: Sparkles,
         lightBg: 'bg-[#BA68C8]/20'
       };
@@ -66,9 +66,7 @@ export const getCongestionConfig = (level: CongestionLevel) => {
 
 export const CongestionBadge: React.FC<CongestionBadgeProps> = ({
   level,
-  waitTimeMinutes,
-  size = 'md',
-  showWaitTime = true
+  size = 'md'
 }) => {
   const config = getCongestionConfig(level);
   const Icon = config.icon;
@@ -85,17 +83,19 @@ export const CongestionBadge: React.FC<CongestionBadgeProps> = ({
       className={`inline-flex items-center rounded-full ${config.bgColor} ${sizeClasses[size]} shadow-xs transition-all`}
     >
       <span className="relative flex h-2.5 w-2.5">
-        <span className={`animate-ping absolute inline-flex h-full w-full rounded-full ${config.dotColor} opacity-75`}></span>
-        <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${config.dotColor}`}></span>
+        <span
+          className={`animate-ping absolute inline-flex h-full w-full rounded-full ${config.dotColor} opacity-75`}
+        ></span>
+        <span
+          className={`relative inline-flex rounded-full h-2.5 w-2.5 ${config.dotColor}`}
+        ></span>
       </span>
-      <Icon className={size === 'sm' ? 'w-3.5 h-3.5' : size === 'lg' ? 'w-4.5 h-4.5' : 'w-4 h-4'} />
+      <Icon
+        className={
+          size === 'sm' ? 'w-3.5 h-3.5' : size === 'lg' ? 'w-4.5 h-4.5' : 'w-4 h-4'
+        }
+      />
       <span>{config.label}</span>
-      {showWaitTime && typeof waitTimeMinutes === 'number' && level !== 'sold_out' && (
-        <span className="inline-flex items-center gap-1 font-mono font-black bg-white/90 px-2 py-0.5 rounded-full text-xs shadow-xs">
-          <Clock className="w-2.5 h-2.5 opacity-60" />
-          {waitTimeMinutes === 0 ? '待ちなし' : `${waitTimeMinutes}分`}
-        </span>
-      )}
     </div>
   );
 };
