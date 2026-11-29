@@ -479,22 +479,21 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
         }
       }, [selectedBoothId, currentBooth?.id, currentBooth?.congestion, isOpen]);
 
-    // 外部（「混雑編集」ボタンやマップ）から特定のブースIDが渡されたら即座に反映
     useEffect(() => {
-      if (!isOpen) return;
-  
-      if (initialBoothId && booths.some((b) => b.id === initialBoothId)) {
-        setSelectedBoothId(initialBoothId);
-      } else if (
-        currentUser?.role === 'booth_staff' &&
-        currentUser.assignedBoothId &&
-        booths.some((b) => b.id === currentUser.assignedBoothId)
-      ) {
-        setSelectedBoothId(currentUser.assignedBoothId);
-      } else if (!selectedBoothId && booths.length > 0) {
-        setSelectedBoothId(booths[0].id);
-      }
-    }, [isOpen, initialBoothId, currentUser, booths]);
+    if (!isOpen) return;
+
+    if (initialBoothId && booths.some((b) => b.id === initialBoothId)) {
+      setSelectedBoothId(initialBoothId);
+    } else if (
+      currentUser?.role === 'booth_staff' &&
+      currentUser.assignedBoothId &&
+      booths.some((b) => b.id === currentUser.assignedBoothId)
+    ) {
+      setSelectedBoothId(currentUser.assignedBoothId);
+    } else if (!selectedBoothId && booths.length > 0) {
+      setSelectedBoothId(booths[0].id);
+    }
+  }, [isOpen, initialBoothId, currentUser, booths]);
   
   // Map Pin Picker states (for editing & creating booths)
   const [pinFloor, setPinFloor] = useState<number>(currentBooth?.floor || 1);
