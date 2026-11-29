@@ -462,9 +462,12 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
       ? timeline.find((t) => t.id === (currentUser.assignedStageEventId || selectedStageEventId))
       : timeline.find((t) => t.id === selectedStageEventId) || timeline[0];
 
-  // モーダルが開いたときの対象ブース同期
+  // モーダルを開いた瞬間のみ、権限と渡されたIDに応じて対象ブース・タブを初期セット
   useEffect(() => {
-    if (!isOpen || !currentUser) return;
+    const justOpened = isOpen && !prevIsOpenRef.current;
+    prevIsOpenRef.current = isOpen;
+
+    if (!justOpened || !currentUser) return;
 
     if (currentUser.role === 'booth_staff') {
       setActiveTab('booth');
@@ -474,15 +477,43 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
       return;
     }
 
-    if (currentUser.role === 'admin') {
-      if (initialSelectedBoothId && booths.some((b) => b.id === initialSelectedBoothId)) {
-        setActiveTab('booth');
-        setSelectedBoothId(initialSelectedBoothId);
-      } else if (!selectedBoothId && booths.length > 0) {
+    if (currentUser.role === 'stage_staff') {
+      setActiveTab('schedule');
+      const targetId = initialSelectedStageEventId || currentUser.assignedStageEventId;
+      if (targetId) {
+        setSelectedStageEventId(targetId);
+        const assignedEv = timeline.find((t) => t.id === targetId);
+        if (assignedEv) {
+          setStageOpsDayFilter(assignedEv.day);
+          const vId = (assignedEv.stageId as string) === 'gym' ? 'gym1' : assignedEv.stageId;
+          setStageOpsVenueFilter(vId as any);
+          handleStartEditStageDetail(assignedEv);
+        }
+      }
+      return;
+    }
+
+    // 管理者（admin）の場合：指定ブースIDがあれば最優先で選択
+    if (initialSelectedBoothId && booths.some((b) => b.id === initialSelectedBoothId)) {
+      setActiveTab('booth');
+      setSelectedBoothId(initialSelectedBoothId);
+    } else {
+      if (initialTab) setActiveTab(initialTab);
+      if (!selectedBoothId && booths.length > 0) {
         setSelectedBoothId(booths[0].id);
       }
+      if (initialSelectedStageEventId) {
+        setSelectedStageEventId(initialSelectedStageEventId);
+        const targetEv = timeline.find((t) => t.id === initialSelectedStageEventId);
+        if (targetEv) {
+          setStageOpsDayFilter(targetEv.day);
+          const vId = (targetEv.stageId as string) === 'gym' ? 'gym1' : targetEv.stageId;
+          setStageOpsVenueFilter(vId as any);
+          handleStartEditStageDetail(targetEv);
+        }
+      }
     }
-  }, [isOpen, initialSelectedBoothId, currentUser, booths]);
+  }, [isOpen, initialSelectedBoothId, initialSelectedStageEventId, initialTab, currentUser]);
 
   // Map Pin Picker states
   const [pinFloor, setPinFloor] = useState<number>(currentBooth?.floor || 1);
@@ -500,7 +531,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
   const [pickerPan, setPickerPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const pickerDragRef = useRef<{ startX: number; startY: number; moved: boolean } | null>(null);
 
-  // 選択中のブースが変わったらフォームの値を同期
+  // 選択中のブースが変わったらフォーム入力欄へデータを反映
   useEffect(() => {
     if (!currentBooth) return;
     setCongestion(currentBooth.congestion);
@@ -519,7 +550,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
     setPinCoords(currentBooth.mapCoordinates);
   }, [currentBooth?.id, isOpen]);
 
-  // 選択中のステージが変わったらフォームの値を同期
+  // 選択中のステージが変わったらフォームへ反映
   useEffect(() => {
     if (!currentStageEvent) return;
     setStageStatus(currentStageEvent.status || 'preparing');
