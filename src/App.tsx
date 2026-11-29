@@ -72,7 +72,7 @@ import { LoginModal } from './components/LoginModal';
 import { BoothDetailModal } from './components/BoothDetailModal';
 import { StaffConsoleModal, StaffConsoleTab } from './components/StaffConsoleModal';
 import { soundManager } from './utils/soundEffects';
-import { Database, Wifi, Construction, ArrowLeft } from 'lucide-react';
+import { Database, Wifi, Store, CalendarDays, Home, MapPin, MessageSquare, Stamp, PackageSearch,Construction, ArrowLeft } from 'lucide-react';
 
 export default function App() {
   // 1. Persistent State Initialization with localStorage
@@ -858,6 +858,53 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
           settings={settings}
         />
 
+        {/* スマホ専用：上部サブナビ（スタンプ・落とし物に1タップアクセス） */}
+        <div className="md:hidden bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 py-1.5 flex items-center gap-2 shrink-0 z-20">
+          <button
+            onClick={() => setActiveTab('stamps')}
+            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-xl text-xs font-bold transition-all ${
+              activeTab === 'stamps'
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'bg-slate-100/90 text-slate-700 hover:bg-slate-200/70'
+            }`}
+          >
+            <Stamp className="w-3.5 h-3.5 shrink-0" />
+            <span>スタンプ</span>
+            <span
+              className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono font-extrabold ${
+                activeTab === 'stamps'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-indigo-100 text-indigo-700'
+              }`}
+            >
+              {stampSpots.filter((s) => s.collected).length}/{stampSpots.length}
+            </span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('lost')}
+            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-xl text-xs font-bold transition-all ${
+              activeTab === 'lost'
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'bg-slate-100/90 text-slate-700 hover:bg-slate-200/70'
+            }`}
+          >
+            <PackageSearch className="w-3.5 h-3.5 shrink-0" />
+            <span>落とし物</span>
+            {lostItems.filter((i) => i.status === 'stored').length > 0 && (
+              <span
+                className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono font-extrabold ${
+                  activeTab === 'lost'
+                    ? 'bg-white/20 text-white'
+                    : 'bg-amber-100 text-amber-800'
+                }`}
+              >
+                {lostItems.filter((i) => i.status === 'stored').length}
+              </span>
+            )}
+          </button>
+        </div>
+
         {/* Emergency Banner (Top Alert) */}
         <EmergencyBanner
           announcements={enrichedAnnouncements}
@@ -866,7 +913,7 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
 
         {/* Main Content Container */}
         <main className="flex-1 overflow-y-auto overscroll-y-contain p-3 sm:p-5 md:p-6 lg:p-8">
-          <div className="max-w-6xl mx-auto pb-16 md:pb-8">
+          <div className="max-w-6xl mx-auto pb-24 md:pb-8">
             {/* UNDER CONSTRUCTION SCREEN (If module disabled by Admin) */}
             {isTabUnderConstruction(activeTab) ? (
               <div className="bg-white rounded-3xl p-8 sm:p-12 text-center border border-slate-200 shadow-sm space-y-4 max-w-lg mx-auto mt-10">
@@ -1003,8 +1050,53 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
         </main>
       </div>
 
+      {/* スマホ専用：下部固定5タブバー（ブース・ステージ・ホーム・マップ・掲示板） */}
+      <nav
+        aria-label="メインナビゲーション"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-lg border-t border-slate-200/90 shadow-[0_-4px_20px_-4px_rgba(15,23,42,0.08)] pb-[env(safe-area-inset-bottom)]"
+      >
+        <div className="grid grid-cols-5 h-16">
+          {[
+            { id: 'booths' as NavTabId, label: 'ブース', icon: Store },
+            { id: 'schedule' as NavTabId, label: 'ステージ', icon: CalendarDays },
+            { id: 'home' as NavTabId, label: 'ホーム', icon: Home },
+            { id: 'map' as NavTabId, label: 'マップ', icon: MapPin },
+            { id: 'bulletin' as NavTabId, label: '掲示板', icon: MessageSquare }
+          ].map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setActiveTab(item.id)}
+                className={`relative flex flex-col items-center justify-center gap-1 transition-colors active:scale-95 ${
+                  isActive
+                    ? 'text-indigo-600'
+                    : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                {/* アクティブ時の上部インジケーター */}
+                {isActive && (
+                  <span className="absolute top-0 w-8 h-0.5 rounded-full bg-indigo-600" />
+                )}
+                <div
+                  className={`p-1 rounded-xl transition-colors ${
+                    isActive ? 'bg-indigo-50 text-indigo-600' : ''
+                  }`}
+                >
+                  <Icon className="w-5 h-5" />
+                </div>
+                <span className="text-[10px] font-extrabold tracking-tight leading-none">
+                  {item.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
       {/* 3. MODALS & POPUPS */}
-     {/* Booth Detail Modal (Menu / Highlights / Allergens / SNS) */}
+      {/* Booth Detail Modal (Menu / Highlights / Allergens / SNS) */}
       <BoothDetailModal
         isOpen={selectedBoothForDetail !== null}
         onClose={() => setSelectedBoothForDetail(null)}
