@@ -249,7 +249,7 @@ if (onlyStamps && !booth.hasStamp) {
             <BookOpen className="w-5 h-5 text-amber-600" />
             <div>
               <div className="text-sm font-extrabold text-slate-800">
-                模擬店飲食ルール・ゴミ分別案内（飲食会場・エコステーション）
+                ブース飲食ルール・ゴミ分別案内（飲食会場・エコステーション）
               </div>
               <div className="text-xs text-slate-500">
                 タップして飲食可能エリア・ゴミ分別方法を確認（全体の観覧・避難要領はホーム画面に掲載）
@@ -272,7 +272,7 @@ if (onlyStamps && !booth.hasStamp) {
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
-                🍔 模擬店・飲食ルール
+                🍔 ブース・飲食ルール
               </button>
               <button
                 onClick={() => setOpenGuideSection('waste')}
