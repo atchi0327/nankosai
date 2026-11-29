@@ -411,7 +411,7 @@ const unreadAnnouncements = announcements.slice(0, 2);
                 南高祭実行委員会 公式Instagram
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
-                カウントダウン動画や準備の裏側、当日のハイライトをリアルタイムで更新しています！
+                準備の裏側、当日のハイライトをリアルタイムで更新しています！
               </p>
             </div>
           </div>
