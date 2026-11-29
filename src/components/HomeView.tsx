@@ -165,48 +165,6 @@ const unreadAnnouncements = announcements.slice(0, 2);
   const heroThemeClass = heroGradientMap[settings.themeColor || 'coral'] || heroGradientMap.coral;
 
   return (
-    {/* 実行委員会 公式Instagram バナー */}
-      <section className="rounded-3xl bg-gradient-to-r from-amber-500 via-pink-500 to-purple-600 p-[1.5px] shadow-md">
-        <div className="bg-white rounded-[22.5px] p-5 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
-          <div className="flex items-center gap-4">
-            {/* Instagram風グラデーションアイコン */}
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 text-white flex items-center justify-center shadow-md shrink-0">
-              <svg className="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
-                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-                <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
-              </svg>
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-black tracking-wider uppercase bg-gradient-to-r from-pink-600 to-purple-600 bg-clip-text text-transparent">
-                  OFFICIAL INSTAGRAM
-                </span>
-                <span className="text-[11px] font-bold bg-pink-50 text-pink-700 px-2 py-0.5 rounded-full border border-pink-200">
-                  準備風景・最新情報発信中
-                </span>
-              </div>
-              <h3 className="text-base sm:text-lg font-black text-slate-900 mt-0.5">
-                南高祭実行委員会 公式Instagram
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
-                カウントダウン動画や準備の裏側、当日のハイライトをリアルタイムで更新しています！
-              </p>
-            </div>
-          </div>
-
-          <a
-            href="https://www.instagram.com/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 text-white font-extrabold text-xs sm:text-sm shadow-md hover:shadow-lg transition-all active:scale-95 shrink-0"
-          >
-            <span>Instagramで最新投稿を見る</span>
-            <ExternalLink className="w-4 h-4" />
-          </a>
-        </div>
-      </section>
-    
     <div className="space-y-6 animate-fade-in">
       {/* 1. HERO HEADER WITH COUNTDOWN & FESTIVAL THEME (フレームレス・Web特設サイト風) */}
       <section className="relative pt-4 pb-8 sm:pt-8 sm:pb-12 overflow-hidden">
@@ -428,7 +386,50 @@ const unreadAnnouncements = announcements.slice(0, 2);
         </button>
       </div>
 
-{/* 4. POPULAR BOOTHS PREVIEW */}
+      {/* 実行委員会 公式Instagram バナー */}
+      <section className="rounded-3xl bg-gradient-to-r from-amber-500 via-pink-500 to-purple-600 p-[1.5px] shadow-md">
+        <div className="bg-white rounded-[22.5px] p-5 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
+          <div className="flex items-center gap-4">
+            {/* Instagram風グラデーションアイコン */}
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 text-white flex items-center justify-center shadow-md shrink-0">
+              <svg className="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+              </svg>
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-black tracking-wider uppercase bg-gradient-to-r from-pink-600 to-purple-600 bg-clip-text text-transparent">
+                  OFFICIAL INSTAGRAM
+                </span>
+                <span className="text-[11px] font-bold bg-pink-50 text-pink-700 px-2 py-0.5 rounded-full border border-pink-200">
+                  準備風景・最新情報発信中
+                </span>
+              </div>
+              <h3 className="text-base sm:text-lg font-black text-slate-900 mt-0.5">
+                南高祭実行委員会 公式Instagram
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+                カウントダウン動画や準備の裏側、当日のハイライトをリアルタイムで更新しています！
+              </p>
+            </div>
+          </div>
+
+          <a
+            href="https://www.instagram.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 text-white font-extrabold text-xs sm:text-sm shadow-md hover:shadow-lg transition-all active:scale-95 shrink-0"
+          >
+            <span>Instagramで最新投稿を見る</span>
+            <ExternalLink className="w-4 h-4" />
+          </a>
+        </div>
+      </section>
+    
+
+      {/* 4. POPULAR BOOTHS PREVIEW */}
       {isBoothListVisible && (
         <div className="bg-white rounded-2xl p-5 shadow-xs border border-slate-200">
           <div className="flex items-center justify-between mb-4">
