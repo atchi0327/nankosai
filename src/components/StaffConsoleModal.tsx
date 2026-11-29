@@ -484,7 +484,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
     }
   }, [isOpen, initialSelectedBoothId, currentUser, booths]);
 
-  // 選択中のブースが切り替わったら各フォームの値を更新
+  // 残すのはこの2つのみ（古い prevIsOpenRef の useEffect は削除）
   useEffect(() => {
     if (!currentBooth) return;
     setCongestion(currentBooth.congestion);
@@ -503,7 +503,6 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
     setPinCoords(currentBooth.mapCoordinates);
   }, [currentBooth?.id, isOpen]);
 
-  // 選択中のステージが切り替わったら各フォームの値を更新
   useEffect(() => {
     if (!currentStageEvent) return;
     setStageStatus(currentStageEvent.status || 'preparing');
@@ -511,6 +510,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
     setStageStatusMessage(currentStageEvent.statusMessage || '');
   }, [selectedStageEventId, currentStageEvent?.id, isOpen]);
 
+  
   // Map Pin Picker states
   const [pinFloor, setPinFloor] = useState<number>(currentBooth?.floor || 1);
   const [pinCoords, setPinCoords] = useState<{ x: number; y: number } | undefined>(
