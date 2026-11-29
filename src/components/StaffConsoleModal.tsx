@@ -462,12 +462,9 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
       ? timeline.find((t) => t.id === (currentUser.assignedStageEventId || selectedStageEventId))
       : timeline.find((t) => t.id === selectedStageEventId) || timeline[0];
 
-  // モーダルを開いた瞬間のみ、権限と渡されたIDに応じて対象ブース・タブを初期セット
+  // モーダルが開いたとき・対象IDが変わったときに初期ブース・タブをセット
   useEffect(() => {
-    const justOpened = isOpen && !prevIsOpenRef.current;
-    prevIsOpenRef.current = isOpen;
-
-    if (!justOpened || !currentUser) return;
+    if (!isOpen || !currentUser) return;
 
     if (currentUser.role === 'booth_staff') {
       setActiveTab('booth');
@@ -513,7 +510,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
         }
       }
     }
-  }, [isOpen, initialSelectedBoothId, initialSelectedStageEventId, initialTab, currentUser]);
+  }, [isOpen, initialSelectedBoothId, initialSelectedStageEventId, initialTab, currentUser?.role]);
 
   // Map Pin Picker states
   const [pinFloor, setPinFloor] = useState<number>(currentBooth?.floor || 1);
