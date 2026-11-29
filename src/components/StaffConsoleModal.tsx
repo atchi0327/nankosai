@@ -1903,7 +1903,6 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                     ※詳細画面に「✓ タグ名」のバッジとして表示されます（下の「変更を保存」で反映）
                   </p>
                 </div>
-              </div>
 
               {/* Map Pin Location Picker */}
               {renderPinPickerMap(
