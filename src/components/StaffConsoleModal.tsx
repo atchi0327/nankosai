@@ -452,25 +452,26 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
   }, [settings, isOpen]);
 
   // Sync state when booth selection changes
-  const targetId = selectedBoothId || initialSelectedBoothId;
   const currentBooth =
     (currentUser?.role === 'booth_staff' && currentUser.assignedBoothId && !initialSelectedBoothId
       ? booths.find((b) => b.id === currentUser.assignedBoothId)
-      : booths.find((b) => b.id === targetId)) || booths[0];
+      : booths.find((b) => b.id === selectedBoothId)) || booths[0];
 
   const currentStageEvent =
     currentUser?.role === 'stage_staff'
       ? timeline.find((t) => t.id === (currentUser.assignedStageEventId || selectedStageEventId))
       : timeline.find((t) => t.id === selectedStageEventId) || timeline[0];
 
-  // モーダルが開いたときの初期タブ・対象ブース／ステージの同期（1箇所に統合）
+  // モーダルが開かれたとき、渡された initialSelectedBoothId を最優先でセットする
   useEffect(() => {
-    const justOpened = isOpen && !prevIsOpenRef.current;
-    prevIsOpenRef.current = isOpen;
+    if (!isOpen) {
+      prevIsOpenRef.current = false;
+      return;
+    }
 
-    if (!isOpen) return;
+    const justOpened = !prevIsOpenRef.current;
+    prevIsOpenRef.current = true;
 
-    // 外部から特定のブースIDが渡された場合は最優先で反映
     if (initialSelectedBoothId && booths.some((b) => b.id === initialSelectedBoothId)) {
       setActiveTab('booth');
       setSelectedBoothId(initialSelectedBoothId);
@@ -489,13 +490,6 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
       const targetId = initialSelectedStageEventId || currentUser.assignedStageEventId;
       if (targetId) {
         setSelectedStageEventId(targetId);
-        const assignedEv = timeline.find((t) => t.id === targetId);
-        if (assignedEv) {
-          setStageOpsDayFilter(assignedEv.day);
-          const vId = (assignedEv.stageId as string) === 'gym' ? 'gym1' : assignedEv.stageId;
-          setStageOpsVenueFilter(vId as any);
-          handleStartEditStageDetail(assignedEv);
-        }
       }
     } else {
       if (initialTab) setActiveTab(initialTab);
@@ -504,44 +498,35 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
       }
       if (initialSelectedStageEventId) {
         setSelectedStageEventId(initialSelectedStageEventId);
-        const targetEv = timeline.find((t) => t.id === initialSelectedStageEventId);
-        if (targetEv) {
-          setStageOpsDayFilter(targetEv.day);
-          const vId = (targetEv.stageId as string) === 'gym' ? 'gym1' : targetEv.stageId;
-          setStageOpsVenueFilter(vId as any);
-          handleStartEditStageDetail(targetEv);
-        }
       }
     }
   }, [isOpen, initialSelectedBoothId, initialSelectedStageEventId, initialTab, currentUser, booths]);
 
-  // 選択中のブースが変わったらフォーム入力欄へデータを反映
+  // 選択中のブースが切り替わったら各フォームの値を更新
   useEffect(() => {
-    if (currentBooth) {
-      setCongestion(currentBooth.congestion);
-      setStatusMessage(currentBooth.statusMessage || '');
-      setEditBoothCategory(currentBooth.category || '屋台');
-      setDescriptionText(currentBooth.description || '');
-      setMenuItems(currentBooth.menuItems || []);
-      setHighlightsText((currentBooth.menuOrHighlights || []).join(', '));
-      setEditingMenuId(null);
-      setLogoUrl(currentBooth.logoUrl);
-      setLogoIcon(currentBooth.logoIcon || '🎪');
-      setHasStamp(Boolean(currentBooth.hasStamp));
-      setInstagramUrl(currentBooth.sns?.instagram || '');
-      setTwitterUrl(currentBooth.sns?.twitter || '');
-      setPinFloor(currentBooth.floor || 1);
-      setPinCoords(currentBooth.mapCoordinates);
-    }
+    if (!currentBooth) return;
+    setCongestion(currentBooth.congestion);
+    setStatusMessage(currentBooth.statusMessage || '');
+    setEditBoothCategory(currentBooth.category || '屋台');
+    setDescriptionText(currentBooth.description || '');
+    setMenuItems(currentBooth.menuItems || []);
+    setHighlightsText((currentBooth.menuOrHighlights || []).join(', '));
+    setEditingMenuId(null);
+    setLogoUrl(currentBooth.logoUrl);
+    setLogoIcon(currentBooth.logoIcon || '🎪');
+    setHasStamp(Boolean(currentBooth.hasStamp));
+    setInstagramUrl(currentBooth.sns?.instagram || '');
+    setTwitterUrl(currentBooth.sns?.twitter || '');
+    setPinFloor(currentBooth.floor || 1);
+    setPinCoords(currentBooth.mapCoordinates);
   }, [currentBooth?.id, isOpen]);
 
-  // 選択中のステージが変わったらフォームへ反映
+  // 選択中のステージが切り替わったら各フォームの値を更新
   useEffect(() => {
-    if (currentStageEvent) {
-      setStageStatus(currentStageEvent.status || 'preparing');
-      setStageDelayMinutes(currentStageEvent.delayMinutes || 0);
-      setStageStatusMessage(currentStageEvent.statusMessage || '');
-    }
+    if (!currentStageEvent) return;
+    setStageStatus(currentStageEvent.status || 'preparing');
+    setStageDelayMinutes(currentStageEvent.delayMinutes || 0);
+    setStageStatusMessage(currentStageEvent.statusMessage || '');
   }, [selectedStageEventId, currentStageEvent?.id, isOpen]);
 
   // Map Pin Picker states
@@ -1596,7 +1581,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
           </button>
 
           {/* Admin Only Tabs */}
-          {currentUser.role === 'admin' && (
+          {currentUser.role === 'admin' ? (
             <>
               <button
                 onClick={() => setActiveTab('settings')}
