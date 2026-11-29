@@ -480,10 +480,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     }`}
                   >
                     {booth.congestion === 'sold_out'
-                      ? '整理券 / 完売'
+                      ? '完売 / 終了'
                       : booth.congestion === 'vacant'
                       ? '空いている'
-                      : `${booth.waitTimeMinutes}分待ち`}
+                      : booth.congestion === 'moderate'
+                      ? 'やや混雑'
+                      : booth.congestion === 'crowded'
+                      ? '混雑中'
+                      : '大行列'}
                   </span>
                 </div>
               </div>
