@@ -452,12 +452,11 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
   }, [settings, isOpen]);
 
   // Sync state when booth selection changes
+  const targetId = selectedBoothId || initialSelectedBoothId;
   const currentBooth =
-    (initialSelectedBoothId && currentUser?.role === 'admin'
-      ? booths.find((b) => b.id === selectedBoothId)
-      : currentUser?.role === 'booth_staff' && currentUser.assignedBoothId && !initialSelectedBoothId
+    (currentUser?.role === 'booth_staff' && currentUser.assignedBoothId && !initialSelectedBoothId
       ? booths.find((b) => b.id === currentUser.assignedBoothId)
-      : booths.find((b) => b.id === selectedBoothId)) || booths[0];
+      : booths.find((b) => b.id === targetId)) || booths[0];
 
   const currentStageEvent =
     currentUser?.role === 'stage_staff'
