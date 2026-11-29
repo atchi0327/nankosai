@@ -192,6 +192,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
         />
         <div className="absolute -top-24 left-1/2 -translate-x-1/2 -z-10 w-[34rem] h-64 bg-gradient-to-r from-cyan-400/20 via-indigo-400/20 to-rose-400/20 blur-3xl rounded-full pointer-events-none" />
 
+        {/* 背景の透かしローマ字（NANKOSAI） */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 top-6 sm:top-4 -z-10 pointer-events-none select-none overflow-hidden flex justify-start sm:justify-end"
+        >
+          <span className="text-[4.2rem] sm:text-[7.5rem] lg:text-[9.5rem] font-black tracking-tighter leading-none bg-gradient-to-r from-indigo-900/[0.06] via-slate-900/[0.05] to-cyan-900/[0.06] bg-clip-text text-transparent whitespace-nowrap">
+            NANKOSAI
+          </span>
+        </div>
+
         <div className="space-y-5 sm:space-y-7">
           {/* 上部メタラベル */}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs sm:text-sm">
@@ -207,14 +217,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </span>
           </div>
 
-          {/* メインタイトル */}
-          <div className="space-y-3">
+          {/* メインタイトル＋ローマ字ルビ */}
+          <div className="space-y-2">
+            <p className="text-xs sm:text-sm font-mono font-extrabold tracking-[0.28em] text-indigo-500/80 uppercase pl-0.5">
+              NANKOSAI
+            </p>
             <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-slate-900 leading-[1.12]">
               {settings.siteTitle}
             </h1>
 
             {/* 開催日時 */}
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 text-xs sm:text-sm font-bold text-slate-600 pt-1">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 text-xs sm:text-sm font-bold text-slate-600 pt-2">
               <div className="flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-indigo-500 shrink-0" />
                 <span className="text-slate-400 font-mono text-xs">DAY 01</span>
@@ -262,34 +275,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     </span>
                   </div>
                   <div className="pl-4 sm:pl-6">
-                    <span className="text-3xl sm:text-5xl font-black font-mono tabular-nums tracking-tighter bg-gradient-to-r from-indigo-600 to-cyan-500 bg-clip-text text-transparent">
-                      {String(timeLeft.seconds).padStart(2, '0')}
-                    </span>
-                    <span className="ml-1 text-[11px] sm:text-xs font-bold text-cyan-600">
-                      秒
-                    </span>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {votingUrl && (
-              <div>
-                <a
-                  href={votingUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group relative inline-flex items-center justify-center gap-3 w-full sm:w-auto px-7 py-3.5 sm:py-4 rounded-full bg-slate-900 text-white font-bold text-sm sm:text-base tracking-wide shadow-[0_12px_30px_-8px_rgba(15,23,42,0.45)] hover:bg-indigo-600 hover:shadow-[0_14px_32px_-6px_rgba(79,70,229,0.5)] transition-all duration-300 active:scale-95"
-                >
-                  <Vote className="w-5 h-5 text-cyan-300 transition-transform duration-300 group-hover:rotate-12" />
-                  <span>{votingLabel}</span>
-                  <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-white transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-0.5" />
-                </a>
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
+                    <span className="text-3xl sm:text-5xl font-black font-mono tabular-nums tracking-tighter bg-gradient-
 
       {/* 持ち物案内バナー（最優先ハイライト表示） */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 p-[2px] shadow-md">
