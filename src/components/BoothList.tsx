@@ -206,11 +206,7 @@ if (onlyStamps && !booth.hasStamp) {
     else if (b.congestion === 'very_crowded') score += 5;
     else if (b.congestion === 'sold_out') score -= 50;
 
-    // Favorites weight
     score += (b.favoriteCount || 0) * 0.5;
-    // Wait time penalty
-    score -= (b.waitTimeMinutes || 0) * 1.5;
-
     return score;
   };
 
@@ -231,9 +227,6 @@ if (onlyStamps && !booth.hasStamp) {
         return pA - pB;
       }
       return calculateRecommendedScore(b) - calculateRecommendedScore(a);
-    }
-    if (sortBy === 'waitTimeAsc') {
-      return a.waitTimeMinutes - b.waitTimeMinutes;
     }
     if (sortBy === 'favorites') {
       return (b.favoriteCount || 0) - (a.favoriteCount || 0);
@@ -382,11 +375,11 @@ if (onlyStamps && !booth.hasStamp) {
               className="px-3 py-1.5 rounded-lg bg-slate-100 border-none text-xs font-bold text-slate-700 focus:ring-2 focus:ring-[#FF6B6B]"
             >
               <option value="all">全混雑状況</option>
-              <option value="vacant">🟢 すぐ体験・購入可</option>
-              <option value="moderate">🔵 やや混雑（〜15分）</option>
-              <option value="crowded">🟡 混雑（15〜30分）</option>
-              <option value="very_crowded">🔴 大混雑（30分以上）</option>
-              <option value="sold_out">⚫ 完売 / 終了</option>
+              <option value="vacant">🟢 空いている</option>
+              <option value="moderate">🟡 やや混雑</option>
+              <option value="crowded">🟠 混雑中</option>
+              <option value="very_crowded">🔴 大行列</option>
+              <option value="sold_out">🟣 完売 / 終了</option>
             </select>
 
             {/* Toggle Favorites Only */}
@@ -427,7 +420,6 @@ if (onlyStamps && !booth.hasStamp) {
               className="px-3 py-1.5 rounded-lg bg-slate-100 border-none text-xs font-bold text-slate-800 focus:ring-2 focus:ring-[#FF6B6B]"
             >
               <option value="recommended">✨ おすすめ順（空き状況・人気度）</option>
-              <option value="waitTimeAsc">⏱️ 待ち時間が短い順</option>
               <option value="favorites">★ お気に入り数が多い順</option>
               <option value="name">🔤 50音順</option>
             </select>
@@ -479,7 +471,7 @@ if (onlyStamps && !booth.hasStamp) {
           表示中: <span className="font-extrabold text-slate-800">{sortedBooths.length}</span> 件 / 全 {booths.length} 件
           {sortBy === 'recommended' && (
             <span className="ml-2 text-[11px] text-[#FF6B6B] font-bold">
-              ※ 空き状況・お気に入り数・待ち時間から自動スコア化
+              ※ 空き状況・お気に入り数から自動表示
             </span>
           )}
         </div>
