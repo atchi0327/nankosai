@@ -271,10 +271,9 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
     };
   }, []);
 
-  // キーボードショートカット（Escでモーダル閉じる・検索フォーカス・タブ切替）
+  // キーボードショートカット（Escで閉じる・検索フォーカス・タブ切替）
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // 日本語入力（IME）変換中のEsc・Enterは無視
       if (e.isComposing) return;
 
       const target = e.target as HTMLElement | null;
@@ -285,22 +284,21 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
           target.tagName === 'SELECT' ||
           target.isContentEditable);
 
-      // Escキー：入力中ならフォーカス解除、それ以外は開いているモーダルを閉じる
+      // Escキー：入力中ならフォーカス解除、それ以外は開いているモーダル・選択状態を閉じる
       if (e.key === 'Escape') {
         if (isTyping && target) {
           target.blur();
           return;
         }
-        // ※ App.tsx 上部で定義しているモーダル開閉stateに合わせて調整してください
-        setDetailBooth(null);
+        setSelectedBoothForDetail(null);
         setIsStaffConsoleOpen(false);
+        setIsDirectBoothEdit(false);
         setIsLoginModalOpen(false);
         setIsNotificationModalOpen(false);
         setSelectedMapBoothId(null);
         return;
       }
 
-      // 入力欄にフォーカス中は単体キーのショートカットを無効化
       if (isTyping) return;
 
       // 「/」または「Ctrl+K / Cmd+K」：ブース一覧へ移動して検索欄にフォーカス
@@ -316,7 +314,7 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
         return;
       }
 
-      // 数字キー 1〜5：メインタブ切替（修飾キーなし）
+      // 数字キー 1〜5：メインタブ切替
       if (!e.ctrlKey && !e.metaKey && !e.altKey) {
         const tabMap: Record<string, NavTabId> = {
           '1': 'home',
