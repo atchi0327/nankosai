@@ -1,5 +1,5 @@
 import React from 'react';
-import { Menu, Bell, ShieldCheck, Store, Lock } from 'lucide-react';
+import { Menu, Bell, ShieldCheck, Store, Lock, KeyRound } from 'lucide-react';
 import { UserSession } from '../types';
 
 interface HeaderMobileProps {
@@ -69,24 +69,28 @@ export const HeaderMobile: React.FC<HeaderMobileProps> = ({
       ? '落とし物'
       : '南高祭ポータル');
 
-const mobileHeaderThemeMap: Record<string, string> = {
+  const mobileHeaderThemeMap: Record<string, string> = {
     coral: 'bg-[#FF6B6B] border-[#4ECDC4]',
     indigo: 'bg-indigo-600 border-sky-400',
     emerald: 'bg-emerald-600 border-amber-300',
     amber: 'bg-amber-600 border-orange-300',
     rose: 'bg-pink-600 border-purple-300'
   };
-  const headerThemeClass = mobileHeaderThemeMap[settings?.themeColor || 'coral'] || mobileHeaderThemeMap.coral;
+  const headerThemeClass =
+    mobileHeaderThemeMap[settings?.themeColor || 'coral'] ||
+    mobileHeaderThemeMap.coral;
 
   return (
-    <header className={`lg:hidden sticky top-0 z-20 ${headerThemeClass} text-white shadow-md border-b-4`}>
+    <header
+      className={`lg:hidden sticky top-0 z-20 ${headerThemeClass} text-white shadow-md border-b-4`}
+    >
       <div className="px-3 sm:px-4 h-14 flex items-center justify-between gap-2">
-        {/* Left: Hamburger menu toggle + Logo */}
+        {/* Left: Hamburger menu (タブレット幅のみ表示・スマホ幅は上下ナビのため非表示) + Logo */}
         <div className="flex items-center gap-2 min-w-0">
           <button
             id="mobile-menu-toggle-btn"
             onClick={handleToggleMenu}
-            className="p-2 -ml-1 rounded-xl bg-white/20 hover:bg-white/30 text-white flex items-center gap-1.5 active:scale-95 transition-all"
+            className="hidden md:flex p-2 -ml-1 rounded-xl bg-white/20 hover:bg-white/30 text-white items-center gap-1.5 active:scale-95 transition-all"
             aria-label="メニューを開く"
           >
             <Menu className="w-5 h-5 text-white" />
@@ -96,7 +100,11 @@ const mobileHeaderThemeMap: Record<string, string> = {
           <div className="flex items-center gap-2 min-w-0">
             <div className="w-8 h-8 rounded-full bg-white text-[#FF6B6B] font-black flex items-center justify-center text-sm shadow-xs shrink-0 overflow-hidden">
               {settings?.logoUrl ? (
-                <img src={settings.logoUrl} alt="Logo" className="w-full h-full object-cover" />
+                <img
+                  src={settings.logoUrl}
+                  alt="Logo"
+                  className="w-full h-full object-cover"
+                />
               ) : (
                 <span>{settings?.logoText || '祭'}</span>
               )}
@@ -112,7 +120,7 @@ const mobileHeaderThemeMap: Record<string, string> = {
           </div>
         </div>
 
-        {/* Right: Notifications & Auth icon */}
+        {/* Right: Notifications & Auth icons */}
         <div className="flex items-center gap-1.5 shrink-0">
           {/* Notification Bell */}
           <button
@@ -131,20 +139,37 @@ const mobileHeaderThemeMap: Record<string, string> = {
 
           {/* Auth indicator */}
           {currentUser ? (
-            <button
-              onClick={handleAuthAction}
-              className="p-2 rounded-xl bg-emerald-500 text-white font-black text-xs flex items-center gap-1 shadow-xs active:scale-95"
-              title={currentUser.displayName}
-            >
-              {currentUser.role === 'admin' ? (
-                <ShieldCheck className="w-4 h-4 text-[#FFE66D]" />
-              ) : (
-                <Store className="w-4 h-4 text-white" />
-              )}
-              <span className="text-[10px] max-w-[60px] truncate hidden xs:inline">
-                {currentUser.role === 'admin' ? '運営' : '担当'}
-              </span>
-            </button>
+            <>
+              {/* 関係者ツールを開く */}
+              <button
+                onClick={handleAuthAction}
+                className="p-2 rounded-xl bg-emerald-500 text-white font-black text-xs flex items-center gap-1 shadow-xs active:scale-95"
+                title={currentUser.name || '関係者ツール'}
+              >
+                {currentUser.role === 'admin' ? (
+                  <ShieldCheck className="w-4 h-4 text-[#FFE66D]" />
+                ) : (
+                  <Store className="w-4 h-4 text-white" />
+                )}
+                <span className="text-[10px] max-w-[60px] truncate">
+                  {currentUser.role === 'admin' ? '運営' : '担当'}
+                </span>
+              </button>
+
+              {/* アカウント追加・パスワード変更 */}
+              <button
+                onClick={onOpenLogin}
+                className="p-2 rounded-xl bg-white/20 hover:bg-white/30 text-white active:scale-95 transition-all"
+                title={
+                  currentUser.role === 'admin'
+                    ? 'アカウント追加・パスワード変更'
+                    : 'パスワード変更'
+                }
+                aria-label="アカウント管理・パスワード変更"
+              >
+                <KeyRound className="w-4 h-4 text-[#FFE66D]" />
+              </button>
+            </>
           ) : (
             <button
               onClick={onOpenLogin}
