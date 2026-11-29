@@ -275,9 +275,38 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     </span>
                   </div>
                   <div className="pl-4 sm:pl-6">
-                    <span className="text-3xl sm:text-5xl font-black font-mono tabular-nums tracking-tighter bg-gradient-
+                    <span className="text-3xl sm:text-5xl font-black font-mono tabular-nums tracking-tighter bg-gradient-to-r from-indigo-600 to-cyan-500 bg-clip-text text-transparent">
+                      {String(timeLeft.seconds).padStart(2, '0')}
+                    </span>
+                    <span className="ml-1 text-[11px] sm:text-xs font-bold text-cyan-600">
+                      秒
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {votingUrl && (
+              <div>
+                <a
+                  href={votingUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group relative inline-flex items-center justify-center gap-3 w-full sm:w-auto px-7 py-3.5 sm:py-4 rounded-full bg-slate-900 text-white font-bold text-sm sm:text-base tracking-wide shadow-[0_12px_30px_-8px_rgba(15,23,42,0.45)] hover:bg-indigo-600 hover:shadow-[0_14px_32px_-6px_rgba(79,70,229,0.5)] transition-all duration-300 active:scale-95"
+                >
+                  <Vote className="w-5 h-5 text-cyan-300 transition-transform duration-300 group-hover:rotate-12" />
+                  <span>{votingLabel}</span>
+                  <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-white transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-0.5" />
+                </a>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
 
       {/* 持ち物案内バナー（最優先ハイライト表示） */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 p-[2px] shadow-md">
+        <div className="bg-white rounded
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 p-[2px] shadow-md">
         <div className="bg-white rounded-[14px] px-4 py-3.5 sm:px-6 sm:py-5 flex items-start sm:items-center justify-between gap-4">
           <div className="flex items-start sm:items-center gap-3.5">
