@@ -474,43 +474,15 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
       return;
     }
 
-    if (currentUser.role === 'stage_staff') {
-      setActiveTab('schedule');
-      const targetId = initialSelectedStageEventId || currentUser.assignedStageEventId;
-      if (targetId) {
-        setSelectedStageEventId(targetId);
-        const assignedEv = timeline.find((t) => t.id === targetId);
-        if (assignedEv) {
-          setStageOpsDayFilter(assignedEv.day);
-          const vId = (assignedEv.stageId as string) === 'gym' ? 'gym1' : assignedEv.stageId;
-          setStageOpsVenueFilter(vId as any);
-          handleStartEditStageDetail(assignedEv);
-        }
-      }
-      return;
-    }
-
-    // 管理者（admin）の場合：指定ブースIDがあれば最優先で選択
-    if (initialSelectedBoothId && booths.some((b) => b.id === initialSelectedBoothId)) {
-      setActiveTab('booth');
-      setSelectedBoothId(initialSelectedBoothId);
-    } else {
-      if (initialTab) setActiveTab(initialTab);
-      if (!selectedBoothId && booths.length > 0) {
+    if (currentUser.role === 'admin') {
+      if (initialSelectedBoothId) {
+        setActiveTab('booth');
+        setSelectedBoothId(initialSelectedBoothId);
+      } else if (!selectedBoothId && booths.length > 0) {
         setSelectedBoothId(booths[0].id);
       }
-      if (initialSelectedStageEventId) {
-        setSelectedStageEventId(initialSelectedStageEventId);
-        const targetEv = timeline.find((t) => t.id === initialSelectedStageEventId);
-        if (targetEv) {
-          setStageOpsDayFilter(targetEv.day);
-          const vId = (targetEv.stageId as string) === 'gym' ? 'gym1' : targetEv.stageId;
-          setStageOpsVenueFilter(vId as any);
-          handleStartEditStageDetail(targetEv);
-        }
-      }
     }
-  }, [isOpen, initialSelectedBoothId, initialSelectedStageEventId, initialTab, currentUser?.role]);
+  }, [isOpen, initialSelectedBoothId, currentUser?.role, booths]);
 
   // Map Pin Picker states
   const [pinFloor, setPinFloor] = useState<number>(currentBooth?.floor || 1);
@@ -1611,6 +1583,10 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                     <Store className="w-4 h-4 text-[#FF6B6B]" />
                     <span>対象ブース</span>
                   </label>
+                  <label className="text-xs font-black text-slate-700 flex items-center gap-1.5">
+                    <Store className="w-4 h-4 text-[#FF6B6B]" />
+                    <span>対象ブース（受信ID: {initialSelectedBoothId || 'なし'}）</span>
+                  </label>
                  {currentUser.role === 'admin' && !isDirectBoothEdit && (
                     <button
                       onClick={() => setIsCreatingBooth((p) => !p)}
@@ -1624,7 +1600,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
 
                 {currentUser.role === 'admin' ? (
                   <select
-                    value={selectedBoothId}
+                    value={currentBooth?.id || ''}
                     onChange={(e) => setSelectedBoothId(e.target.value)}
                     className="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm font-bold text-slate-800"
                   >
@@ -1816,7 +1792,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                         soundManager.playPop();
                         setCongestion(nextCongestion);
                         if (targetId) {
-                          if (!selectedBoothId) setSelectedBoothId(targetId);
+                          setSelectedBoothId(targetId);
                           onUpdateBooth(targetId, { congestion: nextCongestion });
                           setBoothSaveSuccess(`混雑状況を「${level.label}」に即時反映しました`);
                           setTimeout(() => setBoothSaveSuccess(''), 2000);
