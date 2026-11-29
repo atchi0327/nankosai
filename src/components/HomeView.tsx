@@ -178,7 +178,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   return (
     <div className="space-y-6 animate-fade-in">
       {/* 1. HERO HEADER WITH COUNTDOWN & FESTIVAL THEME */}
-      <section className="relative pt-2 pb-6 sm:pt-6 sm:pb-10 overflow-hidden">
+      <section className="relative isolate pt-2 pb-6 sm:pt-6 sm:pb-10 overflow-hidden">
         {/* 空間に溶け込む淡い近未来オーロラ＆グリッド */}
         <div
           className="absolute inset-0 -z-10 opacity-40 pointer-events-none [mask-image:radial-gradient(ellipse_at_top,black_40%,transparent_80%)]"
@@ -195,7 +195,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           aria-hidden="true"
           className="absolute inset-x-0 top-6 sm:top-4 -z-10 pointer-events-none select-none overflow-hidden flex justify-start sm:justify-end"
         >
-          <span className="text-[4.2rem] sm:text-[7.5rem] lg:text-[9.5rem] font-black tracking-tighter leading-none bg-gradient-to-r from-indigo-900/[0.06] via-slate-900/[0.05] to-cyan-900/[0.06] bg-clip-text text-transparent whitespace-nowrap">
+          <span className="text-[4.2rem] sm:text-[7.5rem] lg:text-[9.5rem] font-black tracking-tighter leading-none bg-gradient-to-r from-indigo-900/[0.08] via-slate-900/[0.07] to-cyan-900/[0.08] bg-clip-text text-transparent whitespace-nowrap">
             NANKOSAI
           </span>
         </div>
