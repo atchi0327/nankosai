@@ -271,6 +271,71 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
     };
   }, []);
 
+  // キーボードショートカット（Escでモーダル閉じる・検索フォーカス・タブ切替）
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // 日本語入力（IME）変換中のEsc・Enterは無視
+      if (e.isComposing) return;
+
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+
+      // Escキー：入力中ならフォーカス解除、それ以外は開いているモーダルを閉じる
+      if (e.key === 'Escape') {
+        if (isTyping && target) {
+          target.blur();
+          return;
+        }
+        // ※ App.tsx 上部で定義しているモーダル開閉stateに合わせて調整してください
+        setDetailBooth(null);
+        setIsStaffConsoleOpen(false);
+        setIsLoginModalOpen(false);
+        setIsNotificationModalOpen(false);
+        setSelectedMapBoothId(null);
+        return;
+      }
+
+      // 入力欄にフォーカス中は単体キーのショートカットを無効化
+      if (isTyping) return;
+
+      // 「/」または「Ctrl+K / Cmd+K」：ブース一覧へ移動して検索欄にフォーカス
+      if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || e.key === '/') {
+        e.preventDefault();
+        setActiveTab('booths');
+        setTimeout(() => {
+          const searchInput = document.querySelector<HTMLInputElement>(
+            'input[type="text"][placeholder*="ブース名"]'
+          );
+          searchInput?.focus();
+        }, 50);
+        return;
+      }
+
+      // 数字キー 1〜5：メインタブ切替（修飾キーなし）
+      if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+        const tabMap: Record<string, NavTabId> = {
+          '1': 'home',
+          '2': 'booths',
+          '3': 'schedule',
+          '4': 'map',
+          '5': 'bulletin'
+        };
+        if (tabMap[e.key]) {
+          e.preventDefault();
+          setActiveTab(tabMap[e.key]);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+  
   // Save changes to localStorage as fallback
   useEffect(() => {
     localStorage.setItem('matsuri_active_tab', activeTab);
@@ -786,6 +851,7 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
       setStaffConsoleInitialBoothId(boothId);
       setIsDirectBoothEdit(true);
     } else {
+      setStaffConsoleInitialBoothId(undefined);
       setIsDirectBoothEdit(false);
     }
     if (stageEventId) setStaffConsoleInitialStageEventId(stageEventId);
