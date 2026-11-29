@@ -1692,19 +1692,18 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                   )}
                 </div>
 
-                {currentUser.role === 'admin' && !isDirectBoothEdit ? (
-                  <select
-                    value={selectedBoothId}
-                    onChange={(e) => setSelectedBoothId(e.target.value)}
-                    disabled={currentUser?.role === 'booth_staff'}
-                    className="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm font-bold text-slate-800 disabled:bg-slate-100 disabled:text-slate-500"
-                  >
-                    {booths.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}（{b.organization} / {b.locationName}）
-                      </option>
-                    ))}
-                  </select>
+                {currentUser.role === 'admin' ? (
+                <select
+                  value={selectedBoothId}
+                  onChange={(e) => setSelectedBoothId(e.target.value)}
+                  className="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm font-bold text-slate-800"
+                >
+                  {booths.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}（{b.organization} / {b.locationName}）
+                    </option>
+                  ))}
+                </select>
                 ) : (
                   <div className="px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm font-black text-slate-900">
                     [{currentBooth?.organization}] {currentBooth?.name} ({currentBooth?.locationName})
