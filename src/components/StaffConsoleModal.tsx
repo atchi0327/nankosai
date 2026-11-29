@@ -482,8 +482,8 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
     useEffect(() => {
     if (!isOpen) return;
 
-    if (initialBoothId && booths.some((b) => b.id === initialBoothId)) {
-      setSelectedBoothId(initialBoothId);
+    if (initialSelectedBoothId && booths.some((b) => b.id === initialSelectedBoothId)) {
+      setSelectedBoothId(initialSelectedBoothId);
     } else if (
       currentUser?.role === 'booth_staff' &&
       currentUser.assignedBoothId &&
@@ -493,7 +493,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
     } else if (!selectedBoothId && booths.length > 0) {
       setSelectedBoothId(booths[0].id);
     }
-  }, [isOpen, initialBoothId, currentUser, booths]);
+  }, [isOpen, initialSelectedBoothId, currentUser, booths]);
   
   // Map Pin Picker states (for editing & creating booths)
   const [pinFloor, setPinFloor] = useState<number>(currentBooth?.floor || 1);
