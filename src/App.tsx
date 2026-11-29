@@ -926,6 +926,10 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
                 : 'max-w-6xl mx-auto pb-24 md:pb-8'
             }
           >
+            {/* UNDER CONSTRUCTION SCREEN (If module disabled by Admin) */}
+            {isTabUnderConstruction(activeTab) ? (
+              <div className="bg-white rounded-3xl p-8 sm:p-12 text-center border border-slate-200 shadow-sm space-y-4 max-w-lg mx-auto mt-10">
+                <div className="w-16 h-16 rounded-3xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto text-3xl">
                   <Construction className="w-8 h-8" />
                 </div>
                 <div>
