@@ -87,7 +87,6 @@ onUpdateBooth: (
     boothId: string,
     updates: {
       congestion?: CongestionLevel;
-      waitTimeMinutes?: number;
       statusMessage?: string;
       description?: string;
       menuOrHighlights?: string[];
@@ -466,7 +465,6 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
     useEffect(() => {
         if (currentBooth) {
           setCongestion(currentBooth.congestion);
-          setWaitTime(currentBooth.waitTimeMinutes);
           setStatusMessage(currentBooth.statusMessage || '');
           setEditBoothCategory(currentBooth.category || '屋台');
           setDescriptionText(currentBooth.description || '');
@@ -1790,7 +1788,6 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                         soundManager.playPop();
                         onCloseAllBooths();
                         setCongestion('sold_out');
-                        setWaitTime(0);
                         setStatusMessage('本日の一般公開は終了しました');
                         setBoothSaveSuccess('全団体を一括で「完売 / 終了」に更新しました');
                         setTimeout(() => setBoothSaveSuccess(''), 3000);
