@@ -1643,7 +1643,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                 <span>緊急アナウンス</span>
               </button>
             </>
-          )}
+          ) : null}
         </div>
 
         {/* Modal Body */}
