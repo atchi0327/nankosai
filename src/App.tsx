@@ -1037,7 +1037,7 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
                     onToggleFavorite={handleToggleFavorite}
                     onViewBoothOnMap={handleViewBoothOnMap}
                     onSelectBoothForDetail={(b) => setSelectedBoothForDetail(b)}
-                    onOpenStaffConsole={(boothId) => handleOpenStaffConsole('booth', boothId)}
+                    onOpenStaffConsole={(tab, boothId) => handleOpenStaffConsole(tab, boothId)}
                     currentUser={currentUser}
                     themeColor={settings.themeColor}
                     settings={settings}
