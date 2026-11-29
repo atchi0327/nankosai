@@ -493,4 +493,263 @@ export const HomeView: React.FC<HomeViewProps> = ({
       )}
 
       {/* ABOUT MINAMI：南高の魅力紹介（フレームレス・Web特設サイト風） */}
-      <section className="py-5 sm:py-8 border-t
+      <section className="py-5 sm:py-8 border-t border-slate-200/80 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <p className="text-xs font-mono font-bold tracking-widest uppercase text-indigo-600">
+              ABOUT OUR SCHOOL
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 mt-1">
+              南高ってどんな学校？
+            </h2>
+          </div>
+          <p className="text-xs sm:text-sm text-slate-500 font-medium">
+            中学生・受験生の皆さまへ、南高の日常と魅力をご紹介します
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-1">
+          <div className="group space-y-2 border-l-2 border-indigo-500 pl-4 py-1">
+            <div className="text-xs font-mono font-black text-indigo-600">
+              01 / SCHOOL SPIRIT
+            </div>
+            <h3 className="text-base sm:text-lg font-extrabold text-slate-900">
+              生徒が主役の自由で熱い校風
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              学校祭や体育大会など、企画から運営まで生徒自身がアイデアを出し合って作り上げます。「やってみたい」を全力で応援する空気があります。
+            </p>
+          </div>
+
+          <div className="group space-y-2 border-l-2 border-cyan-500 pl-4 py-1">
+            <div className="text-xs font-mono font-black text-cyan-600">
+              02 / CLUB & STUDY
+            </div>
+            <h3 className="text-base sm:text-lg font-extrabold text-slate-900">
+              勉強も部活も本気で打ち込む文武両道
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              日々の授業や進路実現への高い意識を持ちながら、運動部・文化部ともに放課後遅くまで仲間と切磋琢磨し、多くの部が全道・全国レベルで活躍しています。
+            </p>
+          </div>
+
+          <div className="group space-y-2 border-l-2 border-rose-500 pl-4 py-1">
+            <div className="text-xs font-mono font-black text-rose-500">
+              03 / FESTIVAL
+            </div>
+            <h3 className="text-base sm:text-lg font-extrabold text-slate-900">
+              伝統と新しい挑戦が詰まった南高祭
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              クラス展示や模擬店、迫力のステージ発表まで、全校生徒が一丸となって準備してきました。ぜひ各フロアを巡って南高生のエネルギーを感じてください！
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* 実行委員会 公式Instagram バナー */}
+      <section className="rounded-3xl bg-gradient-to-r from-amber-500 via-pink-500 to-purple-600 p-[1.5px] shadow-md">
+        <div className="bg-white rounded-[22.5px] p-5 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 text-white flex items-center justify-center shadow-md shrink-0">
+              <svg
+                className="w-7 h-7"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+              </svg>
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-black tracking-wider uppercase bg-gradient-to-r from-pink-600 to-purple-600 bg-clip-text text-transparent">
+                  OFFICIAL INSTAGRAM
+                </span>
+                <span className="text-[11px] font-bold bg-pink-50 text-pink-700 px-2 py-0.5 rounded-full border border-pink-200">
+                  準備風景・最新情報発信中
+                </span>
+              </div>
+              <h3 className="text-base sm:text-lg font-black text-slate-900 mt-0.5">
+                南高祭実行委員会 公式Instagram
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+                準備の裏側、当日のハイライトをリアルタイムで更新しています！
+              </p>
+            </div>
+          </div>
+
+          <a
+            href="https://www.instagram.com/sapporomnm_seitokai/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 text-white font-extrabold text-xs sm:text-sm shadow-md hover:shadow-lg transition-all active:scale-95 shrink-0"
+          >
+            <span>Instagramで最新投稿を見る</span>
+            <ExternalLink className="w-4 h-4" />
+          </a>
+        </div>
+      </section>
+
+      {/* 4.5. OFFICIAL FESTIVAL GUIDE & RULES（タップ開閉式アコーディオン） */}
+      {(() => {
+        const guide = settings.officialGuide || FESTIVAL_OFFICIAL_GUIDE;
+        return (
+          <div className="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setIsGuideOpen((prev) => !prev)}
+              className="w-full p-4 sm:p-5 flex items-center justify-between text-left hover:bg-slate-50/80 transition-colors"
+            >
+              <div className="flex items-center gap-2.5">
+                <ShieldCheck className="w-5 h-5 text-rose-500 shrink-0" />
+                <div>
+                  <h2 className="text-sm sm:text-base font-bold text-slate-900">
+                    ご来場・観覧時の注意事項＆ルール案内
+                  </h2>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    ステージ観覧・飲食ルール・ゴミ分別・避難要領はこちらをタップ
+                  </p>
+                </div>
+              </div>
+              <ChevronDown
+                className={`w-5 h-5 text-slate-400 shrink-0 transition-transform duration-200 ${
+                  isGuideOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            {isGuideOpen && (
+              <div className="p-4 sm:p-6 pt-2 border-t border-slate-100 space-y-5 animate-fade-in">
+                {/* ステージ観覧時の注意点 */}
+                <div className="space-y-2.5">
+                  <h3 className="text-xs sm:text-sm font-extrabold text-indigo-900 flex items-center gap-1.5">
+                    <span>🎭 ステージ発表を観覧する際の注意点</span>
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+                    {guide.stageRules.map((r, i) => (
+                      <div
+                        key={i}
+                        className="p-3 rounded-xl bg-indigo-50/60 border border-indigo-100"
+                      >
+                        <div className="font-extrabold text-indigo-950 mb-1">
+                          {r.title}
+                        </div>
+                        <div className="text-indigo-800 leading-relaxed">
+                          {r.desc}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 模擬店・飲食ルール */}
+                <div className="space-y-2.5">
+                  <h3 className="text-xs sm:text-sm font-extrabold text-amber-900 flex items-center gap-1.5">
+                    <span>🍔 模擬店・飲食ルール・土足厳禁エリア</span>
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
+                    {guide.foodRules.map((r, i) => (
+                      <div
+                        key={i}
+                        className="p-3 rounded-xl bg-amber-50/60 border border-amber-100"
+                      >
+                        <div className="font-extrabold text-amber-950 mb-1">
+                          {r.title}
+                        </div>
+                        <div className="text-amber-800 leading-relaxed">
+                          {r.desc}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* ゴミ分別・エコステーション */}
+                <div className="space-y-2.5">
+                  <h3 className="text-xs sm:text-sm font-extrabold text-emerald-900 flex items-center gap-1.5">
+                    <span>🌱 ゴミ分別・エコステーション案内</span>
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
+                    {guide.wasteRules.map((r, i) => (
+                      <div
+                        key={i}
+                        className="p-3 rounded-xl bg-emerald-50/60 border border-emerald-100"
+                      >
+                        <div className="font-extrabold text-emerald-950 mb-1">
+                          {r.title}
+                        </div>
+                        <div className="text-emerald-800 leading-relaxed">
+                          {r.desc}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 避難要領 */}
+                <div className="p-3.5 rounded-xl bg-red-50/70 border border-red-200 space-y-2 text-xs">
+                  <div className="font-extrabold text-red-900 flex items-center gap-2 flex-wrap">
+                    <span>🚨 {guide.evacuationGuide.title}</span>
+                    <span className="bg-red-200 text-red-900 px-2 py-0.5 rounded text-[11px]">
+                      指定避難場所: {guide.evacuationGuide.assemblyPoint}
+                    </span>
+                  </div>
+                  <ul className="list-disc list-inside space-y-1 text-red-800 leading-relaxed">
+                    {guide.evacuationGuide.instructions.map((inst, idx) => (
+                      <li key={idx}>{inst}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
+      {/* 5. GREETINGS & MESSAGES */}
+      <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200 space-y-4">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+            <MessageSquareQuote className="w-5 h-5 text-indigo-600" />
+            ご挨拶・各部署からのメッセージ
+          </h2>
+          <span className="text-xs text-slate-400 font-medium">
+            南高祭運営委員会
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {(settings.greetings || []).map((greet) => (
+            <div
+              key={greet.id}
+              className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2"
+            >
+              <div className="flex items-center gap-3">
+                <span className="text-2xl p-2 bg-white rounded-xl shadow-xs border border-slate-200">
+                  {greet.avatarIcon || '🎓'}
+                </span>
+                <div>
+                  <div className="text-xs font-bold text-indigo-600">
+                    {greet.roleTitle}
+                  </div>
+                  <div className="text-sm font-extrabold text-slate-900">
+                    {greet.authorName}
+                  </div>
+                </div>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed pt-1">
+                {greet.message}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
