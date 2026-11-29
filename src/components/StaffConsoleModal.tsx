@@ -453,49 +453,99 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
 
   // Sync state when booth selection changes
   const currentBooth =
-    currentUser?.role === 'booth_staff'
-      ? booths.find((b) => b.id === (currentUser.assignedBoothId || selectedBoothId))
-      : booths.find((b) => b.id === selectedBoothId) || booths[0];
+    (initialSelectedBoothId && currentUser?.role === 'admin'
+      ? booths.find((b) => b.id === selectedBoothId)
+      : currentUser?.role === 'booth_staff' && currentUser.assignedBoothId && !initialSelectedBoothId
+      ? booths.find((b) => b.id === currentUser.assignedBoothId)
+      : booths.find((b) => b.id === selectedBoothId)) || booths[0];
 
   const currentStageEvent =
     currentUser?.role === 'stage_staff'
       ? timeline.find((t) => t.id === (currentUser.assignedStageEventId || selectedStageEventId))
       : timeline.find((t) => t.id === selectedStageEventId) || timeline[0];
 
-    useEffect(() => {
-        if (currentBooth) {
-          setCongestion(currentBooth.congestion);
-          setStatusMessage(currentBooth.statusMessage || '');
-          setEditBoothCategory(currentBooth.category || '屋台');
-          setDescriptionText(currentBooth.description || '');
-          setMenuItems(currentBooth.menuItems || []);
-          setHighlightsText((currentBooth.menuOrHighlights || []).join(', '));
-          setEditingMenuId(null);
-          setLogoUrl(currentBooth.logoUrl);
-          setLogoIcon(currentBooth.logoIcon || '🎪');
-          setHasStamp(Boolean(currentBooth.hasStamp));
-          setInstagramUrl(currentBooth.sns?.instagram || '');
-          setTwitterUrl(currentBooth.sns?.twitter || '');
-        }
-      }, [selectedBoothId, currentBooth?.id, currentBooth?.congestion, isOpen]);
+  // モーダルが開いたときの初期タブ・対象ブース／ステージの同期（1箇所に統合）
+  useEffect(() => {
+    const justOpened = isOpen && !prevIsOpenRef.current;
+    prevIsOpenRef.current = isOpen;
 
-    useEffect(() => {
     if (!isOpen) return;
 
+    // 外部から特定のブースIDが渡された場合は最優先で反映
     if (initialSelectedBoothId && booths.some((b) => b.id === initialSelectedBoothId)) {
+      setActiveTab('booth');
       setSelectedBoothId(initialSelectedBoothId);
-    } else if (
-      currentUser?.role === 'booth_staff' &&
-      currentUser.assignedBoothId &&
-      booths.some((b) => b.id === currentUser.assignedBoothId)
-    ) {
-      setSelectedBoothId(currentUser.assignedBoothId);
-    } else if (!selectedBoothId && booths.length > 0) {
-      setSelectedBoothId(booths[0].id);
+      return;
     }
-  }, [isOpen, initialSelectedBoothId, currentUser, booths]);
-  
-  // Map Pin Picker states (for editing & creating booths)
+
+    if (!justOpened || !currentUser) return;
+
+    if (currentUser.role === 'booth_staff') {
+      setActiveTab('booth');
+      if (currentUser.assignedBoothId) {
+        setSelectedBoothId(currentUser.assignedBoothId);
+      }
+    } else if (currentUser.role === 'stage_staff') {
+      setActiveTab('schedule');
+      const targetId = initialSelectedStageEventId || currentUser.assignedStageEventId;
+      if (targetId) {
+        setSelectedStageEventId(targetId);
+        const assignedEv = timeline.find((t) => t.id === targetId);
+        if (assignedEv) {
+          setStageOpsDayFilter(assignedEv.day);
+          const vId = (assignedEv.stageId as string) === 'gym' ? 'gym1' : assignedEv.stageId;
+          setStageOpsVenueFilter(vId as any);
+          handleStartEditStageDetail(assignedEv);
+        }
+      }
+    } else {
+      if (initialTab) setActiveTab(initialTab);
+      if (!selectedBoothId && booths.length > 0) {
+        setSelectedBoothId(booths[0].id);
+      }
+      if (initialSelectedStageEventId) {
+        setSelectedStageEventId(initialSelectedStageEventId);
+        const targetEv = timeline.find((t) => t.id === initialSelectedStageEventId);
+        if (targetEv) {
+          setStageOpsDayFilter(targetEv.day);
+          const vId = (targetEv.stageId as string) === 'gym' ? 'gym1' : targetEv.stageId;
+          setStageOpsVenueFilter(vId as any);
+          handleStartEditStageDetail(targetEv);
+        }
+      }
+    }
+  }, [isOpen, initialSelectedBoothId, initialSelectedStageEventId, initialTab, currentUser, booths]);
+
+  // 選択中のブースが変わったらフォーム入力欄へデータを反映
+  useEffect(() => {
+    if (currentBooth) {
+      setCongestion(currentBooth.congestion);
+      setStatusMessage(currentBooth.statusMessage || '');
+      setEditBoothCategory(currentBooth.category || '屋台');
+      setDescriptionText(currentBooth.description || '');
+      setMenuItems(currentBooth.menuItems || []);
+      setHighlightsText((currentBooth.menuOrHighlights || []).join(', '));
+      setEditingMenuId(null);
+      setLogoUrl(currentBooth.logoUrl);
+      setLogoIcon(currentBooth.logoIcon || '🎪');
+      setHasStamp(Boolean(currentBooth.hasStamp));
+      setInstagramUrl(currentBooth.sns?.instagram || '');
+      setTwitterUrl(currentBooth.sns?.twitter || '');
+      setPinFloor(currentBooth.floor || 1);
+      setPinCoords(currentBooth.mapCoordinates);
+    }
+  }, [currentBooth?.id, isOpen]);
+
+  // 選択中のステージが変わったらフォームへ反映
+  useEffect(() => {
+    if (currentStageEvent) {
+      setStageStatus(currentStageEvent.status || 'preparing');
+      setStageDelayMinutes(currentStageEvent.delayMinutes || 0);
+      setStageStatusMessage(currentStageEvent.statusMessage || '');
+    }
+  }, [selectedStageEventId, currentStageEvent?.id, isOpen]);
+
+  // Map Pin Picker states
   const [pinFloor, setPinFloor] = useState<number>(currentBooth?.floor || 1);
   const [pinCoords, setPinCoords] = useState<{ x: number; y: number } | undefined>(
     currentBooth?.mapCoordinates
