@@ -417,7 +417,7 @@ const unreadAnnouncements = announcements.slice(0, 2);
           </div>
 
           <a
-            href="https://www.instagram.com/"
+            href="https://www.instagram.com/sapporomnm_seitokai/"
             target="_blank"
             rel="noopener noreferrer"
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 text-white font-extrabold text-xs sm:text-sm shadow-md hover:shadow-lg transition-all active:scale-95 shrink-0"
