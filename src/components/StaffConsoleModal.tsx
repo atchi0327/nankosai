@@ -453,54 +453,36 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
 
   // Sync state when booth selection changes
   const currentBooth =
-    (currentUser?.role === 'booth_staff' && currentUser.assignedBoothId && !initialSelectedBoothId
-      ? booths.find((b) => b.id === currentUser.assignedBoothId)
-      : booths.find((b) => b.id === selectedBoothId)) || booths[0];
+    currentUser?.role === 'booth_staff'
+      ? booths.find((b) => b.id === (currentUser.assignedBoothId || selectedBoothId))
+      : booths.find((b) => b.id === selectedBoothId) || booths[0];
 
   const currentStageEvent =
     currentUser?.role === 'stage_staff'
       ? timeline.find((t) => t.id === (currentUser.assignedStageEventId || selectedStageEventId))
       : timeline.find((t) => t.id === selectedStageEventId) || timeline[0];
 
-  // モーダルが開かれたとき、渡された initialSelectedBoothId を最優先でセットする
+  // モーダルが開いたときの対象ブース同期
   useEffect(() => {
-    if (!isOpen) {
-      prevIsOpenRef.current = false;
-      return;
-    }
-
-    const justOpened = !prevIsOpenRef.current;
-    prevIsOpenRef.current = true;
-
-    if (initialSelectedBoothId && booths.some((b) => b.id === initialSelectedBoothId)) {
-      setActiveTab('booth');
-      setSelectedBoothId(initialSelectedBoothId);
-      return;
-    }
-
-    if (!justOpened || !currentUser) return;
+    if (!isOpen || !currentUser) return;
 
     if (currentUser.role === 'booth_staff') {
       setActiveTab('booth');
       if (currentUser.assignedBoothId) {
         setSelectedBoothId(currentUser.assignedBoothId);
       }
-    } else if (currentUser.role === 'stage_staff') {
-      setActiveTab('schedule');
-      const targetId = initialSelectedStageEventId || currentUser.assignedStageEventId;
-      if (targetId) {
-        setSelectedStageEventId(targetId);
-      }
-    } else {
-      if (initialTab) setActiveTab(initialTab);
-      if (!selectedBoothId && booths.length > 0) {
+      return;
+    }
+
+    if (currentUser.role === 'admin') {
+      if (initialSelectedBoothId && booths.some((b) => b.id === initialSelectedBoothId)) {
+        setActiveTab('booth');
+        setSelectedBoothId(initialSelectedBoothId);
+      } else if (!selectedBoothId && booths.length > 0) {
         setSelectedBoothId(booths[0].id);
       }
-      if (initialSelectedStageEventId) {
-        setSelectedStageEventId(initialSelectedStageEventId);
-      }
     }
-  }, [isOpen, initialSelectedBoothId, initialSelectedStageEventId, initialTab, currentUser, booths]);
+  }, [isOpen, initialSelectedBoothId, currentUser, booths]);
 
   // 選択中のブースが切り替わったら各フォームの値を更新
   useEffect(() => {
@@ -1677,23 +1659,23 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                 </div>
 
                 {currentUser.role === 'admin' ? (
-                <select
-                  value={selectedBoothId}
-                  onChange={(e) => setSelectedBoothId(e.target.value)}
-                  className="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm font-bold text-slate-800"
-                >
-                  {booths.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name}（{b.organization} / {b.locationName}）
-                    </option>
-                  ))}
-                </select>
+                  <select
+                    value={selectedBoothId}
+                    onChange={(e) => setSelectedBoothId(e.target.value)}
+                    className="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm font-bold text-slate-800"
+                  >
+                    {booths.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}（{b.organization} / {b.locationName}）
+                      </option>
+                    ))}
+                  </select>
                 ) : (
                   <div className="px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm font-black text-slate-900">
                     [{currentBooth?.organization}] {currentBooth?.name} ({currentBooth?.locationName})
                   </div>
                 )}
-
+                
                 {/* Moderation restriction indicator for this booth */}
                 {currentBooth && (
                   <div className="flex items-center justify-between pt-1 border-t border-slate-200 text-xs">
