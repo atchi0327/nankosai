@@ -479,6 +479,23 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
         }
       }, [selectedBoothId, currentBooth?.id, currentBooth?.congestion, isOpen]);
 
+    // 外部（「混雑編集」ボタンやマップ）から特定のブースIDが渡されたら即座に反映
+    useEffect(() => {
+      if (!isOpen) return;
+  
+      if (initialBoothId && booths.some((b) => b.id === initialBoothId)) {
+        setSelectedBoothId(initialBoothId);
+      } else if (
+        currentUser?.role === 'booth_staff' &&
+        currentUser.assignedBoothId &&
+        booths.some((b) => b.id === currentUser.assignedBoothId)
+      ) {
+        setSelectedBoothId(currentUser.assignedBoothId);
+      } else if (!selectedBoothId && booths.length > 0) {
+        setSelectedBoothId(booths[0].id);
+      }
+    }, [isOpen, initialBoothId, currentUser, booths]);
+  
   // Map Pin Picker states (for editing & creating booths)
   const [pinFloor, setPinFloor] = useState<number>(currentBooth?.floor || 1);
   const [pinCoords, setPinCoords] = useState<{ x: number; y: number } | undefined>(
@@ -1630,11 +1647,12 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                   <select
                     value={selectedBoothId}
                     onChange={(e) => setSelectedBoothId(e.target.value)}
-                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm font-bold text-slate-800 focus:ring-2 focus:ring-[#4ECDC4]"
+                    disabled={currentUser?.role === 'booth_staff'}
+                    className="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm font-bold text-slate-800 disabled:bg-slate-100 disabled:text-slate-500"
                   >
                     {booths.map((b) => (
                       <option key={b.id} value={b.id}>
-                        [{b.organization}] {b.name} ({b.locationName})
+                        {b.name}（{b.organization} / {b.locationName}）
                       </option>
                     ))}
                   </select>
