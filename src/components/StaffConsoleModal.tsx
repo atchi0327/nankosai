@@ -1581,7 +1581,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-black text-slate-700 flex items-center gap-1.5">
                     <Store className="w-4 h-4 text-[#FF6B6B]" />
-                    <span>対象ブース（受信ID: {initialSelectedBoothId || 'なし'}）</span>
+                    <span>対象ブース</span>
                   </label>
                  {currentUser.role === 'admin' && !isDirectBoothEdit && (
                     <button
