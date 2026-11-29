@@ -101,7 +101,7 @@ const vis = (settings.moduleVisibility || {}) as any;
     {
       id: 'home',
       label: 'ホーム',
-      description: 'ポータル総合案内・ご挨拶',
+      description: '総合案内・ルール・aboutMINAMI・ご挨拶',
       icon: Home
     },
     {
@@ -114,14 +114,14 @@ const vis = (settings.moduleVisibility || {}) as any;
     {
       id: 'map',
       label: '校内マップ',
-      description: '施設・模擬店の位置図',
+      description: '施設・ブースの地図',
       icon: MapPin,
       isLocked: vis.campusMap === false || vis.map === false
     },
     {
       id: 'schedule',
       label: 'タイムスケジュール',
-      description: '第1体育館・ホール日程',
+      description: 'ステージ発表団体の日程',
       icon: Clock,
       isLocked: vis.timeline === false || vis.timelineSchedule === false || vis.timetable === false
     },
