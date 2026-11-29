@@ -165,6 +165,48 @@ const unreadAnnouncements = announcements.slice(0, 2);
   const heroThemeClass = heroGradientMap[settings.themeColor || 'coral'] || heroGradientMap.coral;
 
   return (
+    {/* 実行委員会 公式Instagram バナー */}
+      <section className="rounded-3xl bg-gradient-to-r from-amber-500 via-pink-500 to-purple-600 p-[1.5px] shadow-md">
+        <div className="bg-white rounded-[22.5px] p-5 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
+          <div className="flex items-center gap-4">
+            {/* Instagram風グラデーションアイコン */}
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 text-white flex items-center justify-center shadow-md shrink-0">
+              <svg className="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+              </svg>
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-black tracking-wider uppercase bg-gradient-to-r from-pink-600 to-purple-600 bg-clip-text text-transparent">
+                  OFFICIAL INSTAGRAM
+                </span>
+                <span className="text-[11px] font-bold bg-pink-50 text-pink-700 px-2 py-0.5 rounded-full border border-pink-200">
+                  準備風景・最新情報発信中
+                </span>
+              </div>
+              <h3 className="text-base sm:text-lg font-black text-slate-900 mt-0.5">
+                南高祭実行委員会 公式Instagram
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+                カウントダウン動画や準備の裏側、当日のハイライトをリアルタイムで更新しています！
+              </p>
+            </div>
+          </div>
+
+          <a
+            href="https://www.instagram.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 text-white font-extrabold text-xs sm:text-sm shadow-md hover:shadow-lg transition-all active:scale-95 shrink-0"
+          >
+            <span>Instagramで最新投稿を見る</span>
+            <ExternalLink className="w-4 h-4" />
+          </a>
+        </div>
+      </section>
+    
     <div className="space-y-6 animate-fade-in">
       {/* 1. HERO HEADER WITH COUNTDOWN & FESTIVAL THEME (フレームレス・Web特設サイト風) */}
       <section className="relative pt-4 pb-8 sm:pt-8 sm:pb-12 overflow-hidden">
@@ -271,6 +313,28 @@ const unreadAnnouncements = announcements.slice(0, 2);
           </div>
         </div>
       </section>
+
+      {/* 持ち物案内バナー（一番目立つハイライト表示） */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 p-[2px] shadow-lg">
+        <div className="bg-white rounded-[14px] px-4 py-4 sm:px-6 sm:py-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-3.5">
+            <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-2xl shrink-0">
+              👟
+            </div>
+            <div>
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-black tracking-wider uppercase text-rose-600 bg-rose-50 px-2.5 py-0.5 rounded-full border border-rose-200 mb-1">
+                <span>IMPORTANT / ご来場の皆さまへ</span>
+              </div>
+              <h2 className="text-base sm:text-lg font-black text-slate-900 leading-snug">
+                当日は「上靴」と「外靴を入れる靴袋」を必ずご持参ください
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 font-medium mt-0.5">
+                校舎内は土足厳禁です。スリッパの貸出数には限りがございますのでご協力をお願いします。
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
       
       {/* 2. RECENT ANNOUNCEMENTS SUMMARY */}
       {unreadAnnouncements.length > 0 && (
@@ -280,13 +344,6 @@ const unreadAnnouncements = announcements.slice(0, 2);
               <AlertTriangle className="w-4 h-4 text-amber-500" />
               運営委員会からのお知らせ
             </h2>
-            <button
-              onClick={() => handleNav('bulletin')}
-              className="text-xs font-bold text-rose-600 hover:text-rose-700 flex items-center gap-0.5"
-            >
-              掲示板へ
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
           </div>
           <div className="space-y-2">
             {unreadAnnouncements.map((ann) => (
@@ -507,6 +564,56 @@ const unreadAnnouncements = announcements.slice(0, 2);
         );
       })()}
 
+      {/* ABOUT MINAMI：南高の魅力紹介（フレームレス・Web特設サイト風） */}
+      <section className="py-6 sm:py-10 border-t border-slate-200/80 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <p className="text-xs font-mono font-bold tracking-widest uppercase text-indigo-600">
+              ABOUT OUR SCHOOL
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 mt-1">
+              南高ってどんな学校？
+            </h2>
+          </div>
+          <p className="text-xs sm:text-sm text-slate-500 font-medium">
+            中学生・受験生の皆さまへ、南高の日常と魅力をご紹介します
+          </p>
+        </div>
+
+        {/* 3つの魅力ポイント（※テキストは実際の特色に合わせて書き換え可能） */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
+          <div className="group space-y-2.5 border-l-2 border-indigo-500 pl-4 py-1">
+            <div className="text-xs font-mono font-black text-indigo-600">01 / SCHOOL SPIRIT</div>
+            <h3 className="text-lg font-extrabold text-slate-900">
+              生徒が主役の自由で熱い校風
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              学校祭や体育大会など、企画から運営まで生徒自身がアイデアを出し合って作り上げます。「やってみたい」を全力で応援する空気があります。
+            </p>
+          </div>
+
+          <div className="group space-y-2.5 border-l-2 border-cyan-500 pl-4 py-1">
+            <div className="text-xs font-mono font-black text-cyan-600">02 / CLUB & STUDY</div>
+            <h3 className="text-lg font-extrabold text-slate-900">
+              勉強も部活も本気で打ち込む文武両道
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              日々の授業や進路実現への高い意識を持ちながら、運動部・文化部ともに放課後遅くまで仲間と切磋琢磨し、多くの部が全道・全国レベルで活躍しています。
+            </p>
+          </div>
+
+          <div className="group space-y-2.5 border-l-2 border-rose-500 pl-4 py-1">
+            <div className="text-xs font-mono font-black text-rose-500">03 / FESTIVAL</div>
+            <h3 className="text-lg font-extrabold text-slate-900">
+              伝統と新しい挑戦が詰まった南高祭
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              クラス展示や模擬店、迫力のステージ発表まで、全校生徒が一丸となって準備してきました。ぜひ各フロアを巡って南高生のエネルギーを感じてください！
+            </p>
+          </div>
+        </div>
+      </section>
+      
       {/* 5. GREETINGS & MESSAGES (Principal, Chairman, Departments) */}
       <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200 space-y-4">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
