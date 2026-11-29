@@ -484,7 +484,23 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
     }
   }, [isOpen, initialSelectedBoothId, currentUser, booths]);
 
-  // 残すのはこの2つのみ（古い prevIsOpenRef の useEffect は削除）
+  // Map Pin Picker states
+  const [pinFloor, setPinFloor] = useState<number>(currentBooth?.floor || 1);
+  const [pinCoords, setPinCoords] = useState<{ x: number; y: number } | undefined>(
+    currentBooth?.mapCoordinates
+  );
+
+  const [newBoothFloor, setNewBoothFloor] = useState<number>(1);
+  const [newBoothPinCoords, setNewBoothPinCoords] = useState<{ x: number; y: number } | undefined>(
+    undefined
+  );
+
+  // Mini-map zoom & pan state
+  const [pickerZoom, setPickerZoom] = useState<number>(1);
+  const [pickerPan, setPickerPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const pickerDragRef = useRef<{ startX: number; startY: number; moved: boolean } | null>(null);
+
+  // 選択中のブースが変わったらフォームの値を同期
   useEffect(() => {
     if (!currentBooth) return;
     setCongestion(currentBooth.congestion);
@@ -503,93 +519,13 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
     setPinCoords(currentBooth.mapCoordinates);
   }, [currentBooth?.id, isOpen]);
 
+  // 選択中のステージが変わったらフォームの値を同期
   useEffect(() => {
     if (!currentStageEvent) return;
     setStageStatus(currentStageEvent.status || 'preparing');
     setStageDelayMinutes(currentStageEvent.delayMinutes || 0);
     setStageStatusMessage(currentStageEvent.statusMessage || '');
   }, [selectedStageEventId, currentStageEvent?.id, isOpen]);
-
-  
-  // Map Pin Picker states
-  const [pinFloor, setPinFloor] = useState<number>(currentBooth?.floor || 1);
-  const [pinCoords, setPinCoords] = useState<{ x: number; y: number } | undefined>(
-    currentBooth?.mapCoordinates
-  );
-
-  const [newBoothFloor, setNewBoothFloor] = useState<number>(1);
-  const [newBoothPinCoords, setNewBoothPinCoords] = useState<{ x: number; y: number } | undefined>(
-    undefined
-  );
-
-  // Mini-map zoom & pan state
-  const [pickerZoom, setPickerZoom] = useState<number>(1);
-  const [pickerPan, setPickerPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
-  const pickerDragRef = useRef<{ startX: number; startY: number; moved: boolean } | null>(null);
-
-  React.useEffect(() => {
-    if (currentBooth) {
-      setPinFloor(currentBooth.floor || 1);
-      setPinCoords(currentBooth.mapCoordinates);
-    }
-  }, [currentBooth?.id]);
-
-  
-  useEffect(() => {
-    if (currentStageEvent) {
-      setStageStatus(currentStageEvent.status || 'preparing');
-      setStageDelayMinutes(currentStageEvent.delayMinutes || 0);
-      setStageStatusMessage(currentStageEvent.statusMessage || '');
-    }
-  }, [selectedStageEventId, currentStageEvent?.id, isOpen]);
-
- useEffect(() => {
-    if (!isOpen) return;
-    if (initialSelectedBoothId && currentUser?.role !== 'booth_staff') {
-      setActiveTab('booth');
-      setSelectedBoothId(initialSelectedBoothId);
-    }
-  }, [isOpen, initialSelectedBoothId, currentUser?.role]);
-
-  useEffect(() => {
-    const justOpened = isOpen && !prevIsOpenRef.current;
-    prevIsOpenRef.current = isOpen;
-
-    if (!justOpened || !currentUser) return;
-
-    if (currentUser.role === 'booth_staff') {
-      setActiveTab('booth');
-      if (currentUser.assignedBoothId) {
-        setSelectedBoothId(currentUser.assignedBoothId);
-      }
-    } else if (currentUser.role === 'stage_staff') {
-      setActiveTab('schedule');
-      const targetId = initialSelectedStageEventId || currentUser.assignedStageEventId;
-      if (targetId) {
-        setSelectedStageEventId(targetId);
-        const assignedEv = timeline.find((t) => t.id === targetId);
-        if (assignedEv) {
-          setStageOpsDayFilter(assignedEv.day);
-          const vId = (assignedEv.stageId as string) === 'gym' ? 'gym1' : assignedEv.stageId;
-          setStageOpsVenueFilter(vId as any);
-          handleStartEditStageDetail(assignedEv);
-        }
-      }
-    } else {
-      if (initialTab) setActiveTab(initialTab);
-      if (initialSelectedBoothId) setSelectedBoothId(initialSelectedBoothId);
-      if (initialSelectedStageEventId) {
-        setSelectedStageEventId(initialSelectedStageEventId);
-        const targetEv = timeline.find((t) => t.id === initialSelectedStageEventId);
-        if (targetEv) {
-          setStageOpsDayFilter(targetEv.day);
-          const vId = (targetEv.stageId as string) === 'gym' ? 'gym1' : targetEv.stageId;
-          setStageOpsVenueFilter(vId as any);
-          handleStartEditStageDetail(targetEv);
-        }
-      }
-    }
-  }, [isOpen, currentUser, initialTab, initialSelectedBoothId, initialSelectedStageEventId]);
 
   if (!isOpen) return null;
 
