@@ -195,7 +195,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
 
   const [selectedBoothId, setSelectedBoothId] = useState<string>(effectiveBoothId);
   const [congestion, setCongestion] = useState<CongestionLevel>('moderate');
-  const [waitTime, setWaitTime] = useState<number>(10);
   const [statusMessage, setStatusMessage] = useState<string>('');
   const [descriptionText, setDescriptionText] = useState<string>('');
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
@@ -643,7 +642,6 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
     onUpdateBooth(currentBooth.id, {
       category: editBoothCategory,
       congestion,
-      waitTimeMinutes: waitTime,
       statusMessage: statusMessage.trim() || '混雑状況を更新しました',
       description: descriptionText.trim(),
       menuOrHighlights: parsedHighlights,
@@ -772,7 +770,6 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
       menuItems: [],
       logoIcon: '🎪',
       congestion: 'vacant',
-      waitTimeMinutes: 0,
       statusMessage: 'オープンしました！ぜひお越しください！',
       lastUpdated: new Date().toISOString(),
       hasStamp: newBoothHasStamp,
@@ -1842,30 +1839,19 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                 </div>
               </div>
 
-              {/* Wait Time & Status Message */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="text-xs font-black text-slate-700">待ち時間（分）</label>
-                  <input
-                    type="number"
-                    min="0"
-                    max="180"
-                    step="5"
-                    value={waitTime}
-                    onChange={(e) => setWaitTime(Number(e.target.value))}
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-bold mt-1"
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="text-xs font-black text-slate-700">来場者へのお知らせ・状況一言</label>
-                  <input
-                    type="text"
-                    value={statusMessage}
-                    onChange={(e) => setStatusMessage(e.target.value)}
-                    placeholder="例: 只今焼き立てをご提供中！残りわずかです"
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-bold mt-1"
-                  />
-                </div>
+              {/* Status Message */}
+              <div>
+                <label className="text-xs font-black text-slate-700">
+                  来場者へのお知らせ・状況一言（任意）
+                </label>
+                <input
+                  type="text"
+                  value={statusMessage}
+                  onChange={(e) => setStatusMessage(e.target.value)}
+                  placeholder="例: 只今焼き立てをご提供中！残りわずかです"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-bold mt-1"
+                />
+              </div>
 
                 <div className="sm:col-span-3 space-y-1">
                   <label className="text-xs font-black text-slate-700">
