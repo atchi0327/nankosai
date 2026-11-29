@@ -912,12 +912,20 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
         />
 
         {/* Main Content Container */}
-        <main className="flex-1 overflow-y-auto overscroll-y-contain p-3 sm:p-5 md:p-6 lg:p-8">
-          <div className="max-w-6xl mx-auto pb-24 md:pb-8">
-            {/* UNDER CONSTRUCTION SCREEN (If module disabled by Admin) */}
-            {isTabUnderConstruction(activeTab) ? (
-              <div className="bg-white rounded-3xl p-8 sm:p-12 text-center border border-slate-200 shadow-sm space-y-4 max-w-lg mx-auto mt-10">
-                <div className="w-16 h-16 rounded-3xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto text-3xl">
+        <main
+          className={
+            activeTab === 'map' && !isTabUnderConstruction('map')
+              ? 'flex-1 relative overflow-hidden pb-16 md:pb-0'
+              : 'flex-1 overflow-y-auto overscroll-y-contain p-3 sm:p-5 md:p-6 lg:p-8'
+          }
+        >
+          <div
+            className={
+              activeTab === 'map' && !isTabUnderConstruction('map')
+                ? 'w-full h-full'
+                : 'max-w-6xl mx-auto pb-24 md:pb-8'
+            }
+          >
                   <Construction className="w-8 h-8" />
                 </div>
                 <div>
