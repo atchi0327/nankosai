@@ -1965,11 +1965,11 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                       <button
                         type="button"
                         onClick={() => {
-                          setLogoUrl(undefined);
-                          if (currentBooth) {
-                            onUpdateBooth(currentBooth.id, { logoUrl: '' });
-                          }
-                        }}
+                        setLogoUrl(undefined);
+                        if (currentBooth) {
+                          onUpdateBooth(currentBooth.id, { logoUrl: '' });
+                        }
+                      }}
                         className="text-[11px] text-red-600 font-bold hover:underline cursor-pointer block"
                       >
                         画像を削除
