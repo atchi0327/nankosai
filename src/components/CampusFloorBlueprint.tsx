@@ -237,7 +237,6 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
             <circle cx="566" cy="240" r="3" fill="#9A3412" />
             <circle cx="598" cy="226" r="3" fill="#9A3412" />
             <text x="530" y="206" fill="#9A3412" fontSize="12.5" fontWeight="900" textAnchor="middle">生徒玄関</text>
-            <text x="530" y="221" fill="#C2410C" fontSize="8.5" fontWeight="800" textAnchor="middle">▲ ドーム下からの入館口</text>
           </g>
 
           {/* 体育館群 */}
@@ -302,10 +301,10 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
             <text x="204" y="198" fill="#334155" fontSize="8" fontWeight="800" textAnchor="middle">教材</text>
             <text x="204" y="209" fill="#334155" fontSize="8" fontWeight="800" textAnchor="middle">室B</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-teiji-staff', '定時制スタッフ室 (1F)', 240, 198)}>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-teiji-staff', '定時制クラブ室 (1F)', 240, 198)}>
             <rect x="222" y="180" width="38" height="40" fill="#FFFFFF" stroke={getStroke('1f-teiji-staff', '#1E293B')} strokeWidth={getStrokeWidth('1f-teiji-staff')} />
             <text x="241" y="198" fill="#0F172A" fontSize="7.5" fontWeight="800" textAnchor="middle">定時制</text>
-            <text x="241" y="209" fill="#0F172A" fontSize="7.5" fontWeight="800" textAnchor="middle">スタッフ</text>
+            <text x="241" y="209" fill="#0F172A" fontSize="7.5" fontWeight="800" textAnchor="middle">クラブ</text>
           </g>
           <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-club', '全日制クラブ室 (1F)', 265, 255)}>
             <rect x="228" y="220" width="75" height="72" fill="#FFFFFF" stroke={getStroke('1f-club', '#1E293B')} strokeWidth={getStrokeWidth('1f-club')} />
