@@ -72,7 +72,7 @@ import { LoginModal } from './components/LoginModal';
 import { BoothDetailModal } from './components/BoothDetailModal';
 import { StaffConsoleModal, StaffConsoleTab } from './components/StaffConsoleModal';
 import { soundManager } from './utils/soundEffects';
-import { Database, Wifi, Store, CalendarDays, Home, MapPin, MessageSquare, Stamp, PackageSearch,Construction, ArrowLeft } from 'lucide-react';
+import { Database, Wifi, Store, CalendarDays, Home, MapPin, MessageSquare, Stamp, PackageSearch, Construction, ArrowLeft, ArrowUp } from 'lucide-react';
 
 // 容量上限（QuotaExceededError）でも画面をクラッシュさせない安全な保存関数
 // 修正後
