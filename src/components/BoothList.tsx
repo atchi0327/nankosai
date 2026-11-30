@@ -125,7 +125,7 @@ const [onlyFavorites, setOnlyFavorites] = useState(false);
   const categories: { id: string; label: string; icon?: string }[] = [
     { id: 'all', label: '全カテゴリー' },
     { id: '屋台', label: '🍳 屋台' },
-    { id: 'クラブ', label: '🎺 クラブ' },
+    { id: 'クラブ', label: '🎨 クラブ' },
     { id: '有志団体', label: '✨ 有志団体' },
     { id: '飲食店', label: '☕ 飲食店' },
     { id: 'お化け屋敷', label: '👻 お化け屋敷' },
