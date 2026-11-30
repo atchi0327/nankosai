@@ -499,6 +499,58 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
   const [pickerZoom, setPickerZoom] = useState<number>(1);
   const [pickerPan, setPickerPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const pickerDragRef = useRef<{ startX: number; startY: number; moved: boolean } | null>(null);
+  const mapViewportRef = useRef<HTMLDivElement | null>(null);
+  const pinchStartDistRef = useRef<number | null>(null);
+  const pinchStartZoomRef = useRef<number>(1);
+  const isPinchingRef = useRef<boolean>(false);
+
+  // PC: Ctrl(Cmd) + ホイールでマップ内のみ拡大・縮小（ブラウザ自体のズームを防止）
+  useEffect(() => {
+    const el = mapViewportRef.current;
+    if (!el) return;
+
+    const handleWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.25 : -0.25;
+        setPickerZoom((prev) => {
+          const next = Math.min(3.5, Math.max(1, Number((prev + delta).toFixed(2))));
+          if (next === 1) setPickerPan({ x: 0, y: 0 });
+          return next;
+        });
+      }
+    };
+
+    el.addEventListener('wheel', handleWheel, { passive: false });
+    return () => el.removeEventListener('wheel', handleWheel);
+  }, [isOpen, activeTab, isCreatingBooth]);
+
+  
+  const mapViewportRef = useRef<HTMLDivElement | null>(null);
+  const pinchStartDistRef = useRef<number | null>(null);
+  const pinchStartZoomRef = useRef<number>(1);
+  const isPinchingRef = useRef<boolean>(false);
+
+  // PC: Ctrl(Cmd) + ホイールでマップ内のみ拡大・縮小（ブラウザ自体のズームを防止）
+  useEffect(() => {
+    const el = mapViewportRef.current;
+    if (!el) return;
+
+    const handleWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.25 : -0.25;
+        setPickerZoom((prev) => {
+          const next = Math.min(3.5, Math.max(1, Number((prev + delta).toFixed(2))));
+          if (next === 1) setPickerPan({ x: 0, y: 0 });
+          return next;
+        });
+      }
+    };
+
+    el.addEventListener('wheel', handleWheel, { passive: false });
+    return () => el.removeEventListener('wheel', handleWheel);
+  }, [isOpen, activeTab, isCreatingBooth]);
 
   // 選択中のブースが変わったらフォーム入力欄へデータを反映
   useEffect(() => {
@@ -839,7 +891,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
         moved: false
       };
     };
-
+    
     const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
       if (!pickerDragRef.current) return;
       const dx = e.clientX - (pickerDragRef.current.startX + pickerPan.x);
@@ -933,42 +985,79 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
           <div className="absolute top-3 right-3 z-20 flex items-center gap-1 bg-slate-800/90 backdrop-blur-xs p-1 rounded-lg border border-white/20 text-white text-xs font-bold">
             <button
               type="button"
-              onClick={() => setPickerZoom((z) => Math.min(z + 0.5, 3.5))}
-              className="px-2 py-1 hover:bg-white/20 rounded cursor-pointer"
+              onClick={() => setPickerZoom((z) => Math.min(Number((z + 0.5).toFixed(2)), 3.5))}
+              disabled={pickerZoom >= 3.5}
+              className="px-2 py-1 hover:bg-white/20 disabled:opacity-35 rounded cursor-pointer"
               title="拡大"
             >
               ＋
             </button>
-            <span className="px-1 text-[10px] font-mono">{Math.round(pickerZoom * 100)}%</span>
+            <span className="w-10 text-center text-[10px] font-mono">
+              {Math.round(pickerZoom * 100)}%
+            </span>
             <button
               type="button"
               onClick={() => {
                 setPickerZoom((z) => {
-                  const next = Math.max(z - 0.5, 1);
+                  const next = Math.max(Number((z - 0.5).toFixed(2)), 1);
                   if (next === 1) setPickerPan({ x: 0, y: 0 });
                   return next;
                 });
               }}
-              className="px-2 py-1 hover:bg-white/20 rounded cursor-pointer"
+              disabled={pickerZoom <= 1}
+              className="px-2 py-1 hover:bg-white/20 disabled:opacity-35 rounded cursor-pointer"
               title="縮小"
             >
               −
             </button>
-            {pickerZoom > 1 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setPickerZoom(1);
-                  setPickerPan({ x: 0, y: 0 });
-                }}
-                className="px-1.5 py-1 text-[10px] bg-white/15 hover:bg-white/25 rounded cursor-pointer"
-              >
-                リセット
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                setPickerZoom(1);
+                setPickerPan({ x: 0, y: 0 });
+              }}
+              disabled={pickerZoom <= 1 && pickerPan.x === 0 && pickerPan.y === 0}
+              className="px-1.5 py-1 text-[10px] bg-white/15 hover:bg-white/25 disabled:opacity-30 disabled:hover:bg-white/15 rounded cursor-pointer"
+              title="初期倍率に戻す"
+            >
+              リセット
+            </button>
           </div>
 
-          <div className="w-full h-60 sm:h-72 overflow-hidden flex items-center justify-center touch-none">
+          <div
+            ref={mapViewportRef}
+            onTouchStart={(e) => {
+              if (e.touches.length === 2) {
+                isPinchingRef.current = true;
+                pickerDragRef.current = null;
+                const dx = e.touches[0].clientX - e.touches[1].clientX;
+                const dy = e.touches[0].clientY - e.touches[1].clientY;
+                pinchStartDistRef.current = Math.hypot(dx, dy);
+                pinchStartZoomRef.current = pickerZoom;
+              }
+            }}
+            onTouchMove={(e) => {
+              if (e.touches.length === 2 && pinchStartDistRef.current) {
+                e.preventDefault();
+                const dx = e.touches[0].clientX - e.touches[1].clientX;
+                const dy = e.touches[0].clientY - e.touches[1].clientY;
+                const currentDist = Math.hypot(dx, dy);
+                const scale = currentDist / pinchStartDistRef.current;
+                const next = Math.min(3.5, Math.max(1, Number((pinchStartZoomRef.current * scale).toFixed(2))));
+                setPickerZoom(next);
+                if (next === 1) setPickerPan({ x: 0, y: 0 });
+              }
+            }}
+            onTouchEnd={(e) => {
+              if (e.touches.length < 2) {
+                pinchStartDistRef.current = null;
+                setTimeout(() => {
+                  isPinchingRef.current = false;
+                }, 150);
+              }
+            }}
+            className="w-full h-60 sm:h-72 overflow-hidden flex items-center justify-center touch-none"
+          >
             <div
               style={{
                 transform: `translate(${pickerPan.x}px, ${pickerPan.y}px) scale(${pickerZoom})`,
@@ -978,14 +1067,23 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
             >
               <svg
                 viewBox="0 0 1040 680"
-                onPointerDown={handlePointerDown}
-                onPointerMove={handlePointerMove}
-                onPointerUp={handlePointerUp}
+                onPointerDown={(e) => {
+                  if (isPinchingRef.current) return;
+                  handlePointerDown(e);
+                }}
+                onPointerMove={(e) => {
+                  if (isPinchingRef.current) return;
+                  handlePointerMove(e);
+                }}
+                onPointerUp={(e) => {
+                  if (isPinchingRef.current) return;
+                  handlePointerUp(e);
+                }}
                 className="w-full h-full bg-[#F1F5F9] rounded-lg cursor-crosshair select-none"
               >
                 <text x="36" y="54" fill="#0F172A" fontSize="28" fontWeight="900">{floor}F</text>
                 <text x="90" y="52" fill="#475569" fontSize="13" fontWeight="800">
-                  配置したい教室・場所をタップ（＋ボタンで拡大・ドラッグで移動）
+                  配置したい教室・場所をタップ（Ctrl+ホイール / ピンチで拡大・ドラッグで移動）
                 </text>
 
                 <CampusFloorBlueprint floor={floor} isMini />
