@@ -68,6 +68,35 @@ export const BoothList: React.FC<BoothListProps> = ({
     };
     return map[cat] || cat;
   };
+
+  const normalizeBoothCategory = (cat?: string): string => {
+    if (!cat) return '有志団体';
+    const map: Record<string, string> = {
+      food: '飲食店',
+      rest: '飲食店',
+      attraction: 'アトラクション',
+      exhibition: 'クラブ',
+      stage: 'クラブ'
+    };
+    return map[cat] || cat;
+  };
+
+  const getCategoryIcon = (category?: string, customIcon?: string): string => {
+    if (customIcon && customIcon !== '🎪') return customIcon;
+    const normalized = normalizeBoothCategory(category);
+    const iconMap: Record<string, string> = {
+      '屋台': '🍳',
+      'クラブ': '🎨',
+      '有志団体': '✨',
+      '飲食店': '☕',
+      'お化け屋敷': '👻',
+      '縁日': '🎯',
+      'アトラクション': '🎪',
+      'カジノ': '♠️',
+      '脱出ゲーム': '🧪'
+    };
+    return iconMap[normalized] || '🎪';
+  };
   
   const theme = getThemePalette(themeColor);
 
@@ -527,7 +556,19 @@ if (onlyStamps && !booth.hasStamp) {
                         </div>
                       ) : (
                         <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-slate-50 to-slate-100 border border-slate-200 flex items-center justify-center text-2xl shrink-0 shadow-xs group-hover:scale-105 transition-transform">
-                          {booth.logoIcon || '🎪'}
+                          {booth.logoUrl ? (
+                        <div className="w-24 h-12 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0 shadow-xs group-hover:scale-105 transition-transform">
+                          <img
+                            src={booth.logoUrl}
+                            alt={`${booth.organization} ロゴ`}
+                            className="w-full h-full object-contain"
+                          />
+                        </div>
+                      ) : (
+                        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-slate-50 to-slate-100 border border-slate-200 flex items-center justify-center text-2xl shrink-0 shadow-xs group-hover:scale-105 transition-transform">
+                          {getCategoryIcon(booth.category, booth.logoIcon)}
+                        </div>
+                      )}
                         </div>
                       )}
                       <div className="min-w-0">
