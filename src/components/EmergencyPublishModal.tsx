@@ -126,7 +126,7 @@ export const EmergencyPublishModal: React.FC<EmergencyPublishModalProps> = ({
                   <option value="safety">安全・天候・避難連絡</option>
                   <option value="schedule_change">タイムテーブル・日程変更</option>
                   <option value="lost_item">緊急の落とし物案内</option>
-                  <option value="booth_news">ブース・模擬店速報</option>
+                  <option value="booth_news">ブース・ブース速報</option>
                   <option value="general">一般連絡・イベント告知</option>
                 </select>
               </div>
