@@ -209,12 +209,16 @@ export const StampRally: React.FC<StampRallyProps> = ({
       } else {
         const nextAttempts = failedAttempts + 1;
         setFailedAttempts(nextAttempts);
-        localStorage.setItem('stamp_failed_attempts', String(nextAttempts));
+        try {
+          localStorage.setItem('stamp_failed_attempts', String(nextAttempts));
+        } catch {}
 
         if (nextAttempts >= 3) {
           const until = Date.now() + 30 * 1000;
           setLockUntil(until);
-          localStorage.setItem('stamp_lock_until', String(until));
+          try {
+            localStorage.setItem('stamp_lock_until', String(until));
+          } catch {}
           setCodeError('3回連続で間違えたため、30秒間入力をロックしました。');
         } else {
           setCodeError(`シークレットコードが違います（残り試行回数: ${3 - nextAttempts}回）`);
