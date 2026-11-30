@@ -314,7 +314,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <span>IMPORTANT / ご来場の皆さまへ</span>
               </div>
               <h2 className="text-sm sm:text-lg font-black text-slate-900 leading-snug">
-                当日は「上靴」と「外靴を入れる靴袋」を必ずご持参ください
+                当日は「上靴」と「外靴を入れる靴袋」をご持参されることをおすすめします
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 font-medium mt-0.5">
                 校舎内は土足厳禁です。スリッパの貸出数には限りがございますのでご協力をお願いします。
