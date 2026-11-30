@@ -525,11 +525,18 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
     boothId: string,
     updates: Partial<Booth>
   ) => {
+    const normalizedUpdates: Partial<Booth> = {
+      ...updates,
+      ...(updates.logoUrl !== undefined
+        ? { logoUrl: updates.logoUrl || undefined }
+        : {})
+    };
+
     const updated = booths.map((b) => {
       if (b.id === boothId) {
         const nb: Booth = {
           ...b,
-          ...updates,
+          ...normalizedUpdates,
           lastUpdated: `${new Date().getHours()}:${String(new Date().getMinutes()).padStart(2, '0')} 更新`
         };
         saveBoothToSupabase(nb);
