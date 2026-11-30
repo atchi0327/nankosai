@@ -1,4 +1,4 @@
-import { Database, Wifi, Store, CalendarDays, Home, MapPin, MessageSquare, Stamp, PackageSearch, Construction, ArrowLeft, ArrowUp } from 'lucide-react';
+import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import {
   INITIAL_BOOTHS,
   INITIAL_BUILDINGS,
