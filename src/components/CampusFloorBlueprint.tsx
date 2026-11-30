@@ -431,15 +431,15 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
           {/* 廊下（2層描画） */}
           <g stroke="#CBD5E1" strokeWidth="3" strokeLinejoin="round">
             <rect x="230" y="152" width="580" height="28" fill="#FEF9C3" />
-            <rect x="305" y="152" width="30" height="335" fill="#FEF9C3" />
+            <rect x="305" y="152" width="30" height="334" fill="#FEF9C3" />
             <rect x="705" y="152" width="30" height="350" fill="#FEF9C3" />
-            <rect x="305" y="388" width="430" height="26" fill="#FEF9C3" />
+            <rect x="305" y="460" width="430" height="26" fill="#FEF9C3" />
           </g>
           <g fill="#FEF9C3" stroke="none">
             <rect x="230" y="152" width="580" height="28" />
-            <rect x="305" y="152" width="30" height="335" />
+            <rect x="305" y="152" width="30" height="334" />
             <rect x="705" y="152" width="30" height="350" />
-            <rect x="305" y="388" width="430" height="26" />
+            <rect x="305" y="460" width="430" height="26" />
           </g>
 
           {showFacilities && (
@@ -544,14 +544,14 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
             <text x="378" y="416" fill="#1E3A8A" fontSize="11" fontWeight="900" textAnchor="middle">地学教室</text>
           </g>
 
-          {/* 理科講義室・英語教室 */}
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-scilec', '理科講義室 (2F)', 520, 342)}>
-            <ellipse cx="520" cy="342" rx="76" ry="44" fill="#F0FDF4" stroke={getStroke('2f-scilec', '#16A34A')} strokeWidth={getStrokeWidth('2f-scilec')} />
-            <text x="520" y="347" fill="#14532D" fontSize="11" fontWeight="900" textAnchor="middle">理科講義室</text>
+          {/* 理科講義室・英語教室（地学教室・休憩ロッカー室の下を通る廊下に合わせて配置） */}
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-scilec', '理科講義室 (2F)', 520, 414)}>
+            <ellipse cx="520" cy="414" rx="76" ry="44" fill="#F0FDF4" stroke={getStroke('2f-scilec', '#16A34A')} strokeWidth={getStrokeWidth('2f-scilec')} />
+            <text x="520" y="419" fill="#14532D" fontSize="11" fontWeight="900" textAnchor="middle">理科講義室</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-eng', '英語教室 (2F)', 520, 458)}>
-            <ellipse cx="520" cy="458" rx="76" ry="44" fill="#F0FDF4" stroke={getStroke('2f-eng', '#16A34A')} strokeWidth={getStrokeWidth('2f-eng')} />
-            <text x="520" y="463" fill="#14532D" fontSize="11" fontWeight="900" textAnchor="middle">英語教室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-eng', '英語教室 (2F)', 520, 530)}>
+            <ellipse cx="520" cy="530" rx="76" ry="44" fill="#F0FDF4" stroke={getStroke('2f-eng', '#16A34A')} strokeWidth={getStrokeWidth('2f-eng')} />
+            <text x="520" y="535" fill="#14532D" fontSize="11" fontWeight="900" textAnchor="middle">英語教室</text>
           </g>
 
           {/* 教育情報室・情報教室・ロッカー室 */}
@@ -611,8 +611,8 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
           <DoorMark x={305} y={422} orientation="v" />
           <DoorMark x={335} y={272} orientation="v" />
           <DoorMark x={335} y={412} orientation="v" />
-          <DoorMark x={520} y={386} />
-          <DoorMark x={520} y={414} />
+          <DoorMark x={520} y={458} />
+          <DoorMark x={520} y={486} />
           <DoorMark x={705} y={268} orientation="v" />
           <DoorMark x={705} y={352} orientation="v" />
           <DoorMark x={705} y={430} orientation="v" />
@@ -622,7 +622,7 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
           <DoorMark x={830} y={550} orientation="v" />
         </g>
       )}
-
+      
       {/* ==================== 3F LAYOUT ==================== */}
       {floor === 3 && (
         <g>
