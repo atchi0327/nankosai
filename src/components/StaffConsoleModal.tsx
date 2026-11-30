@@ -499,31 +499,6 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
   const [pickerZoom, setPickerZoom] = useState<number>(1);
   const [pickerPan, setPickerPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const pickerDragRef = useRef<{ startX: number; startY: number; moved: boolean } | null>(null);
-  const mapViewportRef = useRef<HTMLDivElement | null>(null);
-  const pinchStartDistRef = useRef<number | null>(null);
-  const pinchStartZoomRef = useRef<number>(1);
-  const isPinchingRef = useRef<boolean>(false);
-
-  // PC: Ctrl(Cmd) + ホイールでマップ内のみ拡大・縮小（ブラウザ自体のズームを防止）
-  useEffect(() => {
-    const el = mapViewportRef.current;
-    if (!el) return;
-
-    const handleWheel = (e: WheelEvent) => {
-      if (e.ctrlKey || e.metaKey) {
-        e.preventDefault();
-        const delta = e.deltaY < 0 ? 0.25 : -0.25;
-        setPickerZoom((prev) => {
-          const next = Math.min(3.5, Math.max(1, Number((prev + delta).toFixed(2))));
-          if (next === 1) setPickerPan({ x: 0, y: 0 });
-          return next;
-        });
-      }
-    };
-
-    el.addEventListener('wheel', handleWheel, { passive: false });
-    return () => el.removeEventListener('wheel', handleWheel);
-  }, [isOpen, activeTab, isCreatingBooth]);
 
   
   const mapViewportRef = useRef<HTMLDivElement | null>(null);
