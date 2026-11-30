@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { Database, Wifi, Store, CalendarDays, Home, MapPin, MessageSquare, Stamp, PackageSearch, Construction, ArrowLeft, ArrowUp } from 'lucide-react';
 import {
   INITIAL_BOOTHS,
   INITIAL_BUILDINGS,
@@ -873,6 +873,39 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
     setIsStaffConsoleOpen(true);
   };
 
+
+  // タブごとの独立スクロール＆状態保持用
+  const [visitedTabs, setVisitedTabs] = useState<Set<NavTabId>>(() => new Set([activeTab]));
+  const scrollContainerRefs = useRef<Partial<Record<NavTabId, HTMLDivElement | null>>>({});
+  const scrollPositionsRef = useRef<Partial<Record<NavTabId, number>>>({});
+  const [showScrollTopBtn, setShowScrollTopBtn] = useState<boolean>(false);
+
+  useEffect(() => {
+    setVisitedTabs((prev) => (prev.has(activeTab) ? prev : new Set(prev).add(activeTab)));
+  }, [activeTab]);
+
+  useLayoutEffect(() => {
+    if (activeTab === 'map') {
+      setShowScrollTopBtn(false);
+      return;
+    }
+    const el = scrollContainerRefs.current[activeTab];
+    const savedTop = scrollPositionsRef.current[activeTab] ?? 0;
+    if (el) {
+      el.scrollTop = savedTop;
+    }
+    setShowScrollTopBtn(savedTop > 220);
+  }, [activeTab]);
+
+  const handleScrollToTop = () => {
+    if (activeTab === 'map') return;
+    const el = scrollContainerRefs.current[activeTab];
+    if (el) {
+      soundManager.playPop();
+      el.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+  
   // Check if current active tab is under construction
   const isTabUnderConstruction = (tab: NavTabId): boolean => {
     const vis = (settings.moduleVisibility || {}) as any;
@@ -923,21 +956,31 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
 
       {/* 2. MAIN VIEW AREA */}
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
-        {/* Mobile Header */}
-        <HeaderMobile
-          activeTab={activeTab}
-          setActiveTab={setActiveTab}
-          isMobileMenuOpen={isMobileMenuOpen}
-          setIsMobileMenuOpen={setIsMobileMenuOpen}
-          onOpenMenu={() => setIsMobileMenuOpen(true)}
-          unreadCount={unreadCount}
-          unreadNotificationsCount={unreadCount}
-          onOpenNotifications={() => setIsNotificationOpen(true)}
-          currentUser={currentUser}
-          onOpenLogin={() => setIsLoginModalOpen(true)}
-          onOpenStaffConsole={() => handleOpenStaffConsole('booth')}
-          settings={settings}
-        />
+        {/* Mobile Header（タイトル・余白タップで一番上へ戻る） */}
+        <div
+          onClick={(e) => {
+            const target = e.target as HTMLElement;
+            if (target.closest('button, a, input, select, [role="button"]')) return;
+            handleScrollToTop();
+          }}
+          className="cursor-pointer"
+          title="タップで一番上へ戻る"
+        >
+          <HeaderMobile
+            activeTab={activeTab}
+            setActiveTab={setActiveTab}
+            isMobileMenuOpen={isMobileMenuOpen}
+            setIsMobileMenuOpen={setIsMobileMenuOpen}
+            onOpenMenu={() => setIsMobileMenuOpen(true)}
+            unreadCount={unreadCount}
+            unreadNotificationsCount={unreadCount}
+            onOpenNotifications={() => setIsNotificationOpen(true)}
+            currentUser={currentUser}
+            onOpenLogin={() => setIsLoginModalOpen(true)}
+            onOpenStaffConsole={() => handleOpenStaffConsole('booth')}
+            settings={settings}
+          />
+        </div>
 
         {/* スマホ専用：上部サブナビ（スタンプ・落とし物に1タップアクセス） */}
         <div className="md:hidden bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 py-1.5 flex items-center gap-2 shrink-0 z-20">
@@ -992,154 +1035,176 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
           onOpenNotifications={() => setIsNotificationOpen(true)}
         />
 
-        {/* Main Content Container */}
-        <main
-          className={
-            activeTab === 'map' && !isTabUnderConstruction('map')
-              ? 'flex-1 relative overflow-hidden pb-16 md:pb-0'
-              : 'flex-1 overflow-y-auto overscroll-y-contain p-3 sm:p-5 md:p-6 lg:p-8'
-          }
-        >
-          <div
-            className={
-              activeTab === 'map' && !isTabUnderConstruction('map')
-                ? 'w-full h-full'
-                : 'max-w-6xl mx-auto pb-24 md:pb-8'
-            }
-          >
-            {/* UNDER CONSTRUCTION SCREEN (If module disabled by Admin) */}
-            {isTabUnderConstruction(activeTab) ? (
-              <div className="bg-white rounded-3xl p-8 sm:p-12 text-center border border-slate-200 shadow-sm space-y-4 max-w-lg mx-auto mt-10">
-                <div className="w-16 h-16 rounded-3xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto text-3xl">
-                  <Construction className="w-8 h-8" />
+        {/* Main Content Container（タブごとに独立スクロール＆マップ状態保持） */}
+        <main className="flex-1 relative overflow-hidden">
+          {(['home', 'booths', 'map', 'schedule', 'bulletin', 'stamps', 'lost'] as NavTabId[]).map((tabId) => {
+            if (!visitedTabs.has(tabId)) return null;
+            const isCurrent = activeTab === tabId;
+            const underConstruction = isTabUnderConstruction(tabId);
+            const isMapView = tabId === 'map' && !underConstruction;
+
+            return (
+              <div
+                key={tabId}
+                ref={(el) => {
+                  scrollContainerRefs.current[tabId] = el;
+                }}
+                onScroll={(e) => {
+                  if (isMapView) return;
+                  const top = e.currentTarget.scrollTop;
+                  scrollPositionsRef.current[tabId] = top;
+                  if (isCurrent) {
+                    setShowScrollTopBtn(top > 220);
+                  }
+                }}
+                className={`${isCurrent ? 'block' : 'hidden'} ${
+                  isMapView
+                    ? 'w-full h-full relative overflow-hidden pb-16 md:pb-0'
+                    : 'w-full h-full overflow-y-auto overscroll-y-contain p-3 sm:p-5 md:p-6 lg:p-8'
+                }`}
+              >
+                <div className={isMapView ? 'w-full h-full' : 'max-w-6xl mx-auto pb-24 md:pb-8'}>
+                  {underConstruction ? (
+                    <div className="bg-white rounded-3xl p-8 sm:p-12 text-center border border-slate-200 shadow-sm space-y-4 max-w-lg mx-auto mt-10">
+                      <div className="w-16 h-16 rounded-3xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto text-3xl">
+                        <Construction className="w-8 h-8" />
+                      </div>
+                      <div>
+                        <h2 className="text-xl font-extrabold text-slate-900">
+                          現在、公開準備中です
+                        </h2>
+                        <p className="text-xs sm:text-sm text-slate-500 mt-2 leading-relaxed">
+                          この機能は南高祭運営委員会による公開準備中のため、一時的に制限されています。公開開始まで今しばらくお待ちください。
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => setActiveTab('home')}
+                        className="px-5 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 shadow-sm hover:bg-slate-800"
+                      >
+                        <ArrowLeft className="w-4 h-4" />
+                        <span>トップページに戻る</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      {tabId === 'home' && (
+                        <HomeView
+                          settings={settings}
+                          announcements={enrichedAnnouncements}
+                          booths={booths}
+                          timeline={timeline}
+                          bulletinPosts={bulletinPosts}
+                          onNavigate={(tab) => setActiveTab(tab)}
+                          onOpenDetailModal={(booth) => setSelectedBoothForDetail(booth)}
+                          onOpenNotifications={() => setIsNotificationOpen(true)}
+                        />
+                      )}
+
+                      {tabId === 'booths' && (
+                        <BoothList
+                          booths={booths}
+                          buildings={INITIAL_BUILDINGS}
+                          favorites={favorites}
+                          onToggleFavorite={handleToggleFavorite}
+                          onViewBoothOnMap={handleViewBoothOnMap}
+                          onSelectBoothForDetail={(b) => setSelectedBoothForDetail(b)}
+                          onOpenStaffConsole={(tab, boothId) => handleOpenStaffConsole(tab, boothId)}
+                          currentUser={currentUser}
+                          themeColor={settings.themeColor}
+                          settings={settings}
+                        />
+                      )}
+
+                      {tabId === 'map' && (
+                        <CampusMap
+                          booths={booths}
+                          buildings={INITIAL_BUILDINGS}
+                          facilities={INITIAL_FACILITIES}
+                          selectedBoothId={selectedBoothIdOnMap}
+                          onSelectBooth={(id) => setSelectedBoothIdOnMap(id)}
+                          onSelectBoothForDetail={(b) => setSelectedBoothForDetail(b)}
+                          onOpenBoothManager={(id) => handleOpenStaffConsole('booth', id)}
+                          favorites={favorites}
+                          onToggleFavorite={handleToggleFavorite}
+                          themeColor={settings.themeColor}
+                        />
+                      )}
+
+                      {tabId === 'schedule' && (
+                        <TimelineSchedule
+                          timeline={timeline}
+                          myScheduleIds={myScheduleIds}
+                          currentUser={currentUser}
+                          settings={settings}
+                          onEditStageEvent={(eventId) => handleOpenStaffConsole('schedule', eventId)}
+                          onToggleMySchedule={handleToggleMySchedule}
+                          onOpenStaffConsole={(tab, targetId) => handleOpenStaffConsole(tab as StaffConsoleTab, targetId)}
+                        />
+                      )}
+
+                      {tabId === 'bulletin' && (
+                        <BulletinBoard
+                          posts={bulletinPosts.map((p) => {
+                            try {
+                              const likedIds = JSON.parse(localStorage.getItem('matsuri_liked_posts') || '[]');
+                              return { ...p, likedByMe: likedIds.includes(p.id) };
+                            } catch {
+                              return p;
+                            }
+                          })}
+                          booths={booths}
+                          timeline={timeline}
+                          currentUser={currentUser}
+                          settings={settings}
+                          onAddPost={handleAddBulletinPost}
+                          onDeletePost={handleDeleteBulletinPost}
+                          onToggleLike={handleToggleBulletinLike}
+                          onViewBoothOnMap={handleViewBoothOnMap}
+                          onOpenLogin={() => setIsLoginModalOpen(true)}
+                          onUpdateSettings={handleUpdateSettings}
+                        />
+                      )}
+
+                      {tabId === 'stamps' && (
+                        <StampRally
+                          stampSpots={stampSpots}
+                          booths={booths}
+                          stats={stampStats}
+                          currentUser={currentUser}
+                          themeColor={settings.themeColor}
+                          onCollectStamp={handleCollectStamp}
+                        />
+                      )}
+
+                      {tabId === 'lost' && (
+                        <LostAndFound
+                          lostItems={lostItems}
+                          currentUser={currentUser}
+                          themeColor={settings.themeColor}
+                          onOpenLogin={() => setIsLoginModalOpen(true)}
+                          onAddLostItem={handleAddLostItem}
+                          onUpdateStatus={handleUpdateLostItemStatus}
+                        />
+                      )}
+                    </>
+                  )}
                 </div>
-                <div>
-                  <h2 className="text-xl font-extrabold text-slate-900">
-                    現在、公開準備中です
-                  </h2>
-                  <p className="text-xs sm:text-sm text-slate-500 mt-2 leading-relaxed">
-                    この機能は南高祭運営委員会による公開準備中のため、一時的に制限されています。公開開始まで今しばらくお待ちください。
-                  </p>
-                </div>
-                <button
-                  onClick={() => setActiveTab('home')}
-                  className="px-5 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 shadow-sm hover:bg-slate-800"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  <span>トップページに戻る</span>
-                </button>
               </div>
-            ) : (
-              <>
-                {/* 1. HOME TAB */}
-                {activeTab === 'home' && (
-                  <HomeView
-                    settings={settings}
-                    announcements={enrichedAnnouncements}
-                    booths={booths}
-                    timeline={timeline}
-                    bulletinPosts={bulletinPosts}
-                    onNavigate={(tab) => setActiveTab(tab)}
-                    onOpenDetailModal={(booth) => setSelectedBoothForDetail(booth)}
-                    onOpenNotifications={() => setIsNotificationOpen(true)}
-                  />
-                )}
+            );
+          })}
 
-                {/* 2. BOOTHS TAB */}
-                {activeTab === 'booths' && (
-                  <BoothList
-                    booths={booths}
-                    buildings={INITIAL_BUILDINGS}
-                    favorites={favorites}
-                    onToggleFavorite={handleToggleFavorite}
-                    onViewBoothOnMap={handleViewBoothOnMap}
-                    onSelectBoothForDetail={(b) => setSelectedBoothForDetail(b)}
-                    onOpenStaffConsole={(tab, boothId) => handleOpenStaffConsole(tab, boothId)}
-                    currentUser={currentUser}
-                    themeColor={settings.themeColor}
-                    settings={settings}
-                  />
-                )}
-
-                {/* 3. CAMPUS MAP TAB */}
-                {activeTab === 'map' && (
-                  <CampusMap
-                    booths={booths}
-                    buildings={INITIAL_BUILDINGS}
-                    facilities={INITIAL_FACILITIES}
-                    selectedBoothId={selectedBoothIdOnMap}
-                    onSelectBooth={(id) => setSelectedBoothIdOnMap(id)}
-                    onSelectBoothForDetail={(b) => setSelectedBoothForDetail(b)}
-                    onOpenBoothManager={(id) => handleOpenStaffConsole('booth', id)}
-                    favorites={favorites}
-                    onToggleFavorite={handleToggleFavorite}
-                    themeColor={settings.themeColor}
-                  />
-                )}
-
-                {/* 4. TIMELINE TAB */}
-                {activeTab === 'schedule' && (
-                  <TimelineSchedule
-                    timeline={timeline}
-                    myScheduleIds={myScheduleIds}
-                    currentUser={currentUser}
-                    settings={settings}
-                    onEditStageEvent={(eventId) => handleOpenStaffConsole('schedule', eventId)}
-                    onToggleMySchedule={handleToggleMySchedule}
-                    onOpenStaffConsole={(tab, targetId) => handleOpenStaffConsole(tab as StaffConsoleTab, targetId)}
-                  />
-                )}
-
-                {/* 5. BULLETIN TAB */}
-                {activeTab === 'bulletin' && (
-                  <BulletinBoard
-                    posts={bulletinPosts.map((p) => {
-                      try {
-                        const likedIds = JSON.parse(localStorage.getItem('matsuri_liked_posts') || '[]');
-                        return { ...p, likedByMe: likedIds.includes(p.id) };
-                      } catch {
-                        return p;
-                      }
-                    })}
-                    booths={booths}
-                    timeline={timeline}
-                    currentUser={currentUser}
-                    settings={settings}
-                    onAddPost={handleAddBulletinPost}
-                    onDeletePost={handleDeleteBulletinPost}
-                    onToggleLike={handleToggleBulletinLike}
-                    onViewBoothOnMap={handleViewBoothOnMap}
-                    onOpenLogin={() => setIsLoginModalOpen(true)}
-                    onUpdateSettings={handleUpdateSettings}
-                  />
-                )}
-
-               {/* 6. STAMP RALLY TAB */}
-                {activeTab === 'stamps' && (
-                  <StampRally
-                    stampSpots={stampSpots}
-                    booths={booths}
-                    stats={stampStats}
-                    currentUser={currentUser}
-                    themeColor={settings.themeColor}
-                    onCollectStamp={handleCollectStamp}
-                  />
-                )}
-
-                {/* 7. LOST AND FOUND TAB */}
-                {activeTab === 'lost' && (
-                  <LostAndFound
-                    lostItems={lostItems}
-                    currentUser={currentUser}
-                    themeColor={settings.themeColor}
-                    onOpenLogin={() => setIsLoginModalOpen(true)}
-                    onAddLostItem={handleAddLostItem}
-                    onUpdateStatus={handleUpdateLostItemStatus}
-                  />
-                )}
-              </>
-            )}
-          </div>
+          {/* 一番上へ戻るフローティングボタン（下スクロール時のみ表示） */}
+          {activeTab !== 'map' && !isTabUnderConstruction(activeTab) && showScrollTopBtn && (
+            <button
+              type="button"
+              onClick={handleScrollToTop}
+              aria-label="一番上へ戻る"
+              className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-30 flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-slate-900/90 hover:bg-slate-800 text-white text-xs font-extrabold shadow-lg backdrop-blur-md border border-white/15 transition-all active:scale-95"
+            >
+              <ArrowUp className="w-3.5 h-3.5 text-[#FFE66D]" />
+              <span>一番上へ</span>
+            </button>
+          )}
         </main>
       </div>
 
