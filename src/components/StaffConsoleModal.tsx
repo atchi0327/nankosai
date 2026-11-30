@@ -675,6 +675,52 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
     setIsAddingMenu(false);
   };
 
+  // 画像を長辺最大640pxにリサイズ・圧縮してDataURLを返す共通関数（縦横比は維持）
+  const compressImageToDataUrl = (fileOrBlob: Blob): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const objectUrl = URL.createObjectURL(fileOrBlob);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(objectUrl);
+        const MAX_SIZE = 640;
+        let { width, height } = img;
+
+        if (width > MAX_SIZE || height > MAX_SIZE) {
+          if (width > height) {
+            height = Math.round((height * MAX_SIZE) / width);
+            width = MAX_SIZE;
+          } else {
+            width = Math.round((width * MAX_SIZE) / height);
+            height = MAX_SIZE;
+          }
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('Canvas context unavailable'));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+
+        // 軽量かつ透過にも対応するWebPで出力（非対応環境はJPEGへフォールバック）
+        const webpDataUrl = canvas.toDataURL('image/webp', 0.82);
+        if (webpDataUrl.startsWith('data:image/webp')) {
+          resolve(webpDataUrl);
+        } else {
+          resolve(canvas.toDataURL('image/jpeg', 0.82));
+        }
+      };
+      img.onerror = (err) => {
+        URL.revokeObjectURL(objectUrl);
+        reject(err);
+      };
+      img.src = objectUrl;
+    });
+  };
+
   const handlePasteLogo = async () => {
     try {
       const items = await navigator.clipboard.read();
@@ -682,15 +728,11 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
         const imageType = item.types.find((t) => t.startsWith('image/'));
         if (imageType) {
           const blob = await item.getType(imageType);
-          const reader = new FileReader();
-          reader.onload = () => {
-            const result = reader.result as string;
-            setLogoUrl(result);
-            if (currentBooth) {
-              onUpdateBooth(selectedBoothId, { logoUrl: result });
-            }
-          };
-          reader.readAsDataURL(blob);
+          const compressedUrl = await compressImageToDataUrl(blob);
+          setLogoUrl(compressedUrl);
+          if (currentBooth) {
+            onUpdateBooth(currentBooth.id, { logoUrl: compressedUrl });
+          }
           return;
         }
       }
@@ -700,19 +742,21 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
     }
   };
 
-  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const dataUrl = event.target?.result as string;
-      setLogoUrl(dataUrl);
+    try {
+      const compressedUrl = await compressImageToDataUrl(file);
+      setLogoUrl(compressedUrl);
       if (currentBooth) {
-        onUpdateBooth(selectedBoothId, { logoUrl: dataUrl });
+        onUpdateBooth(currentBooth.id, { logoUrl: compressedUrl });
       }
-    };
-    reader.readAsDataURL(file);
+    } catch {
+      alert('画像の読み込みに失敗しました。別の画像でお試しください。');
+    } finally {
+      e.target.value = '';
+    }
   };
 
   const handleCreateBooth = (e: React.FormEvent) => {
