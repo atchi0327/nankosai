@@ -486,7 +486,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       </div>
                     ) : (
                       <div className="w-9 h-9 rounded-lg bg-white border border-slate-200/80 flex items-center justify-center text-lg shrink-0">
-                        {categoryIconMap[booth.category] || '🎪'}
+                        {getCategoryIcon(booth.category, booth.logoIcon)}
                       </div>
                     )}
                     <span className="text-[11px] font-bold text-rose-600 bg-rose-100/70 px-2 py-0.5 rounded-full shrink-0">
