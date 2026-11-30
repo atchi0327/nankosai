@@ -268,7 +268,7 @@ const computeCampusRoute = (
 
 const GENRE_META_MAP: Record<string, { label: string; emoji: string; badgeClass: string }> = {
   '屋台': { label: '屋台', emoji: '🍳', badgeClass: 'bg-white text-slate-800 border-slate-300' },
-  'クラブ': { label: 'クラブ', emoji: '🎺', badgeClass: 'bg-sky-50 text-sky-900 border-sky-300' },
+  'クラブ': { label: 'クラブ', emoji: '🎨', badgeClass: 'bg-sky-50 text-sky-900 border-sky-300' },
   '有志団体': { label: '有志団体', emoji: '✨', badgeClass: 'bg-purple-50 text-purple-900 border-purple-300' },
   '飲食店': { label: '飲食店', emoji: '☕', badgeClass: 'bg-white text-slate-800 border-slate-300' },
   '縁日': { label: '縁日', emoji: '🎯', badgeClass: 'bg-fuchsia-50 text-fuchsia-900 border-fuchsia-300' },
@@ -789,7 +789,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
             <div className="text-[11px] font-bold text-slate-500">ジャンルアイコン</div>
             <div className="flex flex-wrap gap-x-2.5 gap-y-1 text-[11px] font-bold text-slate-700">
               <span>🍳屋台</span>
-              <span>🎺クラブ</span>
+              <span>🎨クラブ</span>
               <span>✨有志</span>
               <span>☕飲食</span>
               <span>🎯縁日</span>
