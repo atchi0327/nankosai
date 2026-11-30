@@ -271,10 +271,12 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
           <div className="p-4 rounded-xl bg-indigo-50/60 border border-indigo-100 space-y-2 text-xs text-indigo-900">
             <div className="font-extrabold flex items-center gap-1.5">
               <Info className="w-4 h-4 text-indigo-600" />
-              <span>ステージ観覧マナーのお願い（第74回南高祭運営委員会）</span>
+              <span>
+                ステージ観覧マナーのお願い（第{settings?.editionNumber || 74}回南高祭運営委員会）
+              </span>
             </div>
             <ul className="list-disc list-inside space-y-1 text-indigo-800">
-              {FESTIVAL_OFFICIAL_GUIDE.stageRules.map((rule, idx) => (
+              {(settings?.officialGuide?.stageRules || FESTIVAL_OFFICIAL_GUIDE.stageRules).map((rule, idx) => (
                 <li key={idx}>
                   <strong>{rule.title}:</strong> {rule.desc}
                 </li>
