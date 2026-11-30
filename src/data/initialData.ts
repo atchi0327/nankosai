@@ -94,7 +94,7 @@ export const INITIAL_BOOTHS: Booth[] = [
     category: '屋台',
     buildingId: 'courtyard',
     floor: 1,
-    locationName: '中庭 模擬店エリア A-1',
+    locationName: '中庭 ブースエリア A-1',
     description: '鉄板で豪快に焼き上げる香ばしい特製焼きそば。目玉焼きトッピング無料サービス中！',
     priceRange: '¥400',
     logoIcon: '🍳',
@@ -567,7 +567,7 @@ export const INITIAL_LOST_ITEMS: LostItem[] = [
     title: '革製パスケース（Kitaca入り）',
     category: 'wallet_card',
     description: '茶色の本革パスケース。学生証は入っていません。',
-    foundLocation: '中庭 模擬店飲食テント席',
+    foundLocation: '中庭 ブース飲食テント席',
     foundTime: '10:15',
     storageLocation: '南高祭運営委員会（本館1F）',
     status: 'returned',
@@ -670,7 +670,7 @@ export const FESTIVAL_OFFICIAL_GUIDE = {
   foodRules: [
     { title: '飲食は指定の飲食会場でお願いします', desc: '飲食会場は「第2体育館」「5F 飲食会場教室（5F4・5F6）」および各クラス飲食指定教室です。廊下・階段や第1体育館内での飲食はご遠慮ください。' },
     { title: '生徒玄関・コルク部分の土足厳禁', desc: '生徒玄関の下駄箱のあるコルク部分には靴を履いたまま上がらないでください。上履き・スリッパをご使用ください。' },
-    { title: 'アレルギー表示の確認', desc: '各模擬店・飲食ブースのメニューは、本アプリのブース詳細画面および一覧のアレルギー除外フィルターでご確認いただけます。' }
+    { title: 'アレルギー表示の確認', desc: '各ブース・飲食ブースのメニューは、本アプリのブース詳細画面および一覧のアレルギー除外フィルターでご確認いただけます。' }
   ],
   stageRules: [
     { title: '連続観覧・待機列のルール', desc: '2団体以上の発表を連続で観覧する際は、一度退場し、列に並び直してから再入場する必要があります。また、2団体以上前の時間から体育館前に並ぶ行為はご遠慮ください。' },
