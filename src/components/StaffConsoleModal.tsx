@@ -4054,7 +4054,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                 sectionKey === 'stageRules'
                   ? '🎭 ステージ発表を観覧する際の注意点'
                   : sectionKey === 'foodRules'
-                  ? '🍔 模擬店・飲食ルール'
+                  ? '🍔 ブース・飲食ルール'
                   : '🌱 ゴミ分別・エコステーション';
 
               return (
