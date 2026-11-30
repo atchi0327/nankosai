@@ -545,7 +545,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               伝統と新しい挑戦が詰まった南高祭
             </h3>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              クラス展示や模擬店、迫力のステージ発表まで、全校生徒が一丸となって準備してきました。ぜひ各フロアを巡って南高生のエネルギーを感じてください！
+              クラス展示やブース、迫力のステージ発表まで、全校生徒が一丸となって準備してきました。ぜひ各フロアを巡って南高生のエネルギーを感じてください！
             </p>
           </div>
         </div>
@@ -652,10 +652,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   </div>
                 </div>
 
-                {/* 模擬店・飲食ルール */}
+                {/* ブース・飲食ルール */}
                 <div className="space-y-2.5">
                   <h3 className="text-xs sm:text-sm font-extrabold text-amber-900 flex items-center gap-1.5">
-                    <span>🍔 模擬店・飲食ルール・土足厳禁エリア</span>
+                    <span>🍔 ブース・飲食ルール・土足厳禁エリア</span>
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
                     {guide.foodRules.map((r, i) => (
