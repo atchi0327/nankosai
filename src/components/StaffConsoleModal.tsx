@@ -1966,7 +1966,9 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                         type="button"
                         onClick={() => {
                           setLogoUrl(undefined);
-                          if (currentBooth) onUpdateBooth(selectedBoothId, { logoUrl: undefined });
+                          if (currentBooth) {
+                            onUpdateBooth(currentBooth.id, { logoUrl: '' });
+                          }
                         }}
                         className="text-[11px] text-red-600 font-bold hover:underline cursor-pointer block"
                       >
