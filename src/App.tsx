@@ -75,6 +75,7 @@ import { soundManager } from './utils/soundEffects';
 import { Database, Wifi, Store, CalendarDays, Home, MapPin, MessageSquare, Stamp, PackageSearch,Construction, ArrowLeft } from 'lucide-react';
 
 // 容量上限（QuotaExceededError）でも画面をクラッシュさせない安全な保存関数
+// 修正後
 const safeSetItem = (key: string, value: string) => {
   try {
     localStorage.setItem(key, value);
