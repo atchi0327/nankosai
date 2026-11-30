@@ -375,7 +375,6 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
   );
   const [hallCustomName, setHallCustomName] = useState<string>(settings?.hallCustomName || 'ホール');
   const [gymCustomName, setGymCustomName] = useState<string>(settings?.gymCustomName || '第1体育館');
-  const [courtyardCustomName, setCourtyardCustomName] = useState<string>(settings?.courtyardCustomName || '中庭');
 
   const [settingsSuccess, setSettingsSuccess] = useState('');
 
@@ -430,7 +429,6 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
       setHallOperationMode(settings.hallOperationMode || 'auto_schedule');
       setHallCustomName(settings.hallCustomName || 'ホール');
       setGymCustomName(settings.gymCustomName || '第1体育館');
-      setCourtyardCustomName(settings.courtyardCustomName || '中庭');
       setActiveCountdownId(settings.activeCountdownId || 'cd-1');
 
       if (settings.officialGuide) {
@@ -3938,16 +3936,6 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                         className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-bold mt-1"
                       />
                     </div>
-
-                    <div>
-                      <label className="font-black text-slate-700 text-[11px]">🍢 中庭の名称</label>
-                      <input
-                        value={courtyardCustomName}
-                        onChange={(e) => setCourtyardCustomName(e.target.value)}
-                        placeholder="中庭"
-                        className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-bold mt-1"
-                      />
-                    </div>
                   </div>
 
                   <div>
@@ -3955,19 +3943,6 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                     <select
                       value={hallOperationMode}
                       onChange={(e) => setGymOperationMode(e.target.value as any)}
-                      className="w-full p-2 bg-white border border-slate-300 rounded-xl font-bold mt-1"
-                    >
-                      <option value="auto_schedule">⏱️ 定刻自動進行（基本無人のため）</option>
-                      <option value="manual">🖐️ 手動操作モード（ステージ同様）</option>
-                      <option value="paused">⚠️ 緊急一時停止</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="font-black text-slate-700">中庭標準運用モード</label>
-                    <select
-                      value={hallOperationMode}
-                      onChange={(e) => setCourtyardOperationMode(e.target.value as any)}
                       className="w-full p-2 bg-white border border-slate-300 rounded-xl font-bold mt-1"
                     >
                       <option value="auto_schedule">⏱️ 定刻自動進行（基本無人のため）</option>
@@ -4631,7 +4606,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                 <div className="space-y-2">
                   <input
                     required
-                    placeholder="アナウンス件名（例: 【注意】中庭ステージ一時中断のお知らせ）"
+                    placeholder="アナウンス件名（例: 【注意】ステージ一時中断のお知らせ）"
                     value={annTitle}
                     onChange={(e) => setAnnTitle(e.target.value)}
                     className="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-bold"
@@ -4639,7 +4614,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                   <textarea
                     required
                     rows={3}
-                    placeholder="詳細内容（例: 雨天のため中庭ステージを体育館へ変更します）"
+                    placeholder="詳細内容（例: 雨天のためステージを体育館へ変更します）"
                     value={annContent}
                     onChange={(e) => setAnnContent(e.target.value)}
                     className="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-medium"
