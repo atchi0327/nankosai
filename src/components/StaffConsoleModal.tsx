@@ -1716,7 +1716,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                       className="p-2 bg-white border border-slate-300 rounded-xl font-bold"
                     >
                       <option value="屋台">🍳 屋台</option>
-                      <option value="クラブ">🎺 クラブ</option>
+                      <option value="クラブ">🎨 クラブ</option>
                       <option value="有志団体">✨ 有志団体</option>
                       <option value="飲食店">☕ 飲食店</option>
                       <option value="縁日">🎯 縁日</option>
@@ -1872,7 +1872,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                     className="w-full p-2 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm font-bold text-slate-800"
                   >
                     <option value="屋台">🍳 屋台</option>
-                    <option value="クラブ">🎺 クラブ</option>
+                    <option value="クラブ">🎨 クラブ</option>
                     <option value="有志団体">✨ 有志団体</option>
                     <option value="飲食店">☕ 飲食店</option>
                     <option value="縁日">🎯 縁日</option>
