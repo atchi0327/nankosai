@@ -427,74 +427,100 @@ export const HomeView: React.FC<HomeViewProps> = ({
       </div>
 
       {/* 4. POPULAR BOOTHS PREVIEW */}
-      {isBoothListVisible && (
-        <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-200">
-          <div className="flex items-center justify-between mb-3.5">
-            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <Flame className="w-5 h-5 text-rose-500" />
-              注目・人気ブース PICKUP
-            </h2>
-            <button
-              onClick={() => handleNav('booths')}
-              className="text-xs font-bold text-rose-600 hover:text-rose-700 flex items-center gap-0.5"
-            >
-              全ブースを見る
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
+      {isBoothListVisible && (() => {
+        const categoryIconMap: Record<string, string> = {
+          '屋台': '🍢',
+          'クラブ': '🏆',
+          '有志団体': '🚩',
+          '飲食店': '🍽️',
+          'お化け屋敷': '👻',
+          '縁日': '🏮',
+          'アトラクション': '🎢',
+          'カジノ': '🃏',
+          '脱出ゲーム': '🔐'
+        };
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {popularBooths.map((booth) => (
-              <div
-                key={booth.id}
-                onClick={() => handleOpenDetail(booth)}
-                className="p-3.5 rounded-xl bg-slate-50 hover:bg-rose-50/50 border border-slate-200/80 cursor-pointer transition-all hover:border-rose-300"
+        return (
+          <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-200">
+            <div className="flex items-center justify-between mb-3.5">
+              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <Flame className="w-5 h-5 text-rose-500" />
+                注目・人気ブース PICKUP
+              </h2>
+              <button
+                onClick={() => handleNav('booths')}
+                className="text-xs font-bold text-rose-600 hover:text-rose-700 flex items-center gap-0.5"
               >
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-lg">{booth.logoIcon || '🎪'}</span>
-                  <span className="text-[11px] font-bold text-rose-600 bg-rose-100/70 px-2 py-0.5 rounded-full">
-                    ★ {booth.favoriteCount}
-                  </span>
-                </div>
-                <h3 className="font-bold text-slate-800 text-sm line-clamp-1">
-                  {booth.name}
-                </h3>
-                <p className="text-xs text-slate-500 line-clamp-1 mt-0.5">
-                  {booth.organization} • {booth.locationName}
-                </p>
-                <div className="mt-2 flex items-center justify-between text-xs">
-                  <span className="font-bold text-slate-700">
-                    {booth.category}
-                  </span>
-                  <span
-                    className={`font-black ${
-                      booth.congestion === 'vacant'
-                        ? 'text-[#00796B]'
+                全ブースを見る
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {popularBooths.map((booth) => (
+                <div
+                  key={booth.id}
+                  onClick={() => handleOpenDetail(booth)}
+                  className="p-3.5 rounded-xl bg-slate-50 hover:bg-rose-50/50 border border-slate-200/80 cursor-pointer transition-all hover:border-rose-300"
+                >
+                  <div className="flex items-center justify-between gap-2 mb-2 min-h-[36px]">
+                    {booth.logoUrl ? (
+                      <div className="h-9 max-w-[175px] rounded-lg bg-white border border-slate-200/80 px-2 py-1 flex items-center justify-center overflow-hidden">
+                        <img
+                          src={booth.logoUrl}
+                          alt={`${booth.name} ロゴ`}
+                          className="h-full w-auto max-w-full object-contain"
+                        />
+                      </div>
+                    ) : (
+                      <div className="w-9 h-9 rounded-lg bg-white border border-slate-200/80 flex items-center justify-center text-lg shrink-0">
+                        {categoryIconMap[booth.category] || '🎪'}
+                      </div>
+                    )}
+                    <span className="text-[11px] font-bold text-rose-600 bg-rose-100/70 px-2 py-0.5 rounded-full shrink-0">
+                      ★ {booth.favoriteCount}
+                    </span>
+                  </div>
+                  <h3 className="font-bold text-slate-800 text-sm line-clamp-1">
+                    {booth.name}
+                  </h3>
+                  <p className="text-xs text-slate-500 line-clamp-1 mt-0.5">
+                    {booth.organization} • {booth.locationName}
+                  </p>
+                  <div className="mt-2 flex items-center justify-between text-xs">
+                    <span className="font-bold text-slate-700">
+                      {booth.category}
+                    </span>
+                    <span
+                      className={`font-black ${
+                        booth.congestion === 'vacant'
+                          ? 'text-[#00796B]'
+                          : booth.congestion === 'moderate'
+                          ? 'text-[#8B4513]'
+                          : booth.congestion === 'crowded'
+                          ? 'text-[#E65100]'
+                          : booth.congestion === 'very_crowded'
+                          ? 'text-[#C62828]'
+                          : 'text-[#6A1B9A]'
+                      }`}
+                    >
+                      {booth.congestion === 'sold_out'
+                        ? '完売 / 終了'
+                        : booth.congestion === 'vacant'
+                        ? '空いている'
                         : booth.congestion === 'moderate'
-                        ? 'text-[#8B4513]'
+                        ? 'やや混雑'
                         : booth.congestion === 'crowded'
-                        ? 'text-[#E65100]'
-                        : booth.congestion === 'very_crowded'
-                        ? 'text-[#C62828]'
-                        : 'text-[#6A1B9A]'
-                    }`}
-                  >
-                    {booth.congestion === 'sold_out'
-                      ? '完売 / 終了'
-                      : booth.congestion === 'vacant'
-                      ? '空いている'
-                      : booth.congestion === 'moderate'
-                      ? 'やや混雑'
-                      : booth.congestion === 'crowded'
-                      ? '混雑中'
-                      : '大行列'}
-                  </span>
+                        ? '混雑中'
+                        : '大行列'}
+                    </span>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* ABOUT MINAMI：南高の魅力紹介（フレームレス・Web特設サイト風） */}
       <section className="py-5 sm:py-8 border-t border-slate-200/80 space-y-5">
