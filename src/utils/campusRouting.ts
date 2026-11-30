@@ -4,7 +4,7 @@ export interface MapWaypoint {
   floor: number;
   svgX: number;
   svgY: number;
-  nearestCorridorNodeId: string;
+  nearestCorridorNodeId?: string;
 }
 
 interface GraphNode {
@@ -32,7 +32,7 @@ const ROUTING_NODES: GraphNode[] = [
   // 1F 生徒玄関（唯一の屋内・屋外接続ゲート）
   { id: '1f-entrance', floor: 1, svgX: 530, svgY: 218 },
 
-  // 1F 校舎内廊下・階段（全階共通軸 x=311 / x=729）
+  // 1F 校舎内廊下・階段
   { id: '1f-gym-north', floor: 1, svgX: 168, svgY: 168 },
   { id: '1f-gym-south', floor: 1, svgX: 168, svgY: 280 },
   { id: '1f-west-stair-corr', floor: 1, svgX: 268, svgY: 168 },
@@ -53,7 +53,7 @@ const ROUTING_NODES: GraphNode[] = [
   { id: '1f-se-corner', floor: 1, svgX: 805, svgY: 540 },
   { id: '1f-se-south', floor: 1, svgX: 805, svgY: 610 },
 
-  // 2F 廊下・階段（南横廊下 y=448・南階段 y=476）
+  // 2F 廊下・階段
   { id: '2f-west-end', floor: 2, svgX: 225, svgY: 168 },
   { id: '2f-west-stair-corr', floor: 2, svgX: 268, svgY: 168 },
   { id: '2f-west-stair', floor: 2, svgX: 268, svgY: 204, stairName: '西階段' },
@@ -76,7 +76,7 @@ const ROUTING_NODES: GraphNode[] = [
   { id: '2f-se-corner', floor: 2, svgX: 805, svgY: 496 },
   { id: '2f-se-south', floor: 2, svgX: 805, svgY: 585 },
 
-  // 3F 廊下・階段（南横廊下 y=431・南階段 y=476）
+  // 3F 廊下・階段
   { id: '3f-west-end', floor: 3, svgX: 225, svgY: 168 },
   { id: '3f-west-stair-corr', floor: 3, svgX: 268, svgY: 168 },
   { id: '3f-west-stair', floor: 3, svgX: 268, svgY: 204, stairName: '西階段' },
@@ -120,7 +120,7 @@ const ROUTING_NODES: GraphNode[] = [
 ];
 
 const ROUTING_EDGES: GraphEdge[] = [
-  // 屋外エリア同士の移動 & 生徒玄関への接続（生徒玄関のみが校舎内へ繋がる）
+  // 屋外 & 生徒玄関
   { from: '1f-outdoor-gym', to: '1f-outdoor-dome-top', cost: 280, isCorridor: true },
   { from: '1f-outdoor-dome-top', to: '1f-outdoor-dome', cost: 105, isCorridor: true },
   { from: '1f-outdoor-dome-top', to: '1f-entrance', cost: 62 },
@@ -209,7 +209,7 @@ const ROUTING_EDGES: GraphEdge[] = [
   { from: '5f-east-stair-corr', to: '5f-east-end', cost: 43, isCorridor: true },
   { from: '5f-east-stair-corr', to: '5f-east-stair', cost: 36 },
 
-  // 階段昇降（北側2階段：1F〜5F、南側2階段：1F〜3F）
+  // 階段昇降
   { from: '1f-west-stair', to: '2f-west-stair', cost: 180 },
   { from: '2f-west-stair', to: '3f-west-stair', cost: 180 },
   { from: '3f-west-stair', to: '4f-west-stair', cost: 180 },
@@ -224,17 +224,15 @@ const ROUTING_EDGES: GraphEdge[] = [
   { from: '2f-south-east-stair', to: '3f-south-east-stair', cost: 180 }
 ];
 
-const computeCampusRoute = (
+export const computeCampusRoute = (
   start: { label: string; floor: number; svgX: number; svgY: number },
   goal: { label: string; floor: number; svgX: number; svgY: number }
 ) => {
-  // 屋外エリア（1Fかつ体育館側 x<215 または ドーム下エリア 420<x<640 && y>255）かどうか判定
   const isOutdoorPoint = (floor: number, x: number, y: number) =>
     floor === 1 && (x < 215 || (x > 420 && x < 640 && y > 255));
 
   const nodeMap = new Map<string, GraphNode>(ROUTING_NODES.map((n) => [n.id, n]));
 
-  // 指定座標から最寄りの廊下線分上へ垂直投影（壁を斜めに突き抜けるのを防止）
   const projectOntoCorridor = (floor: number, x: number, y: number, virtualId: string) => {
     const outdoor = isOutdoorPoint(floor, x, y);
     let bestEdge: GraphEdge | null = null;
@@ -362,7 +360,6 @@ const computeCampusRoute = (
     }
   }
 
-  const cleanStartLabel = start.label.replace(/\s*\(\d+F\)$/, '');
   const cleanGoalLabel = goal.label.replace(/\s*\(\d+F\)$/, '');
 
   const steps: string[] = [];
