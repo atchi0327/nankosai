@@ -197,38 +197,48 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
       {floor === 1 && (
         <g>
           {/* 屋外エリア */}
-          <rect x="425" y="272" width="210" height="260" rx="22" fill="#F0FDF4" stroke="#86EFAC" strokeDasharray="6 4" strokeWidth="1.5" />
-          <text x="530" y="290" fill="#15803D" fontSize="9.5" fontWeight="800" textAnchor="middle">屋外広場</text>
+          <rect x="425" y="266" width="210" height="232" rx="22" fill="#F0FDF4" stroke="#86EFAC" strokeDasharray="6 4" strokeWidth="1.5" />
+          <text x="530" y="284" fill="#15803D" fontSize="9.5" fontWeight="800" textAnchor="middle">屋外広場</text>
 
-          {/* 廊下（2層描画：交差点仕切り線なし） */}
+          {/* 廊下（2層描画：全階共通軸 x=295 / x=713） */}
           <g stroke="#CBD5E1" strokeWidth="3" strokeLinejoin="round">
-            <rect x="155" y="152" width="665" height="28" fill="#FEF9C3" />
+            <rect x="155" y="152" width="665" height="32" fill="#FEF9C3" />
             <rect x="155" y="140" width="25" height="166" fill="#FEF9C3" />
-            <rect x="303" y="152" width="30" height="398" fill="#FEF9C3" />
-            <rect x="728" y="152" width="30" height="404" fill="#FEF9C3" />
-            <rect x="495" y="152" width="70" height="34" fill="#FEF9C3" />
+            <rect x="295" y="152" width="32" height="398" fill="#FEF9C3" />
+            <rect x="713" y="152" width="32" height="404" fill="#FEF9C3" />
             {/* 南東側 L字通路（厨房下〜資料展示室左） */}
-            <rect x="758" y="564" width="78" height="16" fill="#FEF9C3" />
-            <rect x="816" y="564" width="20" height="76" fill="#FEF9C3" />
+            <rect x="745" y="532" width="70" height="16" fill="#FEF9C3" />
+            <rect x="795" y="532" width="20" height="92" fill="#FEF9C3" />
           </g>
           <g fill="#FEF9C3" stroke="none">
-            <rect x="155" y="152" width="665" height="28" />
+            <rect x="155" y="152" width="665" height="32" />
             <rect x="155" y="140" width="25" height="166" />
-            <rect x="303" y="152" width="30" height="398" />
-            <rect x="728" y="152" width="30" height="404" />
-            <rect x="495" y="152" width="70" height="34" />
-            <rect x="758" y="564" width="78" height="16" />
-            <rect x="816" y="564" width="20" height="76" />
+            <rect x="295" y="152" width="32" height="398" />
+            <rect x="713" y="152" width="32" height="404" />
+            <rect x="745" y="532" width="70" height="16" />
+            <rect x="795" y="532" width="20" height="92" />
           </g>
 
           {showFacilities && (
             <>
-              <FacilityIcons stairX={278} stairY={198} wcX={362} wcY={198} label="西階段" />
-              <FacilityIcons stairX={782} stairY={198} wcX={696} wcY={198} label="東階段" />
+              {/* 北側階段・トイレ（1F〜5F 全階共通座標） */}
+              <FacilityIcons stairX={268} stairY={204} wcX={365} wcY={204} label="西階段" />
+              <FacilityIcons stairX={772} stairY={204} wcX={675} wcY={204} label="東階段" />
+              {/* 南側階段2つ（1F〜3F 共通座標） */}
+              {[352, 688].map((sx) => (
+                <g key={sx} transform={`translate(${sx}, 476)`} pointerEvents="none">
+                  <rect x="-18" y="-13" width="36" height="26" rx="5" fill="#E0F2FE" stroke="#0284C7" strokeWidth="1.5" />
+                  <line x1="-11" y1="-6" x2="11" y2="-6" stroke="#0369A1" strokeWidth="1.2" />
+                  <line x1="-11" y1="-2" x2="11" y2="-2" stroke="#0369A1" strokeWidth="1.2" />
+                  <line x1="-11" y1="2" x2="11" y2="2" stroke="#0369A1" strokeWidth="1.2" />
+                  <line x1="-11" y1="6" x2="11" y2="6" stroke="#0369A1" strokeWidth="1.2" />
+                  <text x="0" y="21" fill="#0369A1" fontSize="7.5" fontWeight="900" textAnchor="middle">南階段</text>
+                </g>
+              ))}
             </>
           )}
 
-          {/* 生徒玄関（ドアマーク削除済み） */}
+          {/* 生徒玄関（ドアマーク2つ削除済み） */}
           <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-entrance', '生徒玄関 (1F出入口)', 530, 218)}>
             <path
               d="M 435 184 H 625 V 206 A 95 48 0 0 1 435 206 Z"
@@ -291,189 +301,173 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
             <rect x="642" y="84" width="106" height="68" fill="#FFFFFF" stroke={getStroke('1f-kogei', '#1E293B')} strokeWidth={getStrokeWidth('1f-kogei')} />
             <text x="695" y="122" fill="#0F172A" fontSize="11.5" fontWeight="900" textAnchor="middle">工芸教室</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-art', '美術教室 (1F)', 855, 120)}>
-            <rect x="815" y="84" width="80" height="72" fill="#FFFFFF" stroke={getStroke('1f-art', '#1E293B')} strokeWidth={getStrokeWidth('1f-art')} />
-            <text x="855" y="124" fill="#0F172A" fontSize="11.5" fontWeight="900" textAnchor="middle">美術教室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-art', '美術教室 (1F)', 860, 120)}>
+            <rect x="820" y="84" width="80" height="72" fill="#FFFFFF" stroke={getStroke('1f-art', '#1E293B')} strokeWidth={getStrokeWidth('1f-art')} />
+            <text x="860" y="124" fill="#0F172A" fontSize="11.5" fontWeight="900" textAnchor="middle">美術教室</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-art-prep', '美術準備室 (1F)', 855, 184)}>
-            <rect x="815" y="156" width="80" height="56" fill="#F8FAFC" stroke={getStroke('1f-art-prep', '#1E293B')} strokeWidth={getStrokeWidth('1f-art-prep')} />
-            <text x="855" y="188" fill="#334155" fontSize="10" fontWeight="800" textAnchor="middle">美術準備室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-art-prep', '美術準備室 (1F)', 860, 184)}>
+            <rect x="820" y="156" width="80" height="56" fill="#F8FAFC" stroke={getStroke('1f-art-prep', '#1E293B')} strokeWidth={getStrokeWidth('1f-art-prep')} />
+            <text x="860" y="188" fill="#334155" fontSize="10" fontWeight="800" textAnchor="middle">美術準備室</text>
           </g>
 
           {/* 西外側縦棟 */}
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-matB', '教材室B (1F)', 204, 198)}>
-            <rect x="186" y="180" width="36" height="40" fill="#F8FAFC" stroke={getStroke('1f-matB', '#1E293B')} strokeWidth={getStrokeWidth('1f-matB')} />
-            <text x="204" y="198" fill="#334155" fontSize="8" fontWeight="800" textAnchor="middle">教材</text>
-            <text x="204" y="209" fill="#334155" fontSize="8" fontWeight="800" textAnchor="middle">室B</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-matB', '教材室B (1F)', 204, 208)}>
+            <rect x="186" y="188" width="36" height="40" fill="#F8FAFC" stroke={getStroke('1f-matB', '#1E293B')} strokeWidth={getStrokeWidth('1f-matB')} />
+            <text x="204" y="206" fill="#334155" fontSize="8" fontWeight="800" textAnchor="middle">教材</text>
+            <text x="204" y="217" fill="#334155" fontSize="8" fontWeight="800" textAnchor="middle">室B</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-teiji-staff', '定時制クラブ室 (1F)', 240, 198)}>
-            <rect x="222" y="180" width="38" height="40" fill="#FFFFFF" stroke={getStroke('1f-teiji-staff', '#1E293B')} strokeWidth={getStrokeWidth('1f-teiji-staff')} />
-            <text x="241" y="198" fill="#0F172A" fontSize="7.5" fontWeight="800" textAnchor="middle">定時制</text>
-            <text x="241" y="209" fill="#0F172A" fontSize="7.5" fontWeight="800" textAnchor="middle">クラブ</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-teiji-staff', '定時制クラブ室 (1F)', 240, 208)}>
+            <rect x="222" y="188" width="36" height="40" fill="#FFFFFF" stroke={getStroke('1f-teiji-staff', '#1E293B')} strokeWidth={getStrokeWidth('1f-teiji-staff')} />
+            <text x="240" y="206" fill="#0F172A" fontSize="7.5" fontWeight="800" textAnchor="middle">定時制</text>
+            <text x="240" y="217" fill="#0F172A" fontSize="7.5" fontWeight="800" textAnchor="middle">クラブ</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-club', '全日制クラブ室 (1F)', 265, 255)}>
-            <rect x="228" y="220" width="75" height="72" fill="#FFFFFF" stroke={getStroke('1f-club', '#1E293B')} strokeWidth={getStrokeWidth('1f-club')} />
-            <text x="265" y="260" fill="#0F172A" fontSize="10" fontWeight="800" textAnchor="middle">全日制クラブ室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-club', '全日制クラブ室 (1F)', 257, 262)}>
+            <rect x="220" y="228" width="75" height="68" fill="#FFFFFF" stroke={getStroke('1f-club', '#1E293B')} strokeWidth={getStrokeWidth('1f-club')} />
+            <text x="257" y="266" fill="#0F172A" fontSize="10" fontWeight="800" textAnchor="middle">全日制クラブ室</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-boiler', 'ボイラー室 (1F)', 265, 332)}>
-            <rect x="228" y="292" width="75" height="80" fill="#FFFFFF" stroke={getStroke('1f-boiler', '#1E293B')} strokeWidth={getStrokeWidth('1f-boiler')} />
-            <text x="265" y="336" fill="#0F172A" fontSize="10" fontWeight="800" textAnchor="middle">ボイラー室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-boiler', 'ボイラー室 (1F)', 257, 334)}>
+            <rect x="220" y="296" width="75" height="76" fill="#FFFFFF" stroke={getStroke('1f-boiler', '#1E293B')} strokeWidth={getStrokeWidth('1f-boiler')} />
+            <text x="257" y="338" fill="#0F172A" fontSize="10" fontWeight="800" textAnchor="middle">ボイラー室</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-tank', '水槽室 (1F)', 265, 410)}>
-            <rect x="228" y="372" width="75" height="76" fill="#FFFFFF" stroke={getStroke('1f-tank', '#1E293B')} strokeWidth={getStrokeWidth('1f-tank')} />
-            <text x="265" y="414" fill="#0F172A" fontSize="10" fontWeight="800" textAnchor="middle">水槽室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-tank', '水槽室 (1F)', 257, 410)}>
+            <rect x="220" y="372" width="75" height="76" fill="#FFFFFF" stroke={getStroke('1f-tank', '#1E293B')} strokeWidth={getStrokeWidth('1f-tank')} />
+            <text x="257" y="414" fill="#0F172A" fontSize="10" fontWeight="800" textAnchor="middle">水槽室</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-elec', '電気室 (1F)', 265, 486)}>
-            <rect x="228" y="448" width="75" height="76" fill="#FFFFFF" stroke={getStroke('1f-elec', '#1E293B')} strokeWidth={getStrokeWidth('1f-elec')} />
-            <text x="265" y="490" fill="#0F172A" fontSize="10" fontWeight="800" textAnchor="middle">電気室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-elec', '電気室 (1F)', 257, 486)}>
+            <rect x="220" y="448" width="75" height="76" fill="#FFFFFF" stroke={getStroke('1f-elec', '#1E293B')} strokeWidth={getStrokeWidth('1f-elec')} />
+            <text x="257" y="490" fill="#0F172A" fontSize="10" fontWeight="800" textAnchor="middle">電気室</text>
           </g>
 
           {/* 西内側縦棟 */}
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-lib-stack', '書庫・司書室 (1F)', 375, 242)}>
-            <rect x="333" y="220" width="84" height="45" fill="#F8FAFC" stroke={getStroke('1f-lib-stack', '#1E293B')} strokeWidth={getStrokeWidth('1f-lib-stack')} />
-            <text x="375" y="246" fill="#334155" fontSize="9.5" fontWeight="800" textAnchor="middle">書庫・司書室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-lib-stack', '書庫・司書室 (1F)', 370, 250)}>
+            <rect x="327" y="228" width="85" height="44" fill="#F8FAFC" stroke={getStroke('1f-lib-stack', '#1E293B')} strokeWidth={getStrokeWidth('1f-lib-stack')} />
+            <text x="370" y="254" fill="#334155" fontSize="9.5" fontWeight="800" textAnchor="middle">書庫・司書室</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-lib', '図書室 (1F)', 375, 392)}>
-            <rect x="333" y="265" width="84" height="255" fill="#EFF6FF" stroke={getStroke('1f-lib', '#2563EB')} strokeWidth={getStrokeWidth('1f-lib')} />
-            <text x="375" y="396" fill="#1E3A8A" fontSize="12" fontWeight="900" textAnchor="middle">図書室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-lib', '図書室 (1F)', 370, 363)}>
+            <rect x="327" y="272" width="85" height="182" fill="#EFF6FF" stroke={getStroke('1f-lib', '#2563EB')} strokeWidth={getStrokeWidth('1f-lib')} />
+            <text x="370" y="367" fill="#1E3A8A" fontSize="12" fontWeight="900" textAnchor="middle">図書室</text>
           </g>
 
           {/* ドーム下 */}
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-dome', 'ドーム下 (屋外)', 530, 412)}>
-            <ellipse cx="530" cy="412" rx="76" ry="98" fill="#DCFCE7" stroke={getStroke('1f-dome', '#059669')} strokeWidth={getStrokeWidth('1f-dome')} />
-            <text x="530" y="408" fill="#065F46" fontSize="13" fontWeight="900" textAnchor="middle">ドーム下</text>
-            <text x="530" y="425" fill="#047857" fontSize="9.5" fontWeight="800" textAnchor="middle">(屋外広場)</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-dome', 'ドーム下 (屋外)', 530, 385)}>
+            <ellipse cx="530" cy="385" rx="76" ry="90" fill="#DCFCE7" stroke={getStroke('1f-dome', '#059669')} strokeWidth={getStrokeWidth('1f-dome')} />
+            <text x="530" y="381" fill="#065F46" fontSize="13" fontWeight="900" textAnchor="middle">ドーム下</text>
+            <text x="530" y="398" fill="#047857" fontSize="9.5" fontWeight="800" textAnchor="middle">(屋外広場)</text>
           </g>
 
           {/* 東内側縦棟 */}
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-principal', '校長室 (1F)', 686, 272)}>
-            <rect x="645" y="225" width="83" height="95" fill="#FFFFFF" stroke={getStroke('1f-principal', '#1E293B')} strokeWidth={getStrokeWidth('1f-principal')} />
-            <text x="686" y="276" fill="#0F172A" fontSize="11" fontWeight="900" textAnchor="middle">校長室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-principal', '校長室 (1F)', 671, 266)}>
+            <rect x="630" y="228" width="83" height="76" fill="#FFFFFF" stroke={getStroke('1f-principal', '#1E293B')} strokeWidth={getStrokeWidth('1f-principal')} />
+            <text x="671" y="270" fill="#0F172A" fontSize="11" fontWeight="900" textAnchor="middle">校長室</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-pantry', '給湯室・書庫 (1F)', 686, 342)}>
-            <rect x="645" y="320" width="83" height="45" fill="#F8FAFC" stroke={getStroke('1f-pantry', '#1E293B')} strokeWidth={getStrokeWidth('1f-pantry')} />
-            <text x="686" y="346" fill="#334155" fontSize="9.5" fontWeight="800" textAnchor="middle">給湯室・書庫</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-pantry', '給湯室・書庫 (1F)', 671, 323)}>
+            <rect x="630" y="304" width="83" height="38" fill="#F8FAFC" stroke={getStroke('1f-pantry', '#1E293B')} strokeWidth={getStrokeWidth('1f-pantry')} />
+            <text x="671" y="327" fill="#334155" fontSize="9.5" fontWeight="800" textAnchor="middle">給湯室・書庫</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-admin', '事務室 (1F)', 686, 415)}>
-            <rect x="645" y="365" width="83" height="100" fill="#FFFFFF" stroke={getStroke('1f-admin', '#1E293B')} strokeWidth={getStrokeWidth('1f-admin')} />
-            <text x="686" y="419" fill="#0F172A" fontSize="11" fontWeight="900" textAnchor="middle">事務室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-admin', '事務室 (1F)', 671, 377)}>
+            <rect x="630" y="342" width="83" height="70" fill="#FFFFFF" stroke={getStroke('1f-admin', '#1E293B')} strokeWidth={getStrokeWidth('1f-admin')} />
+            <text x="671" y="381" fill="#0F172A" fontSize="11" fontWeight="900" textAnchor="middle">事務室</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-staff-ent', '職員玄関・休憩室 (1F)', 686, 495)}>
-            <rect x="645" y="465" width="83" height="60" fill="#F8FAFC" stroke={getStroke('1f-staff-ent', '#1E293B')} strokeWidth={getStrokeWidth('1f-staff-ent')} />
-            <text x="686" y="498" fill="#334155" fontSize="9.5" fontWeight="800" textAnchor="middle">職員玄関・休憩室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-staff-ent', '職員玄関・休憩室 (1F)', 671, 435)}>
+            <rect x="630" y="412" width="83" height="46" fill="#F8FAFC" stroke={getStroke('1f-staff-ent', '#1E293B')} strokeWidth={getStrokeWidth('1f-staff-ent')} />
+            <text x="671" y="439" fill="#334155" fontSize="9.5" fontWeight="800" textAnchor="middle">職員玄関・休憩室</text>
           </g>
 
           {/* 東外側縦棟 */}
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-consult', '相談室 (1F)', 800, 248)}>
-            <rect x="758" y="220" width="84" height="56" fill="#FFFFFF" stroke={getStroke('1f-consult', '#1E293B')} strokeWidth={getStrokeWidth('1f-consult')} />
-            <text x="800" y="252" fill="#0F172A" fontSize="10.5" fontWeight="800" textAnchor="middle">相談室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-consult', '相談室 (1F)', 787, 251)}>
+            <rect x="745" y="228" width="85" height="46" fill="#FFFFFF" stroke={getStroke('1f-consult', '#1E293B')} strokeWidth={getStrokeWidth('1f-consult')} />
+            <text x="787" y="255" fill="#0F172A" fontSize="10.5" fontWeight="800" textAnchor="middle">相談室</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-nurse', '保健室 (1F)', 800, 312)}>
-            <rect x="758" y="276" width="84" height="72" fill="#FFFFFF" stroke={getStroke('1f-nurse', '#1E293B')} strokeWidth={getStrokeWidth('1f-nurse')} />
-            <text x="800" y="316" fill="#0F172A" fontSize="11" fontWeight="900" textAnchor="middle">保健室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-nurse', '保健室 (1F)', 787, 303)}>
+            <rect x="745" y="274" width="85" height="58" fill="#FFFFFF" stroke={getStroke('1f-nurse', '#1E293B')} strokeWidth={getStrokeWidth('1f-nurse')} />
+            <text x="787" y="307" fill="#0F172A" fontSize="11" fontWeight="900" textAnchor="middle">保健室</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-counselor', 'カウンセラー室 (1F)', 800, 372)}>
-            <rect x="758" y="348" width="84" height="48" fill="#FFFFFF" stroke={getStroke('1f-counselor', '#1E293B')} strokeWidth={getStrokeWidth('1f-counselor')} />
-            <text x="800" y="376" fill="#0F172A" fontSize="9.5" fontWeight="800" textAnchor="middle">カウンセラー室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-counselor', 'カウンセラー室 (1F)', 787, 353)}>
+            <rect x="745" y="332" width="85" height="42" fill="#FFFFFF" stroke={getStroke('1f-counselor', '#1E293B')} strokeWidth={getStrokeWidth('1f-counselor')} />
+            <text x="787" y="357" fill="#0F172A" fontSize="9.5" fontWeight="800" textAnchor="middle">カウンセラー室</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-confD', '会議室D (1F)', 800, 424)}>
-            <rect x="758" y="396" width="84" height="56" fill="#FFFFFF" stroke={getStroke('1f-confD', '#1E293B')} strokeWidth={getStrokeWidth('1f-confD')} />
-            <text x="800" y="428" fill="#0F172A" fontSize="10.5" fontWeight="900" textAnchor="middle">会議室D</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-confD', '会議室D (1F)', 787, 397)}>
+            <rect x="745" y="374" width="85" height="46" fill="#FFFFFF" stroke={getStroke('1f-confD', '#1E293B')} strokeWidth={getStrokeWidth('1f-confD')} />
+            <text x="787" y="401" fill="#0F172A" fontSize="10.5" fontWeight="900" textAnchor="middle">会議室D</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-storeA', '書庫・物品庫A (1F)', 800, 474)}>
-            <rect x="758" y="452" width="84" height="44" fill="#F8FAFC" stroke={getStroke('1f-storeA', '#1E293B')} strokeWidth={getStrokeWidth('1f-storeA')} />
-            <text x="800" y="478" fill="#334155" fontSize="9" fontWeight="800" textAnchor="middle">書庫・物品庫A</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-storeA', '書庫・物品庫A (1F)', 787, 442)}>
+            <rect x="745" y="420" width="85" height="44" fill="#F8FAFC" stroke={getStroke('1f-storeA', '#1E293B')} strokeWidth={getStrokeWidth('1f-storeA')} />
+            <text x="787" y="446" fill="#334155" fontSize="9" fontWeight="800" textAnchor="middle">書庫・物品庫A</text>
           </g>
 
-          {/* 南東エリア：食堂（円形・厨房の下に配置して重なりを再現） */}
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-cafeteria', '食堂 (1F)', 720, 588)}>
-            <circle cx="725" cy="585" r="46" fill="#FFFBEB" stroke={getStroke('1f-cafeteria', '#D97706')} strokeWidth={getStrokeWidth('1f-cafeteria')} />
-            {/* 縦廊下から食堂へ繋がる開口部 */}
-            <rect x="729" y="536" width="28" height="14" fill="#FFFBEB" stroke="none" />
-            <text x="722" y="592" fill="#92400E" fontSize="11.5" fontWeight="900" textAnchor="middle">食堂</text>
+          {/* 南東エリア：食堂（2F多目的ホールと同一軸 cx=685, cy=560） */}
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-cafeteria', '食堂 (1F)', 680, 565)}>
+            <circle cx="685" cy="560" r="46" fill="#FFFBEB" stroke={getStroke('1f-cafeteria', '#D97706')} strokeWidth={getStrokeWidth('1f-cafeteria')} />
+            <rect x="714" y="514" width="30" height="14" fill="#FFFBEB" stroke="none" />
+            <text x="682" y="566" fill="#92400E" fontSize="11.5" fontWeight="900" textAnchor="middle">食堂</text>
           </g>
 
           {/* 南東エリア：食品庫・厨房・休憩室 */}
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-food-storage', '食品庫 (1F)', 782, 507)}>
-            <rect x="758" y="496" width="48" height="22" fill="#F8FAFC" stroke={getStroke('1f-food-storage', '#1E293B')} strokeWidth={getStrokeWidth('1f-food-storage')} />
-            <text x="782" y="510" fill="#334155" fontSize="7.5" fontWeight="800" textAnchor="middle">食品庫</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-food-storage', '食品庫 (1F)', 769, 475)}>
+            <rect x="745" y="464" width="48" height="22" fill="#F8FAFC" stroke={getStroke('1f-food-storage', '#1E293B')} strokeWidth={getStrokeWidth('1f-food-storage')} />
+            <text x="769" y="478" fill="#334155" fontSize="7.5" fontWeight="800" textAnchor="middle">食品庫</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-kitchen', '厨房 (1F)', 790, 541)}>
-            <rect x="758" y="518" width="64" height="46" fill="#FFFFFF" stroke={getStroke('1f-kitchen', '#1E293B')} strokeWidth={getStrokeWidth('1f-kitchen')} />
-            <text x="790" y="545" fill="#0F172A" fontSize="10.5" fontWeight="900" textAnchor="middle">厨房</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-kitchen', '厨房 (1F)', 777, 509)}>
+            <rect x="745" y="486" width="64" height="46" fill="#FFFFFF" stroke={getStroke('1f-kitchen', '#1E293B')} strokeWidth={getStrokeWidth('1f-kitchen')} />
+            <text x="777" y="513" fill="#0F172A" fontSize="10.5" fontWeight="900" textAnchor="middle">厨房</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-kitchen-rest', '休憩室 (1F)', 833, 544)}>
-            <rect x="822" y="524" width="22" height="40" fill="#F8FAFC" stroke={getStroke('1f-kitchen-rest', '#1E293B')} strokeWidth={getStrokeWidth('1f-kitchen-rest')} />
-            <text x="833" y="539" fill="#334155" fontSize="7" fontWeight="800" textAnchor="middle">休</text>
-            <text x="833" y="548" fill="#334155" fontSize="7" fontWeight="800" textAnchor="middle">憩</text>
-            <text x="833" y="557" fill="#334155" fontSize="7" fontWeight="800" textAnchor="middle">室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-kitchen-rest', '休憩室 (1F)', 820, 512)}>
+            <rect x="809" y="492" width="22" height="40" fill="#F8FAFC" stroke={getStroke('1f-kitchen-rest', '#1E293B')} strokeWidth={getStrokeWidth('1f-kitchen-rest')} />
+            <text x="820" y="507" fill="#334155" fontSize="7" fontWeight="800" textAnchor="middle">休</text>
+            <text x="820" y="516" fill="#334155" fontSize="7" fontWeight="800" textAnchor="middle">憩</text>
+            <text x="820" y="525" fill="#334155" fontSize="7" fontWeight="800" textAnchor="middle">室</text>
           </g>
-          {/* 厨房右上の勝手口・小階段ディテール */}
           <g pointerEvents="none" stroke="#475569" strokeWidth="1" fill="#E2E8F0">
-            <rect x="844" y="528" width="10" height="12" />
-            <line x1="844" y1="532" x2="854" y2="532" />
-            <line x1="844" y1="536" x2="854" y2="536" />
+            <rect x="831" y="496" width="10" height="12" />
+            <line x1="831" y1="500" x2="841" y2="500" />
+            <line x1="831" y1="504" x2="841" y2="504" />
           </g>
 
           {/* 南東エリア：資料保管室・展示準備室・風除室 */}
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-doc-storage', '資料保管室 (1F)', 794, 589)}>
-            <rect x="772" y="578" width="44" height="22" fill="#F8FAFC" stroke={getStroke('1f-doc-storage', '#1E293B')} strokeWidth={getStrokeWidth('1f-doc-storage')} />
-            <text x="794" y="592" fill="#334155" fontSize="7.2" fontWeight="800" textAnchor="middle">資料保管室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-doc-storage', '資料保管室 (1F)', 773, 560)}>
+            <rect x="752" y="548" width="43" height="24" fill="#F8FAFC" stroke={getStroke('1f-doc-storage', '#1E293B')} strokeWidth={getStrokeWidth('1f-doc-storage')} />
+            <text x="773" y="563" fill="#334155" fontSize="7.2" fontWeight="800" textAnchor="middle">資料保管室</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-exhibit-prep', '展示準備室 (1F)', 794, 612)}>
-            <rect x="772" y="600" width="44" height="24" fill="#F8FAFC" stroke={getStroke('1f-exhibit-prep', '#1E293B')} strokeWidth={getStrokeWidth('1f-exhibit-prep')} />
-            <text x="794" y="615" fill="#334155" fontSize="7.2" fontWeight="800" textAnchor="middle">展示準備室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-exhibit-prep', '展示準備室 (1F)', 773, 585)}>
+            <rect x="752" y="572" width="43" height="26" fill="#F8FAFC" stroke={getStroke('1f-exhibit-prep', '#1E293B')} strokeWidth={getStrokeWidth('1f-exhibit-prep')} />
+            <text x="773" y="588" fill="#334155" fontSize="7.2" fontWeight="800" textAnchor="middle">展示準備室</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-windbreak', '風除室 (1F)', 801, 635)}>
-            <rect x="786" y="624" width="30" height="22" fill="#FFFFFF" stroke={getStroke('1f-windbreak', '#1E293B')} strokeWidth={getStrokeWidth('1f-windbreak')} />
-            <text x="801" y="638" fill="#0F172A" fontSize="7" fontWeight="800" textAnchor="middle">風除室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-windbreak', '風除室 (1F)', 780, 610)}>
+            <rect x="765" y="598" width="30" height="24" fill="#FFFFFF" stroke={getStroke('1f-windbreak', '#1E293B')} strokeWidth={getStrokeWidth('1f-windbreak')} />
+            <text x="780" y="613" fill="#0F172A" fontSize="7" fontWeight="800" textAnchor="middle">風除室</text>
           </g>
 
           {/* 南東エリア：資料展示室 */}
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-archive', '資料展示室 (1F)', 894, 606)}>
-            <rect x="836" y="576" width="116" height="60" fill="#FFFFFF" stroke={getStroke('1f-archive', '#1E293B')} strokeWidth={getStrokeWidth('1f-archive')} />
-            <text x="894" y="610" fill="#0F172A" fontSize="11" fontWeight="900" textAnchor="middle">資料展示室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-archive', '資料展示室 (1F)', 873, 580)}>
+            <rect x="815" y="548" width="116" height="64" fill="#FFFFFF" stroke={getStroke('1f-archive', '#1E293B')} strokeWidth={getStrokeWidth('1f-archive')} />
+            <text x="873" y="584" fill="#0F172A" fontSize="11" fontWeight="900" textAnchor="middle">資料展示室</text>
           </g>
 
           {/* 南東エリア：エントランスホール・湾曲階段・便所 */}
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-south-entrance', 'エントランスホール (1F)', 856, 654)}>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '1f-south-entrance', 'エントランスホール (1F)', 836, 636)}>
             <path
-              d="M 796 636 H 916 A 60 36 0 0 1 796 636 Z"
+              d="M 775 612 H 895 A 60 38 0 0 1 775 612 Z"
               fill="#FEF9C3"
               stroke={getStroke('1f-south-entrance', '#1E293B')}
               strokeWidth={getStrokeWidth('1f-south-entrance')}
             />
-            <text x="844" y="652" fill="#334155" fontSize="7" fontWeight="800" textAnchor="middle">エントランスホール</text>
+            <text x="822" y="630" fill="#334155" fontSize="7" fontWeight="800" textAnchor="middle">エントランスホール</text>
           </g>
-          {/* エントランスホール内・湾曲階段ステップ＆便所仕切り */}
           <g pointerEvents="none">
-            {/* 湾曲階段の帯 */}
-            <path
-              d="M 836 664 A 52 28 0 0 0 894 646"
-              fill="none"
-              stroke="#475569"
-              strokeWidth="1.2"
-            />
-            <path
-              d="M 836 671 A 58 34 0 0 0 902 650"
-              fill="none"
-              stroke="#475569"
-              strokeWidth="1.2"
-            />
-            {/* 踏み面ステップ線 */}
-            <line x1="840" y1="664" x2="840" y2="671" stroke="#475569" strokeWidth="1" />
-            <line x1="848" y1="663" x2="849" y2="670" stroke="#475569" strokeWidth="1" />
-            <line x1="856" y1="661" x2="858" y2="668" stroke="#475569" strokeWidth="1" />
-            <line x1="864" y1="659" x2="867" y2="665" stroke="#475569" strokeWidth="1" />
-            <line x1="872" y1="656" x2="876" y2="662" stroke="#475569" strokeWidth="1" />
-            <line x1="880" y1="652" x2="885" y2="658" stroke="#475569" strokeWidth="1" />
-            <line x1="887" y1="648" x2="893" y2="653" stroke="#475569" strokeWidth="1" />
-            {/* 右端・便所区画 */}
-            <line x1="890" y1="636" x2="898" y2="654" stroke="#1E293B" strokeWidth="1.3" />
-            <text x="903" y="646" fill="#334155" fontSize="6.5" fontWeight="800" textAnchor="middle">便所</text>
+            <path d="M 815 642 A 52 28 0 0 0 873 624" fill="none" stroke="#475569" strokeWidth="1.2" />
+            <path d="M 815 649 A 58 34 0 0 0 881 628" fill="none" stroke="#475569" strokeWidth="1.2" />
+            <line x1="819" y1="642" x2="819" y2="649" stroke="#475569" strokeWidth="1" />
+            <line x1="827" y1="641" x2="828" y2="648" stroke="#475569" strokeWidth="1" />
+            <line x1="835" y1="639" x2="837" y2="646" stroke="#475569" strokeWidth="1" />
+            <line x1="843" y1="637" x2="846" y2="643" stroke="#475569" strokeWidth="1" />
+            <line x1="851" y1="634" x2="855" y2="640" stroke="#475569" strokeWidth="1" />
+            <line x1="859" y1="630" x2="864" y2="636" stroke="#475569" strokeWidth="1" />
+            <line x1="866" y1="626" x2="872" y2="631" stroke="#475569" strokeWidth="1" />
+            <line x1="869" y1="612" x2="877" y2="632" stroke="#1E293B" strokeWidth="1.3" />
+            <text x="882" y="623" fill="#334155" fontSize="6.5" fontWeight="800" textAnchor="middle">便所</text>
           </g>
 
-          {/* ★ 1F 全教室の入口マーク（すべての壁線より最前面に一括描画） */}
+          {/* ★ 1F 全教室の入口マーク（最前面に一括描画） */}
           <DoorMark x={155} y={155} orientation="v" />
           <DoorMark x={155} y={248} orientation="v" />
           <DoorMark x={167} y={306} />
@@ -485,79 +479,92 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
           <DoorMark x={560} y={152} />
           <DoorMark x={622} y={152} />
           <DoorMark x={695} y={152} />
-          <DoorMark x={815} y={142} orientation="v" />
-          <DoorMark x={815} y={172} orientation="v" />
-          <DoorMark x={303} y={255} orientation="v" />
-          <DoorMark x={303} y={332} orientation="v" />
-          <DoorMark x={303} y={410} orientation="v" />
-          <DoorMark x={303} y={486} orientation="v" />
-          <DoorMark x={333} y={320} orientation="v" />
-          <DoorMark x={728} y={272} orientation="v" />
-          <DoorMark x={728} y={415} orientation="v" />
-          <DoorMark x={728} y={495} orientation="v" />
-          <DoorMark x={758} y={248} orientation="v" />
-          <DoorMark x={758} y={312} orientation="v" />
-          <DoorMark x={758} y={372} orientation="v" />
-          <DoorMark x={758} y={424} orientation="v" />
-          <DoorMark x={758} y={474} orientation="v" />
-          <DoorMark x={816} y={589} orientation="v" />
-          <DoorMark x={816} y={612} orientation="v" />
-          <DoorMark x={816} y={635} orientation="v" />
-          <DoorMark x={836} y={606} orientation="v" />
+          <DoorMark x={820} y={142} orientation="v" />
+          <DoorMark x={820} y={172} orientation="v" />
+          <DoorMark x={295} y={262} orientation="v" />
+          <DoorMark x={295} y={334} orientation="v" />
+          <DoorMark x={295} y={410} orientation="v" />
+          <DoorMark x={295} y={486} orientation="v" />
+          <DoorMark x={327} y={320} orientation="v" />
+          <DoorMark x={713} y={266} orientation="v" />
+          <DoorMark x={713} y={377} orientation="v" />
+          <DoorMark x={713} y={435} orientation="v" />
+          <DoorMark x={745} y={251} orientation="v" />
+          <DoorMark x={745} y={303} orientation="v" />
+          <DoorMark x={745} y={353} orientation="v" />
+          <DoorMark x={745} y={397} orientation="v" />
+          <DoorMark x={745} y={442} orientation="v" />
+          <DoorMark x={795} y={560} orientation="v" />
+          <DoorMark x={795} y={585} orientation="v" />
+          <DoorMark x={795} y={610} orientation="v" />
+          <DoorMark x={815} y={580} orientation="v" />
         </g>
       )}
+
       {/* ==================== 2F LAYOUT ==================== */}
       {floor === 2 && (
         <g>
-          {/* 廊下（2層描画） */}
+          {/* 廊下（2層描画：全階共通軸 x=295 / x=713） */}
           <g stroke="#CBD5E1" strokeWidth="3" strokeLinejoin="round">
-            <rect x="230" y="152" width="580" height="28" fill="#FEF9C3" />
-            <rect x="305" y="152" width="30" height="334" fill="#FEF9C3" />
-            <rect x="705" y="152" width="30" height="348" fill="#FEF9C3" />
-            <rect x="305" y="460" width="430" height="26" fill="#FEF9C3" />
+            <rect x="220" y="152" width="600" height="32" fill="#FEF9C3" />
+            <rect x="295" y="152" width="32" height="308" fill="#FEF9C3" />
+            <rect x="713" y="152" width="32" height="354" fill="#FEF9C3" />
+            <rect x="295" y="436" width="450" height="24" fill="#FEF9C3" />
             {/* 南東側 L字廊下（研修室・便所前） */}
-            <rect x="705" y="476" width="108" height="24" fill="#FEF9C3" />
-            <rect x="789" y="476" width="24" height="122" fill="#FEF9C3" />
+            <rect x="713" y="486" width="102" height="20" fill="#FEF9C3" />
+            <rect x="795" y="486" width="20" height="112" fill="#FEF9C3" />
           </g>
           <g fill="#FEF9C3" stroke="none">
-            <rect x="230" y="152" width="580" height="28" />
-            <rect x="305" y="152" width="30" height="334" />
-            <rect x="705" y="152" width="30" height="348" />
-            <rect x="305" y="460" width="430" height="26" />
-            <rect x="705" y="476" width="108" height="24" />
-            <rect x="789" y="476" width="24" height="122" />
+            <rect x="220" y="152" width="600" height="32" />
+            <rect x="295" y="152" width="32" height="308" />
+            <rect x="713" y="152" width="32" height="354" />
+            <rect x="295" y="436" width="450" height="24" />
+            <rect x="713" y="486" width="102" height="20" />
+            <rect x="795" y="486" width="20" height="112" />
           </g>
 
           {showFacilities && (
             <>
-              <FacilityIcons stairX={278} stairY={198} wcX={362} wcY={198} label="西階段" />
-              <FacilityIcons stairX={762} stairY={198} wcX={678} wcY={198} label="東階段" />
+              {/* 北側階段・トイレ（1F〜5F 全階共通座標） */}
+              <FacilityIcons stairX={268} stairY={204} wcX={365} wcY={204} label="西階段" />
+              <FacilityIcons stairX={772} stairY={204} wcX={675} wcY={204} label="東階段" />
+              {/* 南側階段2つ（1F〜3F 共通座標） */}
+              {[352, 688].map((sx) => (
+                <g key={sx} transform={`translate(${sx}, 476)`} pointerEvents="none">
+                  <rect x="-18" y="-13" width="36" height="26" rx="5" fill="#E0F2FE" stroke="#0284C7" strokeWidth="1.5" />
+                  <line x1="-11" y1="-6" x2="11" y2="-6" stroke="#0369A1" strokeWidth="1.2" />
+                  <line x1="-11" y1="-2" x2="11" y2="-2" stroke="#0369A1" strokeWidth="1.2" />
+                  <line x1="-11" y1="2" x2="11" y2="2" stroke="#0369A1" strokeWidth="1.2" />
+                  <line x1="-11" y1="6" x2="11" y2="6" stroke="#0369A1" strokeWidth="1.2" />
+                  <text x="0" y="21" fill="#0369A1" fontSize="7.5" fontWeight="900" textAnchor="middle">南階段</text>
+                </g>
+              ))}
             </>
           )}
 
-          {/* 西端突出棟 */}
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-council', '全日制生徒会室 (2F)', 185, 118)}>
-            <rect x="140" y="80" width="90" height="76" fill="#FFFFFF" stroke={getStroke('2f-council', '#1E293B')} strokeWidth={getStrokeWidth('2f-council')} />
-            <text x="185" y="122" fill="#0F172A" fontSize="10" fontWeight="900" textAnchor="middle">全日制生徒会室</text>
+          {/* 西端突出棟（3F/4F/5Fと同じ x=130..220） */}
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-council', '全日制生徒会室 (2F)', 175, 118)}>
+            <rect x="130" y="80" width="90" height="76" fill="#FFFFFF" stroke={getStroke('2f-council', '#1E293B')} strokeWidth={getStrokeWidth('2f-council')} />
+            <text x="175" y="122" fill="#0F172A" fontSize="10" fontWeight="900" textAnchor="middle">全日制生徒会室</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-matD', '教材室D (2F)', 185, 174)}>
-            <rect x="140" y="156" width="90" height="36" fill="#F8FAFC" stroke={getStroke('2f-matD', '#1E293B')} strokeWidth={getStrokeWidth('2f-matD')} />
-            <text x="185" y="178" fill="#334155" fontSize="9.5" fontWeight="800" textAnchor="middle">教材室D</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-matD', '教材室D (2F)', 175, 174)}>
+            <rect x="130" y="156" width="90" height="36" fill="#F8FAFC" stroke={getStroke('2f-matD', '#1E293B')} strokeWidth={getStrokeWidth('2f-matD')} />
+            <text x="175" y="178" fill="#334155" fontSize="9.5" fontWeight="800" textAnchor="middle">教材室D</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-broadcast', '放送室・調整室 (2F)', 185, 214)}>
-            <rect x="140" y="192" width="90" height="44" fill="#FFFFFF" stroke={getStroke('2f-broadcast', '#1E293B')} strokeWidth={getStrokeWidth('2f-broadcast')} />
-            <text x="185" y="218" fill="#0F172A" fontSize="9.5" fontWeight="900" textAnchor="middle">放送室・調整室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-broadcast', '放送室・調整室 (2F)', 175, 214)}>
+            <rect x="130" y="192" width="90" height="44" fill="#FFFFFF" stroke={getStroke('2f-broadcast', '#1E293B')} strokeWidth={getStrokeWidth('2f-broadcast')} />
+            <text x="175" y="218" fill="#0F172A" fontSize="9.5" fontWeight="900" textAnchor="middle">放送室・調整室</text>
           </g>
 
           {/* 北側教室群 */}
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-prep', '国語・数学準備室 (2F)', 268, 118)}>
-            <rect x="230" y="84" width="76" height="68" fill="#F8FAFC" stroke={getStroke('2f-prep', '#1E293B')} strokeWidth={getStrokeWidth('2f-prep')} />
-            <text x="268" y="114" fill="#334155" fontSize="9" fontWeight="800" textAnchor="middle">国語・数学</text>
-            <text x="268" y="128" fill="#334155" fontSize="9" fontWeight="800" textAnchor="middle">準備室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-prep', '国語・数学準備室 (2F)', 258, 118)}>
+            <rect x="220" y="84" width="76" height="68" fill="#F8FAFC" stroke={getStroke('2f-prep', '#1E293B')} strokeWidth={getStrokeWidth('2f-prep')} />
+            <text x="258" y="114" fill="#334155" fontSize="9" fontWeight="800" textAnchor="middle">国語・数学</text>
+            <text x="258" y="128" fill="#334155" fontSize="9" fontWeight="800" textAnchor="middle">準備室</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-saho', '作法室 (2F)', 368, 118)}>
-            <rect x="306" y="84" width="124" height="68" fill="#FFFFFF" stroke={getStroke('2f-saho', '#1E293B')} strokeWidth={getStrokeWidth('2f-saho')} />
-            <text x="368" y="122" fill="#0F172A" fontSize="11.5" fontWeight="900" textAnchor="middle">作法室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-saho', '作法室 (2F)', 363, 118)}>
+            <rect x="296" y="84" width="134" height="68" fill="#FFFFFF" stroke={getStroke('2f-saho', '#1E293B')} strokeWidth={getStrokeWidth('2f-saho')} />
+            <text x="363" y="122" fill="#0F172A" fontSize="11.5" fontWeight="900" textAnchor="middle">作法室</text>
           </g>
           <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-hall', '2F ホール', 520, 122)}>
             <path d="M 430 152 A 90 68 0 0 1 610 152 Z" fill="#FFFBEB" stroke={getStroke('2f-hall', '#D97706')} strokeWidth={getStrokeWidth('2f-hall')} />
@@ -565,8 +572,8 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
           </g>
           {[
             { id: '2f-confA', label: '会議室A', x: 610, w: 72 },
-            { id: '2f-confB', label: '会議室B', x: 682, w: 64 },
-            { id: '2f-confC', label: '会議室C', x: 746, w: 64 }
+            { id: '2f-confB', label: '会議室B', x: 682, w: 68 },
+            { id: '2f-confC', label: '会議室C', x: 750, w: 70 }
           ].map((room) => (
             <g
               key={room.id}
@@ -588,208 +595,202 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
             </g>
           ))}
 
-          {/* 東端突出棟 */}
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-study', '学習室 (2F)', 855, 118)}>
-            <rect x="810" y="80" width="90" height="76" fill="#FFFFFF" stroke={getStroke('2f-study', '#1E293B')} strokeWidth={getStrokeWidth('2f-study')} />
-            <text x="855" y="122" fill="#0F172A" fontSize="11.5" fontWeight="900" textAnchor="middle">学習室</text>
+          {/* 東端突出棟（3F/4F/5Fと同じ x=820..910） */}
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-study', '学習室 (2F)', 865, 118)}>
+            <rect x="820" y="80" width="90" height="76" fill="#FFFFFF" stroke={getStroke('2f-study', '#1E293B')} strokeWidth={getStrokeWidth('2f-study')} />
+            <text x="865" y="122" fill="#0F172A" fontSize="11.5" fontWeight="900" textAnchor="middle">学習室</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-teiji-council', '定時制生徒会室 (2F)', 855, 178)}>
-            <rect x="810" y="156" width="90" height="44" fill="#FFFFFF" stroke={getStroke('2f-teiji-council', '#1E293B')} strokeWidth={getStrokeWidth('2f-teiji-council')} />
-            <text x="855" y="182" fill="#0F172A" fontSize="9.5" fontWeight="800" textAnchor="middle">定時制生徒会室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-teiji-council', '定時制生徒会室 (2F)', 865, 178)}>
+            <rect x="820" y="156" width="90" height="44" fill="#FFFFFF" stroke={getStroke('2f-teiji-council', '#1E293B')} strokeWidth={getStrokeWidth('2f-teiji-council')} />
+            <text x="865" y="182" fill="#0F172A" fontSize="9.5" fontWeight="800" textAnchor="middle">定時制生徒会室</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-interview', '面談室 (2F)', 855, 222)}>
-            <rect x="810" y="200" width="90" height="44" fill="#FFFFFF" stroke={getStroke('2f-interview', '#1E293B')} strokeWidth={getStrokeWidth('2f-interview')} />
-            <text x="855" y="226" fill="#0F172A" fontSize="10.5" fontWeight="800" textAnchor="middle">面談室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-interview', '面談室 (2F)', 865, 222)}>
+            <rect x="820" y="200" width="90" height="44" fill="#FFFFFF" stroke={getStroke('2f-interview', '#1E293B')} strokeWidth={getStrokeWidth('2f-interview')} />
+            <text x="865" y="226" fill="#0F172A" fontSize="10.5" fontWeight="800" textAnchor="middle">面談室</text>
           </g>
 
           {/* 化学・生物 */}
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-chem', '化学教室 (2F)', 255, 278)}>
-            <rect x="205" y="238" width="100" height="80" fill="#EFF6FF" stroke={getStroke('2f-chem', '#2563EB')} strokeWidth={getStrokeWidth('2f-chem')} />
-            <text x="255" y="282" fill="#1E3A8A" fontSize="11" fontWeight="900" textAnchor="middle">化学教室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-chem', '化学教室 (2F)', 248, 273)}>
+            <rect x="200" y="238" width="95" height="70" fill="#EFF6FF" stroke={getStroke('2f-chem', '#2563EB')} strokeWidth={getStrokeWidth('2f-chem')} />
+            <text x="248" y="277" fill="#1E3A8A" fontSize="11" fontWeight="900" textAnchor="middle">化学教室</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-chembio-prep', '生物化学準備室 (2F)', 255, 348)}>
-            <rect x="205" y="318" width="100" height="60" fill="#F8FAFC" stroke={getStroke('2f-chembio-prep', '#1E293B')} strokeWidth={getStrokeWidth('2f-chembio-prep')} />
-            <text x="255" y="352" fill="#334155" fontSize="9.5" fontWeight="800" textAnchor="middle">生物化学準備室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-chembio-prep', '生物化学準備室 (2F)', 248, 334)}>
+            <rect x="200" y="308" width="95" height="52" fill="#F8FAFC" stroke={getStroke('2f-chembio-prep', '#1E293B')} strokeWidth={getStrokeWidth('2f-chembio-prep')} />
+            <text x="248" y="338" fill="#334155" fontSize="9.5" fontWeight="800" textAnchor="middle">生物化学準備室</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-bio', '生物教室 (2F)', 255, 422)}>
-            <rect x="205" y="378" width="100" height="88" fill="#EFF6FF" stroke={getStroke('2f-bio', '#2563EB')} strokeWidth={getStrokeWidth('2f-bio')} />
-            <text x="255" y="426" fill="#1E3A8A" fontSize="11" fontWeight="900" textAnchor="middle">生物教室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-bio', '生物教室 (2F)', 248, 402)}>
+            <rect x="200" y="360" width="95" height="84" fill="#EFF6FF" stroke={getStroke('2f-bio', '#2563EB')} strokeWidth={getStrokeWidth('2f-bio')} />
+            <text x="248" y="406" fill="#1E3A8A" fontSize="11" fontWeight="900" textAnchor="middle">生物教室</text>
           </g>
 
           {/* 物理・地学 */}
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-phys', '物理教室 (2F)', 378, 272)}>
-            <rect x="335" y="228" width="86" height="88" fill="#EFF6FF" stroke={getStroke('2f-phys', '#2563EB')} strokeWidth={getStrokeWidth('2f-phys')} />
-            <text x="378" y="276" fill="#1E3A8A" fontSize="11" fontWeight="900" textAnchor="middle">物理教室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-phys', '物理教室 (2F)', 371, 269)}>
+            <rect x="327" y="232" width="88" height="74" fill="#EFF6FF" stroke={getStroke('2f-phys', '#2563EB')} strokeWidth={getStrokeWidth('2f-phys')} />
+            <text x="371" y="273" fill="#1E3A8A" fontSize="11" fontWeight="900" textAnchor="middle">物理教室</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-physgeo-prep', '地学物理準備室 (2F)', 378, 340)}>
-            <rect x="335" y="316" width="86" height="48" fill="#F8FAFC" stroke={getStroke('2f-physgeo-prep', '#1E293B')} strokeWidth={getStrokeWidth('2f-physgeo-prep')} />
-            <text x="378" y="344" fill="#334155" fontSize="8.5" fontWeight="800" textAnchor="middle">地学物理準備室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-physgeo-prep', '地学物理準備室 (2F)', 371, 329)}>
+            <rect x="327" y="306" width="88" height="46" fill="#F8FAFC" stroke={getStroke('2f-physgeo-prep', '#1E293B')} strokeWidth={getStrokeWidth('2f-physgeo-prep')} />
+            <text x="371" y="333" fill="#334155" fontSize="8.5" fontWeight="800" textAnchor="middle">地学物理準備室</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-geo', '地学教室 (2F)', 378, 412)}>
-            <rect x="335" y="364" width="86" height="96" fill="#EFF6FF" stroke={getStroke('2f-geo', '#2563EB')} strokeWidth={getStrokeWidth('2f-geo')} />
-            <text x="378" y="416" fill="#1E3A8A" fontSize="11" fontWeight="900" textAnchor="middle">地学教室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-geo', '地学教室 (2F)', 371, 394)}>
+            <rect x="327" y="352" width="88" height="84" fill="#EFF6FF" stroke={getStroke('2f-geo', '#2563EB')} strokeWidth={getStrokeWidth('2f-geo')} />
+            <text x="371" y="398" fill="#1E3A8A" fontSize="11" fontWeight="900" textAnchor="middle">地学教室</text>
           </g>
 
           {/* 理科講義室・英語教室 */}
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-scilec', '理科講義室 (2F)', 520, 414)}>
-            <ellipse cx="520" cy="414" rx="76" ry="44" fill="#F0FDF4" stroke={getStroke('2f-scilec', '#16A34A')} strokeWidth={getStrokeWidth('2f-scilec')} />
-            <text x="520" y="419" fill="#14532D" fontSize="11" fontWeight="900" textAnchor="middle">理科講義室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-scilec', '理科講義室 (2F)', 520, 392)}>
+            <ellipse cx="520" cy="392" rx="76" ry="42" fill="#F0FDF4" stroke={getStroke('2f-scilec', '#16A34A')} strokeWidth={getStrokeWidth('2f-scilec')} />
+            <text x="520" y="397" fill="#14532D" fontSize="11" fontWeight="900" textAnchor="middle">理科講義室</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-eng', '英語教室 (2F)', 520, 530)}>
-            <ellipse cx="520" cy="530" rx="76" ry="44" fill="#F0FDF4" stroke={getStroke('2f-eng', '#16A34A')} strokeWidth={getStrokeWidth('2f-eng')} />
-            <text x="520" y="535" fill="#14532D" fontSize="11" fontWeight="900" textAnchor="middle">英語教室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-eng', '英語教室 (2F)', 520, 508)}>
+            <ellipse cx="520" cy="508" rx="76" ry="42" fill="#F0FDF4" stroke={getStroke('2f-eng', '#16A34A')} strokeWidth={getStrokeWidth('2f-eng')} />
+            <text x="520" y="513" fill="#14532D" fontSize="11" fontWeight="900" textAnchor="middle">英語教室</text>
           </g>
 
           {/* 教育情報室・情報教室・ロッカー室 */}
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-eduinfo', '教育情報室 (2F)', 662, 268)}>
-            <rect x="620" y="232" width="85" height="72" fill="#FFFFFF" stroke={getStroke('2f-eduinfo', '#1E293B')} strokeWidth={getStrokeWidth('2f-eduinfo')} />
-            <text x="662" y="272" fill="#0F172A" fontSize="10.5" fontWeight="800" textAnchor="middle">教育情報室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-eduinfo', '教育情報室 (2F)', 669, 264)}>
+            <rect x="625" y="232" width="88" height="64" fill="#FFFFFF" stroke={getStroke('2f-eduinfo', '#1E293B')} strokeWidth={getStrokeWidth('2f-eduinfo')} />
+            <text x="669" y="268" fill="#0F172A" fontSize="10.5" fontWeight="800" textAnchor="middle">教育情報室</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-info', '情報教室 (2F)', 662, 352)}>
-            <rect x="620" y="304" width="85" height="96" fill="#FFFFFF" stroke={getStroke('2f-info', '#1E293B')} strokeWidth={getStrokeWidth('2f-info')} />
-            <text x="662" y="356" fill="#0F172A" fontSize="11" fontWeight="900" textAnchor="middle">情報教室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-info', '情報教室 (2F)', 669, 336)}>
+            <rect x="625" y="296" width="88" height="80" fill="#FFFFFF" stroke={getStroke('2f-info', '#1E293B')} strokeWidth={getStrokeWidth('2f-info')} />
+            <text x="669" y="340" fill="#0F172A" fontSize="11" fontWeight="900" textAnchor="middle">情報教室</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-locker', '休憩室・ロッカー室 (2F)', 662, 430)}>
-            <rect x="620" y="400" width="85" height="60" fill="#F8FAFC" stroke={getStroke('2f-locker', '#1E293B')} strokeWidth={getStrokeWidth('2f-locker')} />
-            <text x="662" y="434" fill="#334155" fontSize="9" fontWeight="800" textAnchor="middle">休憩・ロッカー室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-locker', '休憩室・ロッカー室 (2F)', 669, 406)}>
+            <rect x="625" y="376" width="88" height="60" fill="#F8FAFC" stroke={getStroke('2f-locker', '#1E293B')} strokeWidth={getStrokeWidth('2f-locker')} />
+            <text x="669" y="410" fill="#334155" fontSize="9" fontWeight="800" textAnchor="middle">休憩・ロッカー室</text>
           </g>
 
           {/* 進路室・印刷室・全日制職員室 */}
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-career', '進路室 (2F)', 785, 268)}>
-            <rect x="735" y="232" width="100" height="72" fill="#FFFFFF" stroke={getStroke('2f-career', '#1E293B')} strokeWidth={getStrokeWidth('2f-career')} />
-            <text x="785" y="272" fill="#0F172A" fontSize="11" fontWeight="900" textAnchor="middle">進路室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-career', '進路室 (2F)', 792, 264)}>
+            <rect x="745" y="232" width="95" height="64" fill="#FFFFFF" stroke={getStroke('2f-career', '#1E293B')} strokeWidth={getStrokeWidth('2f-career')} />
+            <text x="792" y="268" fill="#0F172A" fontSize="11" fontWeight="900" textAnchor="middle">進路室</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-print', '印刷室・給湯室 (2F)', 785, 326)}>
-            <rect x="735" y="304" width="100" height="44" fill="#F8FAFC" stroke={getStroke('2f-print', '#1E293B')} strokeWidth={getStrokeWidth('2f-print')} />
-            <text x="785" y="330" fill="#334155" fontSize="9.5" fontWeight="800" textAnchor="middle">印刷室・給湯室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-print', '印刷室・給湯室 (2F)', 792, 317)}>
+            <rect x="745" y="296" width="95" height="42" fill="#F8FAFC" stroke={getStroke('2f-print', '#1E293B')} strokeWidth={getStrokeWidth('2f-print')} />
+            <text x="792" y="321" fill="#334155" fontSize="9.5" fontWeight="800" textAnchor="middle">印刷室・給湯室</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-staff', '全日制職員室 (2F)', 785, 412)}>
-            <rect x="735" y="348" width="100" height="128" fill="#FFFFFF" stroke={getStroke('2f-staff', '#1E293B')} strokeWidth={getStrokeWidth('2f-staff')} />
-            <text x="785" y="416" fill="#0F172A" fontSize="11" fontWeight="900" textAnchor="middle">全日制職員室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-staff', '全日制職員室 (2F)', 792, 403)}>
+            <rect x="745" y="338" width="95" height="130" fill="#FFFFFF" stroke={getStroke('2f-staff', '#1E293B')} strokeWidth={getStrokeWidth('2f-staff')} />
+            <text x="792" y="407" fill="#0F172A" fontSize="11" fontWeight="900" textAnchor="middle">全日制職員室</text>
           </g>
 
-          {/* 南東エリア：多目的ホール（円形・破線吹き抜けライン表現付き） */}
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-multihall', '多目的ホール (2F)', 675, 535)}>
-            {/* 1F食堂の輪郭を示す破線円 */}
-            <circle cx="675" cy="535" r="56" fill="#FFFBEB" stroke="#D97706" strokeWidth="1.5" strokeDasharray="4 3" />
-            {/* 2F床部分（右上側）の実線輪郭 */}
+          {/* 南東エリア：多目的ホール（1F食堂と同一軸 cx=685, cy=560） */}
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-multihall', '多目的ホール (2F)', 685, 560)}>
+            <circle cx="685" cy="560" r="46" fill="#FFFBEB" stroke="#D97706" strokeWidth="1.5" strokeDasharray="4 3" />
             <path
-              d="M 622 518 A 56 56 0 1 1 726 558 L 672 536 L 668 541 Z"
+              d="M 641 545 A 46 46 0 1 1 727 578 L 682 560 L 679 565 Z"
               fill="#FFFBEB"
               stroke={getStroke('2f-multihall', '#D97706')}
               strokeWidth={getStrokeWidth('2f-multihall')}
             />
-            <text x="676" y="527" fill="#92400E" fontSize="10" fontWeight="900" textAnchor="middle">多目的</text>
-            <text x="684" y="541" fill="#92400E" fontSize="10" fontWeight="900" textAnchor="middle">ホール</text>
+            <text x="686" y="553" fill="#92400E" fontSize="9.5" fontWeight="900" textAnchor="middle">多目的</text>
+            <text x="692" y="565" fill="#92400E" fontSize="9.5" fontWeight="900" textAnchor="middle">ホール</text>
           </g>
 
           {/* 南東エリア：研修準備室・男子便所・女子便所 */}
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-training-prep', '研修準備室 (2F)', 758, 520)}>
-            <rect x="727" y="500" width="62" height="40" fill="#F8FAFC" stroke={getStroke('2f-training-prep', '#1E293B')} strokeWidth={getStrokeWidth('2f-training-prep')} />
-            <text x="758" y="524" fill="#334155" fontSize="8.5" fontWeight="800" textAnchor="middle">研修準備室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-training-prep', '研修準備室 (2F)', 765, 523)}>
+            <rect x="735" y="506" width="60" height="34" fill="#F8FAFC" stroke={getStroke('2f-training-prep', '#1E293B')} strokeWidth={getStrokeWidth('2f-training-prep')} />
+            <text x="765" y="527" fill="#334155" fontSize="8" fontWeight="800" textAnchor="middle">研修準備室</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-wc-m', '男子便所 (2F)', 758, 554)}>
-            <rect x="727" y="540" width="62" height="29" fill="#EFF6FF" stroke={getStroke('2f-wc-m', '#1E293B')} strokeWidth={getStrokeWidth('2f-wc-m')} />
-            <text x="758" y="558" fill="#1E3A8A" fontSize="8" fontWeight="800" textAnchor="middle">男子便所</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-wc-m', '男子便所 (2F)', 765, 554)}>
+            <rect x="735" y="540" width="60" height="29" fill="#EFF6FF" stroke={getStroke('2f-wc-m', '#1E293B')} strokeWidth={getStrokeWidth('2f-wc-m')} />
+            <text x="765" y="558" fill="#1E3A8A" fontSize="8" fontWeight="800" textAnchor="middle">男子便所</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-wc-f', '女子便所 (2F)', 758, 583)}>
-            <rect x="727" y="569" width="62" height="29" fill="#FDF2F8" stroke={getStroke('2f-wc-f', '#1E293B')} strokeWidth={getStrokeWidth('2f-wc-f')} />
-            <text x="758" y="587" fill="#831843" fontSize="8" fontWeight="800" textAnchor="middle">女子便所</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-wc-f', '女子便所 (2F)', 765, 583)}>
+            <rect x="735" y="569" width="60" height="29" fill="#FDF2F8" stroke={getStroke('2f-wc-f', '#1E293B')} strokeWidth={getStrokeWidth('2f-wc-f')} />
+            <text x="765" y="587" fill="#831843" fontSize="8" fontWeight="800" textAnchor="middle">女子便所</text>
           </g>
 
           {/* 南東エリア：研修室・物品庫 */}
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-training', '研修室 (2F)', 864, 549)}>
-            <rect x="813" y="500" width="102" height="98" fill="#FFFFFF" stroke={getStroke('2f-training', '#1E293B')} strokeWidth={getStrokeWidth('2f-training')} />
-            <text x="864" y="553" fill="#0F172A" fontSize="11.5" fontWeight="900" textAnchor="middle">研修室</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-training', '研修室 (2F)', 866, 552)}>
+            <rect x="815" y="506" width="102" height="92" fill="#FFFFFF" stroke={getStroke('2f-training', '#1E293B')} strokeWidth={getStrokeWidth('2f-training')} />
+            <text x="866" y="556" fill="#0F172A" fontSize="11.5" fontWeight="900" textAnchor="middle">研修室</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-storage', '物品庫 (2F)', 929, 549)}>
-            <rect x="915" y="500" width="28" height="98" fill="#F8FAFC" stroke={getStroke('2f-storage', '#1E293B')} strokeWidth={getStrokeWidth('2f-storage')} />
-            <text x="929" y="542" fill="#334155" fontSize="8.5" fontWeight="800" textAnchor="middle">物品</text>
-            <text x="929" y="555" fill="#334155" fontSize="8.5" fontWeight="800" textAnchor="middle">庫</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-storage', '物品庫 (2F)', 931, 552)}>
+            <rect x="917" y="506" width="28" height="92" fill="#F8FAFC" stroke={getStroke('2f-storage', '#1E293B')} strokeWidth={getStrokeWidth('2f-storage')} />
+            <text x="931" y="546" fill="#334155" fontSize="8.5" fontWeight="800" textAnchor="middle">物品</text>
+            <text x="931" y="559" fill="#334155" fontSize="8.5" fontWeight="800" textAnchor="middle">庫</text>
           </g>
 
           {/* 南東エリア：談話コーナー・吹抜・湾曲階段 */}
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-lounge', '談話コーナー (2F)', 784, 624)}>
-            {/* 半円弧全体のベース（談話コーナー） */}
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-lounge', '談話コーナー (2F)', 786, 622)}>
             <path
-              d="M 745 598 A 75 62 0 0 0 895 598 L 813 598 L 789 598 Z"
+              d="M 750 598 A 74 58 0 0 0 898 598 L 815 598 L 795 598 Z"
               fill="#FEF9C3"
               stroke={getStroke('2f-lounge', '#1E293B')}
               strokeWidth={getStrokeWidth('2f-lounge')}
             />
-            <text x="783" y="618" fill="#334155" fontSize="7.5" fontWeight="800" textAnchor="middle">談話</text>
-            <text x="783" y="629" fill="#334155" fontSize="7.5" fontWeight="800" textAnchor="middle">コーナー</text>
+            <text x="786" y="617" fill="#334155" fontSize="7.5" fontWeight="800" textAnchor="middle">談話</text>
+            <text x="786" y="628" fill="#334155" fontSize="7.5" fontWeight="800" textAnchor="middle">コーナー</text>
           </g>
-          {/* 右側扇形の吹抜と湾曲階段ステップ */}
           <g pointerEvents="none">
             <path
-              d="M 813 598 L 895 598 A 75 62 0 0 1 813 660 Z"
+              d="M 815 598 L 898 598 A 74 58 0 0 1 815 656 Z"
               fill="#E2E8F0"
               stroke="#475569"
               strokeWidth="1.5"
             />
-            {/* 内側手すり弧 */}
             <path
-              d="M 813 644 A 58 46 0 0 0 876 598"
+              d="M 815 641 A 56 43 0 0 0 878 598"
               fill="none"
               stroke="#64748B"
               strokeWidth="1.2"
             />
-            {/* 湾曲階段の踏み面ライン */}
-            <line x1="818" y1="644" x2="818" y2="660" stroke="#475569" strokeWidth="1" />
-            <line x1="826" y1="642" x2="828" y2="658" stroke="#475569" strokeWidth="1" />
-            <line x1="834" y1="639" x2="838" y2="654" stroke="#475569" strokeWidth="1" />
-            <line x1="842" y1="635" x2="848" y2="649" stroke="#475569" strokeWidth="1" />
-            <line x1="850" y1="630" x2="858" y2="642" stroke="#475569" strokeWidth="1" />
-            <line x1="857" y1="624" x2="867" y2="634" stroke="#475569" strokeWidth="1" />
-            <line x1="864" y1="617" x2="876" y2="625" stroke="#475569" strokeWidth="1" />
-            <line x1="870" y1="609" x2="884" y2="615" stroke="#475569" strokeWidth="1" />
-            <line x1="874" y1="602" x2="891" y2="605" stroke="#475569" strokeWidth="1" />
-            <text x="840" y="622" fill="#475569" fontSize="8.5" fontWeight="800" textAnchor="middle">吹抜</text>
+            <line x1="820" y1="641" x2="820" y2="656" stroke="#475569" strokeWidth="1" />
+            <line x1="828" y1="639" x2="830" y2="654" stroke="#475569" strokeWidth="1" />
+            <line x1="836" y1="636" x2="840" y2="650" stroke="#475569" strokeWidth="1" />
+            <line x1="844" y1="632" x2="850" y2="645" stroke="#475569" strokeWidth="1" />
+            <line x1="852" y1="627" x2="860" y2="639" stroke="#475569" strokeWidth="1" />
+            <line x1="859" y1="621" x2="869" y2="631" stroke="#475569" strokeWidth="1" />
+            <line x1="866" y1="614" x2="878" y2="622" stroke="#475569" strokeWidth="1" />
+            <line x1="872" y1="607" x2="886" y2="613" stroke="#475569" strokeWidth="1" />
+            <line x1="876" y1="601" x2="893" y2="604" stroke="#475569" strokeWidth="1" />
+            <text x="842" y="620" fill="#475569" fontSize="8.5" fontWeight="800" textAnchor="middle">吹抜</text>
           </g>
 
           {/* ★ 2F 全教室の入口マーク（最前面に一括描画） */}
-          <DoorMark x={230} y={145} orientation="v" />
-          <DoorMark x={230} y={170} orientation="v" />
-          <DoorMark x={230} y={205} orientation="v" />
-          <DoorMark x={268} y={152} />
-          <DoorMark x={368} y={152} />
+          <DoorMark x={220} y={145} orientation="v" />
+          <DoorMark x={220} y={170} orientation="v" />
+          <DoorMark x={220} y={205} orientation="v" />
+          <DoorMark x={258} y={152} />
+          <DoorMark x={363} y={152} />
           <DoorMark x={485} y={152} />
           <DoorMark x={555} y={152} />
           <DoorMark x={646} y={152} />
-          <DoorMark x={714} y={152} />
-          <DoorMark x={778} y={152} />
-          <DoorMark x={810} y={145} orientation="v" />
-          <DoorMark x={810} y={172} orientation="v" />
-          <DoorMark x={810} y={215} orientation="v" />
-          <DoorMark x={305} y={278} orientation="v" />
-          <DoorMark x={305} y={348} orientation="v" />
-          <DoorMark x={305} y={422} orientation="v" />
-          <DoorMark x={335} y={272} orientation="v" />
-          <DoorMark x={335} y={412} orientation="v" />
-          <DoorMark x={520} y={458} />
-          <DoorMark x={520} y={486} />
-          <DoorMark x={705} y={268} orientation="v" />
-          <DoorMark x={705} y={352} orientation="v" />
-          <DoorMark x={705} y={430} orientation="v" />
-          <DoorMark x={735} y={268} orientation="v" />
-          <DoorMark x={735} y={412} orientation="v" />
-          <DoorMark x={718} y={486} />
-          <DoorMark x={789} y={520} orientation="v" />
-          <DoorMark x={789} y={554} orientation="v" />
-          <DoorMark x={789} y={583} orientation="v" />
-          <DoorMark x={813} y={548} orientation="v" />
+          <DoorMark x={716} y={152} />
+          <DoorMark x={785} y={152} />
+          <DoorMark x={820} y={145} orientation="v" />
+          <DoorMark x={820} y={172} orientation="v" />
+          <DoorMark x={820} y={215} orientation="v" />
+          <DoorMark x={295} y={273} orientation="v" />
+          <DoorMark x={295} y={334} orientation="v" />
+          <DoorMark x={295} y={402} orientation="v" />
+          <DoorMark x={327} y={269} orientation="v" />
+          <DoorMark x={327} y={394} orientation="v" />
+          <DoorMark x={520} y={434} />
+          <DoorMark x={520} y={466} />
+          <DoorMark x={713} y={264} orientation="v" />
+          <DoorMark x={713} y={336} orientation="v" />
+          <DoorMark x={713} y={406} orientation="v" />
+          <DoorMark x={745} y={264} orientation="v" />
+          <DoorMark x={745} y={403} orientation="v" />
+          <DoorMark x={725} y={506} />
+          <DoorMark x={795} y={523} orientation="v" />
+          <DoorMark x={795} y={554} orientation="v" />
+          <DoorMark x={795} y={583} orientation="v" />
+          <DoorMark x={815} y={552} orientation="v" />
         </g>
       )}
-      
+
       {/* ==================== 3F LAYOUT ==================== */}
       {floor === 3 && (
         <g>
-          {/* 廊下（2層描画） */}
+          {/* 廊下（2層描画：全階共通軸 x=295 / x=713） */}
           <g stroke="#CBD5E1" strokeWidth="3" strokeLinejoin="round">
             <rect x="220" y="88" width="22" height="110" fill="#FEF9C3" />
             <rect x="798" y="88" width="22" height="110" fill="#FEF9C3" />
-            <rect x="220" y="152" width="600" height="28" fill="#FEF9C3" />
+            <rect x="220" y="152" width="600" height="32" fill="#FEF9C3" />
             <rect x="295" y="152" width="32" height="295" fill="#FEF9C3" />
             <rect x="713" y="152" width="32" height="295" fill="#FEF9C3" />
             <rect x="295" y="416" width="450" height="30" fill="#FEF9C3" />
@@ -797,7 +798,7 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
           <g fill="#FEF9C3" stroke="none">
             <rect x="220" y="88" width="22" height="110" />
             <rect x="798" y="88" width="22" height="110" />
-            <rect x="220" y="152" width="600" height="28" />
+            <rect x="220" y="152" width="600" height="32" />
             <rect x="295" y="152" width="32" height="295" />
             <rect x="713" y="152" width="32" height="295" />
             <rect x="295" y="416" width="450" height="30" />
@@ -805,8 +806,20 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
 
           {showFacilities && (
             <>
-              <FacilityIcons stairX={268} stairY={198} wcX={355} wcY={198} label="西階段" />
-              <FacilityIcons stairX={772} stairY={198} wcX={685} wcY={198} label="東階段" />
+              {/* 北側階段・トイレ（1F〜5F 全階共通座標） */}
+              <FacilityIcons stairX={268} stairY={204} wcX={365} wcY={204} label="西階段" />
+              <FacilityIcons stairX={772} stairY={204} wcX={675} wcY={204} label="東階段" />
+              {/* 南側階段2つ（1F〜3F 共通座標） */}
+              {[352, 688].map((sx) => (
+                <g key={sx} transform={`translate(${sx}, 476)`} pointerEvents="none">
+                  <rect x="-18" y="-13" width="36" height="26" rx="5" fill="#E0F2FE" stroke="#0284C7" strokeWidth="1.5" />
+                  <line x1="-11" y1="-6" x2="11" y2="-6" stroke="#0369A1" strokeWidth="1.2" />
+                  <line x1="-11" y1="-2" x2="11" y2="-2" stroke="#0369A1" strokeWidth="1.2" />
+                  <line x1="-11" y1="2" x2="11" y2="2" stroke="#0369A1" strokeWidth="1.2" />
+                  <line x1="-11" y1="6" x2="11" y2="6" stroke="#0369A1" strokeWidth="1.2" />
+                  <text x="0" y="21" fill="#0369A1" fontSize="7.5" fontWeight="900" textAnchor="middle">南階段</text>
+                </g>
+              ))}
             </>
           )}
 
