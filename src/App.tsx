@@ -77,7 +77,7 @@ import { Database, Wifi, Store, CalendarDays, Home, MapPin, MessageSquare, Stamp
 // 容量上限（QuotaExceededError）でも画面をクラッシュさせない安全な保存関数
 const safeSetItem = (key: string, value: string) => {
   try {
-    safeSetItem(key, value);
+    localStorage.setItem(key, value);
   } catch (err) {
     console.warn(`localStorage保存スキップ (${key}):`, err);
   }
