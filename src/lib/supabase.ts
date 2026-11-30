@@ -389,6 +389,7 @@ export async function saveBoothToSupabase(booth: Booth): Promise<boolean> {
   try {
     const payload = {
       ...booth,
+      logoUrl: booth.logoUrl || null,
       sns: booth.sns ?? null
     };
     const { error } = await supabase
