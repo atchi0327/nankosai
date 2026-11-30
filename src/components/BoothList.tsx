@@ -69,18 +69,6 @@ export const BoothList: React.FC<BoothListProps> = ({
     return map[cat] || cat;
   };
 
-  const normalizeBoothCategory = (cat?: string): string => {
-    if (!cat) return '有志団体';
-    const map: Record<string, string> = {
-      food: '飲食店',
-      rest: '飲食店',
-      attraction: 'アトラクション',
-      exhibition: 'クラブ',
-      stage: 'クラブ'
-    };
-    return map[cat] || cat;
-  };
-
   const getCategoryIcon = (category?: string, customIcon?: string): string => {
     if (customIcon && customIcon !== '🎪') return customIcon;
     const normalized = normalizeBoothCategory(category);
