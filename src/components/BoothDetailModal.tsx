@@ -116,15 +116,7 @@ export const BoothDetailModal: React.FC<BoothDetailModalProps> = ({
                   className="w-full h-full object-contain"
                 />
               ) : (
-                {booth.logoUrl ? (
-                <img
-                  src={booth.logoUrl}
-                  alt={`${booth.organization} 看板ロゴ`}
-                  className="w-full h-full object-contain"
-                />
-              ) : (
                 <span>{getCategoryIcon(booth.category, booth.logoIcon)}</span>
-              )}
               )}
             </div>
 
