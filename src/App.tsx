@@ -74,6 +74,15 @@ import { StaffConsoleModal, StaffConsoleTab } from './components/StaffConsoleMod
 import { soundManager } from './utils/soundEffects';
 import { Database, Wifi, Store, CalendarDays, Home, MapPin, MessageSquare, Stamp, PackageSearch,Construction, ArrowLeft } from 'lucide-react';
 
+// 容量上限（QuotaExceededError）でも画面をクラッシュさせない安全な保存関数
+const safeSetItem = (key: string, value: string) => {
+  try {
+    safeSetItem(key, value);
+  } catch (err) {
+    console.warn(`localStorage保存スキップ (${key}):`, err);
+  }
+};
+
 export default function App() {
   // 1. Persistent State Initialization with localStorage
   const [settings, setSettings] = useState<FestivalSettings>(() => {
@@ -336,7 +345,7 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
   
   // Save changes to localStorage as fallback
   useEffect(() => {
-    localStorage.setItem('matsuri_active_tab', activeTab);
+    safeSetItem('matsuri_active_tab', activeTab);
 
     const gaId = import.meta.env.VITE_GA_MEASUREMENT_ID;
     if (gaId && typeof window !== 'undefined' && typeof (window as any).gtag === 'function') {
@@ -359,7 +368,7 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
   }, [currentUser, settings.moduleVisibility]);
 
   useEffect(() => {
-    localStorage.setItem('matsuri_festival_settings', JSON.stringify(settings));
+    safeSetItem('matsuri_festival_settings', JSON.stringify(settings));
     if (settings.siteTitle) {
       document.title = settings.siteTitle;
     }
@@ -393,52 +402,52 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
   }, [settings]);
 
   useEffect(() => {
-    localStorage.setItem('matsuri_booths', JSON.stringify(booths));
+    safeSetItem('matsuri_booths', JSON.stringify(booths));
   }, [booths]);
 
   useEffect(() => {
-    localStorage.setItem('matsuri_timeline', JSON.stringify(timeline));
+    safeSetItem('matsuri_timeline', JSON.stringify(timeline));
   }, [timeline]);
 
   useEffect(() => {
-    localStorage.setItem('matsuri_bulletin', JSON.stringify(bulletinPosts));
+    safeSetItem('matsuri_bulletin', JSON.stringify(bulletinPosts));
   }, [bulletinPosts]);
 
   useEffect(() => {
-    localStorage.setItem('matsuri_announcements', JSON.stringify(announcements));
+    safeSetItem('matsuri_announcements', JSON.stringify(announcements));
   }, [announcements]);
 
   useEffect(() => {
-    localStorage.setItem('matsuri_read_notifications', JSON.stringify(readNotificationIds));
+    safeSetItem('matsuri_read_notifications', JSON.stringify(readNotificationIds));
   }, [readNotificationIds]);
 
   useEffect(() => {
-    localStorage.setItem('matsuri_stamps', JSON.stringify(stampSpots));
+    safeSetItem('matsuri_stamps', JSON.stringify(stampSpots));
   }, [stampSpots]);
 
   useEffect(() => {
-    localStorage.setItem('matsuri_stamp_stats', JSON.stringify(stampStats));
+    safeSetItem('matsuri_stamp_stats', JSON.stringify(stampStats));
   }, [stampStats]);
 
   useEffect(() => {
-    localStorage.setItem('matsuri_lost_items', JSON.stringify(lostItems));
+    safeSetItem('matsuri_lost_items', JSON.stringify(lostItems));
   }, [lostItems]);
 
   useEffect(() => {
-    localStorage.setItem('matsuri_favorites', JSON.stringify(favorites));
+    safeSetItem('matsuri_favorites', JSON.stringify(favorites));
   }, [favorites]);
 
   useEffect(() => {
-    localStorage.setItem('matsuri_my_schedule', JSON.stringify(myScheduleIds));
+    safeSetItem('matsuri_my_schedule', JSON.stringify(myScheduleIds));
   }, [myScheduleIds]);
 
   useEffect(() => {
-    localStorage.setItem('matsuri_active_tab', activeTab);
+    safeSetItem('matsuri_active_tab', activeTab);
   }, [activeTab]);
 
   useEffect(() => {
     if (currentUser) {
-      localStorage.setItem('matsuri_user_session', JSON.stringify(currentUser));
+      safeSetItem('matsuri_user_session', JSON.stringify(currentUser));
     } else {
       localStorage.removeItem('matsuri_user_session');
     }
@@ -593,7 +602,7 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
     const nextLikedIds = alreadyLiked
       ? likedIds.filter((id) => id !== postId)
       : [...likedIds, postId];
-    localStorage.setItem('matsuri_liked_posts', JSON.stringify(nextLikedIds));
+    safeSetItem('matsuri_liked_posts', JSON.stringify(nextLikedIds));
 
     const updated = bulletinPosts.map((p) => {
       if (p.id === postId) {
@@ -650,13 +659,13 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
       const alreadyParticipant = localStorage.getItem('minami_stamp_participant_counted');
       if (!alreadyParticipant && collectedCount >= 1) {
         shouldIncrementParticipant = true;
-        localStorage.setItem('minami_stamp_participant_counted', 'true');
+        safeSetItem('minami_stamp_participant_counted', 'true');
       }
 
       const alreadyCompleted = localStorage.getItem('minami_stamp_completed_counted');
       if (!alreadyCompleted && isCompleted) {
         shouldIncrementCompletion = true;
-        localStorage.setItem('minami_stamp_completed_counted', 'true');
+        safeSetItem('minami_stamp_completed_counted', 'true');
       }
     } catch {
       // LocalStorage access fallback
