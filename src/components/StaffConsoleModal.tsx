@@ -4232,6 +4232,33 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                 className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs leading-relaxed"
               />
             </div>
+
+            {/* ルール編集エリア直下の保存ボタン */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-slate-200">
+              {settingsSuccess ? (
+                <span className="text-xs font-black text-emerald-700 flex items-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>{settingsSuccess}</span>
+                </span>
+              ) : (
+                <span className="text-[11px] font-bold text-slate-500">
+                  ※編集後はこのボタンからそのまま保存できます
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  if (!onUpdateSettings) return;
+                  onUpdateSettings({ officialGuide: editableGuide });
+                  soundManager.playCelebration();
+                  setSettingsSuccess('観覧マナー・飲食・ゴミ・避難ルールを保存しました！');
+                  setTimeout(() => setSettingsSuccess(''), 3000);
+                }}
+                className="px-6 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-black rounded-xl shadow-xs transition-all active:scale-95 cursor-pointer self-end sm:self-auto shrink-0"
+              >
+                ルール・観覧マナーを保存
+              </button>
+            </div>
           </div>
               
               {/* 3. Greetings (校長・実行委員長などの挨拶文編集) */}
