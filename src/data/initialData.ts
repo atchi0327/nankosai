@@ -314,7 +314,7 @@ export const INITIAL_TIMELINE: TimelineEvent[] = [
     status: 'ended',
     delayMinutes: 0,
     statusMessage: '満員御礼！ご来場ありがとうございました。',
-    performerLogoIcon: '🎺',
+    performerLogoIcon: '🎨',
     passcode: '1234'
   },
   {
