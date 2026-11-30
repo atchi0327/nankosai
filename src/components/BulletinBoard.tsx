@@ -50,7 +50,7 @@ interface BulletinBoardProps {
 
 const GENRE_META_MAP: Record<string, { label: string; emoji: string; badgeClass: string }> = {
   '屋台': { label: '屋台', emoji: '🍳', badgeClass: 'bg-white text-slate-800 border-slate-300' },
-  'クラブ': { label: 'クラブ', emoji: '🎺', badgeClass: 'bg-sky-50 text-sky-900 border-sky-300' },
+  'クラブ': { label: 'クラブ', emoji: '🎨', badgeClass: 'bg-sky-50 text-sky-900 border-sky-300' },
   '有志団体': { label: '有志団体', emoji: '✨', badgeClass: 'bg-purple-50 text-purple-900 border-purple-300' },
   '飲食店': { label: '飲食店', emoji: '☕', badgeClass: 'bg-white text-slate-800 border-slate-300' },
   '縁日': { label: '縁日', emoji: '🎯', badgeClass: 'bg-fuchsia-50 text-fuchsia-900 border-fuchsia-300' },
