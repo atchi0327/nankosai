@@ -57,6 +57,30 @@ export const BoothDetailModal: React.FC<BoothDetailModalProps> = ({
 }) => {
   const [selectedAllergenFilter, setSelectedAllergenFilter] = useState<string>('all');
 
+  const getCategoryIcon = (category?: string, customIcon?: string): string => {
+    if (customIcon && customIcon !== '🎪') return customIcon;
+    const normalizeMap: Record<string, string> = {
+      food: '飲食店',
+      rest: '飲食店',
+      attraction: 'アトラクション',
+      exhibition: 'クラブ',
+      stage: 'クラブ'
+    };
+    const normalized = (category && normalizeMap[category]) || category || '有志団体';
+    const iconMap: Record<string, string> = {
+      '屋台': '🍳',
+      'クラブ': '🎨',
+      '有志団体': '✨',
+      '飲食店': '☕',
+      'お化け屋敷': '👻',
+      '縁日': '🎯',
+      'アトラクション': '🎪',
+      'カジノ': '♠️',
+      '脱出ゲーム': '🧪'
+    };
+    return iconMap[normalized] || '🎪';
+  };
+
   if (!isOpen || !booth) return null;
 
   const menuItems = booth.menuItems || [];
@@ -92,7 +116,15 @@ export const BoothDetailModal: React.FC<BoothDetailModalProps> = ({
                   className="w-full h-full object-contain"
                 />
               ) : (
-                <span>{booth.logoIcon || '🎪'}</span>
+                {booth.logoUrl ? (
+                <img
+                  src={booth.logoUrl}
+                  alt={`${booth.organization} 看板ロゴ`}
+                  className="w-full h-full object-contain"
+                />
+              ) : (
+                <span>{getCategoryIcon(booth.category, booth.logoIcon)}</span>
+              )}
               )}
             </div>
 
