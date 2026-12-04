@@ -8,5 +8,6 @@
     overscroll-behavior-y: none;
     height: 100dvh;
     overflow: hidden;
+    font-family: 'Plus Jakarta Sans', 'Zen Kaku Gothic New', sans-serif;
   }
 }
