@@ -74,6 +74,17 @@ import { StaffConsoleModal, StaffConsoleTab } from './components/StaffConsoleMod
 import { soundManager } from './utils/soundEffects';
 import { Database, Wifi, Store, CalendarDays, Home, MapPin, MessageSquare, Stamp, PackageSearch, Construction, ArrowLeft, ArrowUp } from 'lucide-react';
 
+const resolveThemeHex = (color?: string): string => {
+  const legacyPresets: Record<string, string> = {
+    coral: '#FF6B6B',
+    indigo: '#4F46E5',
+    emerald: '#059669',
+    amber: '#D97706',
+    rose: '#E11D48',
+  };
+  if (!color) return '#1E293B';
+  return legacyPresets[color] || color;
+};
 // 容量上限（QuotaExceededError）でも画面をクラッシュさせない安全な保存関数
 // 修正後
 const safeSetItem = (key: string, value: string) => {
