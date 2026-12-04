@@ -259,7 +259,7 @@ export const BoothDetailModal: React.FC<BoothDetailModalProps> = ({
           {/* 3. Description & Highlights */}
           <div className="space-y-3">
             <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-[#FF6B6B]" />
+              <Sparkles className="w-4 h-4 text-theme" />
               ブース紹介・見どころ
             </h3>
             <p className="text-sm text-slate-700 leading-relaxed bg-slate-50 p-4 rounded-2xl border border-slate-100">
@@ -283,7 +283,7 @@ export const BoothDetailModal: React.FC<BoothDetailModalProps> = ({
           <div className="space-y-3">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                <Utensils className="w-4 h-4 text-[#FF6B6B]" />
+                <Utensils className="w-4 h-4 text-theme" />
                 メニュー・お品書き一覧 ({menuItems.length}品)
               </h3>
 
@@ -329,7 +329,7 @@ export const BoothDetailModal: React.FC<BoothDetailModalProps> = ({
                     >
                       <div className="flex items-start justify-between gap-2">
                         <span className="font-extrabold text-sm text-slate-900">{item.name}</span>
-                        <span className="font-black text-sm text-[#FF6B6B] shrink-0 font-mono">
+                        <span className="font-black text-sm text-theme shrink-0 font-mono">
                           {item.price}
                         </span>
                       </div>
@@ -381,7 +381,7 @@ export const BoothDetailModal: React.FC<BoothDetailModalProps> = ({
             }}
             className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-800 font-extrabold text-xs border border-slate-200 flex items-center gap-1.5 shadow-xs transition-colors"
           >
-            <MapPin className="w-4 h-4 text-[#FF6B6B]" />
+            <MapPin className="w-4 h-4 text-theme" />
             <span>マップで場所を確認</span>
           </button>
 
