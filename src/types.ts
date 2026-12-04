@@ -302,7 +302,8 @@ export interface FestivalSettings {
   moderation?: ModerationSettings;
   accountCredentials?: AccountCredential[];
   logoText?: string;
-  themeColor?: 'coral' | 'indigo' | 'emerald' | 'amber' | 'rose';
+  themeColor?: string;
+  showDecorativeEmojis?: boolean;
   officialGuide?: {
     wasteRules: Array<{ title: string; desc: string }>;
     foodRules: Array<{ title: string; desc: string }>;
