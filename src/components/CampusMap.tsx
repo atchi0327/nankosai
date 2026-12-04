@@ -344,7 +344,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                 }}
                 className={`px-3 sm:px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer ${
                   isCurrent
-                    ? 'bg-[#FF6B6B] text-white shadow-xs'
+                    ? 'rounded-xl text-white shadow-xs'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
@@ -987,7 +987,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                     📍 {currentBooth.locationName}
                   </span>
                   {currentBooth.hasStamp && (
-                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#FF6B6B] text-white font-bold flex items-center gap-0.5">
+                    <span className="text-[11px] px-2 py-0.5 rounded-full rounded-xl text-white font-bold flex items-center gap-0.5">
                       <Sparkles className="w-3 h-3 text-[#FFE66D]" />
                       スタンプ
                     </span>
@@ -995,7 +995,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                 </div>
                 <h3
                   onClick={() => onSelectBoothForDetail?.(currentBooth)}
-                  className="text-base sm:text-lg font-black text-slate-900 hover:text-[#FF6B6B] transition-colors cursor-pointer truncate"
+                  className="text-base sm:text-lg font-black text-slate-900 hover:text-theme transition-colors cursor-pointer truncate"
                 >
                   {currentBooth.name}
                 </h3>
@@ -1025,7 +1025,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
             </div>
 
             {/* 混雑状況＆ひとことメモ */}
-            <div className="p-2.5 bg-slate-50 rounded-2xl border border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="p-2.5 bg-slate-50 rounded-2xl shadow-xs/80 flex flex-wrap items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2">
                 <CongestionBadge
                   level={currentBooth.congestion}
@@ -1087,7 +1087,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                     soundManager.playPop();
                     onSelectBoothForDetail(currentBooth);
                   }}
-                  className="col-span-2 sm:flex-1 py-2.5 px-3.5 bg-[#FF6B6B] hover:bg-[#ff5252] text-white rounded-xl text-xs font-black flex items-center justify-center gap-1.5 shadow-xs active:scale-95"
+                  className="col-span-2 sm:flex-1 py-2.5 px-3.5 rounded-xl hover:bg-[#ff5252] text-white rounded-xl text-xs font-black flex items-center justify-center gap-1.5 shadow-xs active:scale-95"
                 >
                   <Info className="w-3.5 h-3.5" />
                   <span>詳細・メニューを見る</span>
