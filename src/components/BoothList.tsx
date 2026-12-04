@@ -257,7 +257,7 @@ if (onlyStamps && !booth.hasStamp) {
   return (
     <div className="space-y-5 animate-fade-in">
       {/* 1. FOOD & WASTE RULES ACCORDION (Replicated from Home) */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+      <div className="bg-white rounded-2xl shadow-xs shadow-xs overflow-hidden">
         <button
           onClick={() => setIsGuideOpen(!isGuideOpen)}
           className="w-full px-5 py-3.5 flex items-center justify-between bg-gradient-to-r from-amber-50/60 to-emerald-50/60 hover:bg-slate-100 transition-colors text-left cursor-pointer"
@@ -339,7 +339,7 @@ if (onlyStamps && !booth.hasStamp) {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="ブース名・団体・メニュー・アレルギー・カテゴリ（例: ぷりん, アイス, 焼きそば, ホラー）"
-            className="w-full pl-11 pr-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-hidden focus:ring-2 focus:ring-[#FF6B6B] focus:border-transparent"
+            className="w-full pl-11 pr-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-hidden focus:ring-2 focus:ring-theme focus:border-transparent"
           />
           {searchTerm && (
             <button
@@ -375,7 +375,7 @@ if (onlyStamps && !booth.hasStamp) {
             <select
               value={selectedBuilding}
               onChange={(e) => setSelectedBuilding(e.target.value)}
-              className="px-3 py-1.5 rounded-lg bg-slate-100 border-none text-xs font-bold text-slate-700 focus:ring-2 focus:ring-[#FF6B6B]"
+              className="px-3 py-1.5 rounded-lg bg-slate-100 border-none text-xs font-bold text-slate-700 focus:ring-2 focus:ring-theme"
             >
               <option value="all">全校舎・エリア</option>
               {buildings.map((b) => (
@@ -389,7 +389,7 @@ if (onlyStamps && !booth.hasStamp) {
             <select
               value={selectedCongestionFilter}
               onChange={(e) => setSelectedCongestionFilter(e.target.value)}
-              className="px-3 py-1.5 rounded-lg bg-slate-100 border-none text-xs font-bold text-slate-700 focus:ring-2 focus:ring-[#FF6B6B]"
+              className="px-3 py-1.5 rounded-lg bg-slate-100 border-none text-xs font-bold text-slate-700 focus:ring-2 focus:ring-theme"
             >
               <option value="all">全混雑状況</option>
               <option value="vacant">🟢 空いている</option>
@@ -434,7 +434,7 @@ if (onlyStamps && !booth.hasStamp) {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
-              className="px-3 py-1.5 rounded-lg bg-slate-100 border-none text-xs font-bold text-slate-800 focus:ring-2 focus:ring-[#FF6B6B]"
+              className="px-3 py-1.5 rounded-lg bg-slate-100 border-none text-xs font-bold text-slate-800 focus:ring-2 focus:ring-theme"
             >
               <option value="recommended">✨ おすすめ順（空き状況・人気度）</option>
               <option value="favorites">★ お気に入り数が多い順</option>
@@ -487,7 +487,7 @@ if (onlyStamps && !booth.hasStamp) {
         <div>
           表示中: <span className="font-extrabold text-slate-800">{sortedBooths.length}</span> 件 / 全 {booths.length} 件
           {sortBy === 'recommended' && (
-            <span className="ml-2 text-[11px] text-[#FF6B6B] font-bold">
+            <span className="ml-2 text-[11px] text-theme font-bold">
               ※ 空き状況・お気に入り数から自動表示
             </span>
           )}
@@ -496,7 +496,7 @@ if (onlyStamps && !booth.hasStamp) {
 
       {/* 4. BOOTH GRID CARDS */}
       {sortedBooths.length === 0 ? (
-        <div className="p-12 text-center bg-white rounded-2xl border border-slate-200 space-y-3">
+        <div className="p-12 text-center bg-white rounded-2xl shadow-xs space-y-3">
           <Utensils className="w-10 h-10 text-slate-300 mx-auto" />
           <div className="text-base font-bold text-slate-700">該当するブースが見つかりませんでした</div>
           <p className="text-xs text-slate-400">検索キーワードやフィルター条件を変更してお試しください。</p>
@@ -528,7 +528,7 @@ if (onlyStamps && !booth.hasStamp) {
               <div
                 key={booth.id}
                 onClick={() => handleOpenDetail(booth)}
-                className="bg-white rounded-2xl border border-slate-200 hover:border-[#FF6B6B]/60 shadow-xs hover:shadow-md transition-all cursor-pointer overflow-hidden flex flex-col justify-between group"
+                className="bg-white rounded-2xl shadow-xs hover:border-[#FF6B6B]/60 shadow-xs hover:shadow-md transition-all cursor-pointer overflow-hidden flex flex-col justify-between group"
               >
                 <div className="p-4 sm:p-5 space-y-3">
                   {/* Top Bar: Icon, Name, Category, Favorites & SNS */}
@@ -573,7 +573,7 @@ if (onlyStamps && !booth.hasStamp) {
                             </span>
                           )}
                         </div>
-                        <h3 className="font-extrabold text-base text-slate-900 group-hover:text-[#FF6B6B] transition-colors line-clamp-1 mt-0.5">
+                        <h3 className="font-extrabold text-base text-slate-900 group-hover:text-theme transition-colors line-clamp-1 mt-0.5">
                           {booth.name}
                         </h3>
                       </div>
@@ -681,9 +681,9 @@ if (onlyStamps && !booth.hasStamp) {
                 >
                   <button
                     onClick={() => handleViewMap(booth.id)}
-                    className="flex items-center gap-1.5 font-bold text-slate-700 hover:text-[#FF6B6B] transition-colors"
+                    className="flex items-center gap-1.5 font-bold text-slate-700 hover:text-theme transition-colors"
                   >
-                    <MapPin className="w-3.5 h-3.5 text-[#FF6B6B]" />
+                    <MapPin className="w-3.5 h-3.5 text-theme" />
                     <span className="line-clamp-1">{booth.locationName}</span>
                   </button>
 
