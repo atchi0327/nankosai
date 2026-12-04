@@ -347,7 +347,7 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
-              <Megaphone className="w-5 h-5 text-[#FF6B6B]" />
+              <Megaphone className="w-5 h-5 text-theme" />
               南高祭 公式速報＆ブース掲示板
             </h2>
             <span className="text-xs bg-rose-100 text-rose-800 font-bold px-2 py-0.5 rounded-full">
@@ -402,7 +402,7 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="掲示板内を検索（例: 整理券, 完売, プリン, ライブ, 運営委員会）"
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm focus:ring-2 focus:ring-[#FF6B6B] focus:outline-hidden"
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm focus:ring-2 focus:ring-theme focus:outline-hidden"
           />
         </div>
 
@@ -426,7 +426,7 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
 
       {/* 3. POSTS LIST */}
       {filteredPosts.length === 0 ? (
-        <div className="p-12 text-center bg-white rounded-2xl border border-slate-200 space-y-2">
+        <div className="p-12 text-center bg-white rounded-2xl shadow-xs space-y-2">
           <MessageSquare className="w-10 h-10 text-slate-300 mx-auto" />
           <div className="text-base font-bold text-slate-700">投稿がありません</div>
           <p className="text-xs text-slate-400">検索条件を変更するか、新しい速報を投稿してください。</p>
@@ -621,7 +621,7 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
                       className={`text-xs font-bold flex items-center gap-1 transition-colors ${
                         isAdmin
                           ? 'text-rose-300 hover:text-white'
-                          : 'text-[#FF6B6B] hover:text-[#FF5252]'
+                          : 'text-theme hover:text-[#FF5252]'
                       }`}
                     >
                       <span>📍 ブースの場所をマップで見る</span>
@@ -755,7 +755,7 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
                       onClick={() => setTag(tag === st ? '' : st)}
                       className={`text-[11px] font-bold px-2 py-0.5 rounded-md transition-all ${
                         tag === st
-                          ? 'bg-[#FF6B6B] text-white shadow-xs'
+                          ? 'bg-theme text-white shadow-xs'
                           : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                       }`}
                     >
@@ -768,7 +768,7 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
                   value={tag}
                   onChange={(e) => setTag(e.target.value)}
                   placeholder="#整理券速報 など"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:ring-2 focus:ring-[#FF6B6B]"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:ring-2 focus:ring-theme"
                 />
               </div>
 
@@ -783,7 +783,7 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
                   rows={4}
                   required
                   placeholder="現在の整理券状況や残り個数、ステージの熱気などを簡潔に入力してください。"
-                  className="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm focus:ring-2 focus:ring-[#FF6B6B]"
+                  className="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm focus:ring-2 focus:ring-theme"
                 />
               </div>
 
