@@ -664,15 +664,16 @@ export const BoothList: React.FC<BoothListProps> = ({
                       <span className="line-clamp-1">{booth.statusMessage}</span>
                     </div>
                   )}
+                </div>
 
                 {/* Card Footer: Location & Action Buttons */}
                 <div
-                  className="px-4 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs"
+                  className="px-4 py-3 bg-slate-50 flex items-center justify-between text-xs"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <button
                     onClick={() => handleViewMap(booth.id)}
-                    className="flex items-center gap-1.5 font-bold text-slate-700 hover:text-theme transition-colors"
+                    className="flex items-center gap-1.5 font-bold text-slate-700 hover:text-theme transition-colors cursor-pointer"
                   >
                     <MapPin className="w-3.5 h-3.5 text-theme" />
                     <span className="line-clamp-1">{booth.locationName}</span>
@@ -682,7 +683,7 @@ export const BoothList: React.FC<BoothListProps> = ({
                     {canStaffEdit && onOpenStaffConsole && (
                       <button
                         onClick={() => onOpenStaffConsole('booth', booth.id)}
-                        className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] flex items-center gap-1 shadow-xs"
+                        className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] flex items-center gap-1 shadow-xs cursor-pointer"
                       >
                         <Sliders className="w-3 h-3" />
                         <span>混雑編集</span>
@@ -690,7 +691,7 @@ export const BoothList: React.FC<BoothListProps> = ({
                     )}
                     <button
                       onClick={() => handleOpenDetail(booth)}
-                      className={`px-3 py-1 rounded-lg ${theme.primaryBg} ${theme.primaryHoverBg} text-white font-bold text-[11px] transition-colors`}
+                      className={`px-3 py-1 rounded-lg ${theme.primaryBg} ${theme.primaryHoverBg} text-white font-bold text-[11px] transition-colors cursor-pointer`}
                     >
                       詳細を見る
                     </button>
