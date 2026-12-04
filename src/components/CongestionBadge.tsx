@@ -46,10 +46,10 @@ export const getCongestionConfig = (level: CongestionLevel) => {
         label: '大行列',
         sublabel: 'かなりお待ちいただきます',
         bgColor: 'bg-[#FFF0F0] text-[#C62828] border-2 border-[#FF6B6B]',
-        dotColor: 'bg-[#FF6B6B]',
+        dotColor: 'bg-theme',
         pinColor: '#DC2626',
         icon: AlertCircle,
-        lightBg: 'bg-[#FF6B6B]/20'
+        lightBg: 'bg-theme/20'
       };
     case 'sold_out':
       return {
