@@ -123,3 +123,10 @@ export function getThemePalette(themeColor?: string): ThemePalette {
   }
   return CUSTOM_CSS_VAR_PALETTE;
 }
+/**
+ * 管理画面の設定（showDecorativeEmojis）に応じて装飾絵文字を出し分ける
+ * OFF（false / 未設定）の場合は空文字を返し、文字とドットだけのシンプル表示にする
+ */
+export function decorEmoji(emoji: string, showDecorativeEmojis?: boolean): string {
+  return showDecorativeEmojis ? `${emoji} ` : '';
+}
