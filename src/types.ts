@@ -313,5 +313,10 @@ export interface FestivalSettings {
       instructions: string[];
     };
   };
+  export interface PortalSettings {
+  // ...既存のフィールドはそのまま...
+  themeColor?: string; // 従来の 'coral' 等と '#2563EB' 等のHEXコード両対応
+  showDecorativeEmojis?: boolean; // 装飾用絵文字の表示ON/OFF（true: 表示 / false: 非表示）
+  }
 }
 
