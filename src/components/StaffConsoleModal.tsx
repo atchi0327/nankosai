@@ -573,7 +573,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
         <div className="bg-white rounded-3xl max-w-md w-full p-6 text-center space-y-4 shadow-xl border-4 border-[#4ECDC4]">
-          <div className="w-14 h-14 rounded-2xl bg-[#FFF0F0] flex items-center justify-center mx-auto text-[#FF6B6B] border-2 border-[#FF6B6B]/40">
+          <div className="w-14 h-14 rounded-2xl bg-[#FFF0F0] flex items-center justify-center mx-auto text-theme border-2 border-[#FF6B6B]/40">
             <Lock className="w-7 h-7" />
           </div>
           <h3 className="font-black text-xl text-[#2F2F2F]">関係者・係員ログインが必要です</h3>
@@ -910,14 +910,14 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
           <label className="text-xs font-black text-slate-700 flex items-center gap-1.5">
             <span>📍 校内マップ上のピン位置（タップで配置）</span>
           </label>
-          <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-slate-200">
+          <div className="flex items-center gap-1 bg-white p-1 rounded-xl">
             {[1, 2, 3, 4, 5].map((f) => (
               <button
                 key={f}
                 type="button"
                 onClick={() => onChangeFloor(f)}
                 className={`px-2.5 py-1 rounded-lg text-xs font-black transition-all cursor-pointer ${
-                  floor === f ? 'bg-[#FF6B6B] text-white' : 'text-slate-600 hover:bg-slate-100'
+                  floor === f ? 'bg-theme text-white' : 'text-slate-600 hover:bg-slate-100'
                 }`}
               >
                 {f}F
@@ -1658,11 +1658,11 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                 onClick={() => setActiveTab('stamp')}
                 className={`shrink-0 whitespace-nowrap px-3.5 py-2.5 rounded-t-xl flex items-center gap-1.5 transition-colors border-t-2 border-x-2 cursor-pointer ${
                   activeTab === 'stamp'
-                    ? 'bg-white border-slate-300 text-[#FF6B6B] -mb-px shadow-xs'
+                    ? 'bg-white border-slate-300 text-theme -mb-px shadow-xs'
                     : 'bg-transparent border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
                 }`}
               >
-                <Award className="w-4 h-4 shrink-0 text-[#FF6B6B]" />
+                <Award className="w-4 h-4 shrink-0 text-theme" />
                 <span>スタンプ・景品</span>
               </button>
 
@@ -1709,7 +1709,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
               <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-black text-slate-700 flex items-center gap-1.5">
-                    <Store className="w-4 h-4 text-[#FF6B6B]" />
+                    <Store className="w-4 h-4 text-theme" />
                     <span>対象ブース</span>
                   </label>
                  {currentUser.role === 'admin' && !isDirectBoothEdit && (
@@ -2408,7 +2408,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                 <button
                   type="button"
                   onClick={handleSaveBooth}
-                  className="px-6 py-2.5 bg-[#FF6B6B] hover:bg-[#ff5252] text-white text-xs sm:text-sm font-black rounded-xl shadow-xs transition-all active:scale-95 cursor-pointer"
+                  className="px-6 py-2.5 bg-theme hover:bg-[#ff5252] text-white text-xs sm:text-sm font-black rounded-xl shadow-xs transition-all active:scale-95 cursor-pointer"
                 >
                   ブース情報を保存・反映
                 </button>
@@ -3198,7 +3198,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
               <form onSubmit={handleSubmitBulletin} className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-3">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-black text-slate-700 flex items-center gap-1.5">
-                    <MessageSquare className="w-4 h-4 text-[#FF6B6B]" />
+                    <MessageSquare className="w-4 h-4 text-theme" />
                     <span>掲示板に速報を投稿</span>
                   </label>
                   <span className="text-[11px] font-bold text-slate-500">
@@ -3227,7 +3227,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                         onClick={() => setBulletinTag(bulletinTag === st ? '' : st)}
                         className={`text-[11px] font-bold px-2.5 py-1 rounded-md transition-all cursor-pointer ${
                           bulletinTag === st
-                            ? 'bg-[#FF6B6B] text-white shadow-xs'
+                            ? 'bg-theme text-white shadow-xs'
                             : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
                         }`}
                       >
@@ -3240,7 +3240,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                     value={bulletinTag}
                     onChange={(e) => setBulletinTag(e.target.value)}
                     placeholder="タグなし（必要な場合のみ選択または入力）"
-                    className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#FF6B6B]"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-theme"
                   />
                 </div>
 
@@ -3250,14 +3250,14 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                   value={bulletinContent}
                   onChange={(e) => setBulletinContent(e.target.value)}
                   placeholder="来場者へのお知らせを入力してください（例: たこ焼き完売御礼！ご来店ありがとうございました）"
-                  className="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#FF6B6B]"
+                  className="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-theme"
                 />
 
                 <div className="flex justify-end">
                   <button
                     type="submit"
                     disabled={!bulletinContent.trim()}
-                    className="px-5 py-2 bg-[#FF6B6B] hover:bg-[#ff5252] text-white text-xs font-black rounded-xl shadow-xs transition-all disabled:opacity-50 cursor-pointer"
+                    className="px-5 py-2 bg-theme hover:bg-[#ff5252] text-white text-xs font-black rounded-xl shadow-xs transition-all disabled:opacity-50 cursor-pointer"
                   >
                     掲示板に投稿する
                   </button>
@@ -3340,7 +3340,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
               <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="font-black text-slate-800 text-xs sm:text-sm flex items-center gap-1.5">
-                    <Award className="w-4 h-4 text-[#FF6B6B]" />
+                    <Award className="w-4 h-4 text-theme" />
                     <span>スタンプラリー景品残数・自動集計状況</span>
                   </div>
                   <span className="text-[10px] bg-emerald-100 text-emerald-800 font-black px-2 py-0.5 rounded-full flex items-center gap-1">
@@ -3382,7 +3382,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
 
                     {/* Big Counter Display & Quick +/- Buttons */}
                     <div className="flex items-center gap-2">
-                      <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                      <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
                         <button
                           type="button"
                           onClick={() => handleAdjustPrizesRemaining(-5)}
@@ -3543,7 +3543,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                       </button>
                       <button
                         type="submit"
-                        className="px-4 py-1 bg-[#FF6B6B] text-white font-bold rounded-lg cursor-pointer"
+                        className="px-4 py-1 bg-theme text-white font-bold rounded-lg cursor-pointer"
                       >
                         追加する
                       </button>
@@ -4305,7 +4305,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
               <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="font-black text-slate-800 text-xs sm:text-sm flex items-center gap-1.5">
-                    <Edit3 className="w-4 h-4 text-[#FF6B6B]" />
+                    <Edit3 className="w-4 h-4 text-theme" />
                     <span>ホーム画面 挨拶文（校長・実行委員長など）</span>
                   </div>
                   <button
@@ -4380,7 +4380,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                       </button>
                       <button
                         type="submit"
-                        className="px-4 py-1 bg-[#FF6B6B] text-white font-bold rounded-lg text-xs cursor-pointer"
+                        className="px-4 py-1 bg-theme text-white font-bold rounded-lg text-xs cursor-pointer"
                       >
                         追加する
                       </button>
@@ -4560,7 +4560,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
               {/* Register form */}
               <form onSubmit={handleRegisterLostItem} className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-3">
                 <div className="font-black text-slate-800 text-xs sm:text-sm flex items-center gap-1.5">
-                  <PackageSearch className="w-4 h-4 text-[#FF6B6B]" />
+                  <PackageSearch className="w-4 h-4 text-theme" />
                   <span>忘れ物・落とし物 新規登録</span>
                 </div>
 
@@ -4610,7 +4610,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                 <div className="flex justify-end">
                   <button
                     type="submit"
-                    className="px-5 py-2 bg-[#FF6B6B] hover:bg-[#ff5252] text-white font-black rounded-xl cursor-pointer"
+                    className="px-5 py-2 bg-theme hover:bg-[#ff5252] text-white font-black rounded-xl cursor-pointer"
                   >
                     落とし物を登録する
                   </button>
