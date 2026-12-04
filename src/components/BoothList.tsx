@@ -22,10 +22,12 @@ import {
   ExternalLink,
   Award,
   BookOpen,
-  Trash2
+  Trash2,
+  MessageCircle,
+  Store
 } from 'lucide-react';
 import { soundManager } from '../utils/soundEffects';
-import { getThemePalette } from '../utils/themeColors';
+import { getThemePalette, decorEmoji } from '../utils/themeColors';
 
 interface BoothListProps {
   booths: Booth[];
@@ -56,6 +58,7 @@ export const BoothList: React.FC<BoothListProps> = ({
   onSelectBoothForDetail,
   onOpenStaffConsole
 }) => {
+  const showEmoji = Boolean(settings?.showDecorativeEmojis);
 
   const normalizeBoothCategory = (cat?: string): string => {
     if (!cat) return '有志団体';
@@ -85,8 +88,8 @@ export const BoothList: React.FC<BoothListProps> = ({
     };
     return iconMap[normalized] || '🎪';
   };
-  
-  const theme = getThemePalette(themeColor);
+
+  const theme = getThemePalette(settings?.themeColor || themeColor);
 
   const handleViewMap = (boothId: string) => {
     if (typeof onViewOnMap === 'function') onViewOnMap(boothId);
@@ -97,11 +100,12 @@ export const BoothList: React.FC<BoothListProps> = ({
     if (typeof onOpenBoothDetail === 'function') onOpenBoothDetail(booth);
     else if (typeof onSelectBoothForDetail === 'function') onSelectBoothForDetail(booth);
   };
+
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedBuilding, setSelectedBuilding] = useState<string>('all');
   const [selectedCongestionFilter, setSelectedCongestionFilter] = useState<string>('all');
-const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [onlyStamps, setOnlyStamps] = useState(false);
   const [excludedAllergens, setExcludedAllergens] = useState<string[]>(() => {
     try {
@@ -139,17 +143,17 @@ const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [openGuideSection, setOpenGuideSection] = useState<'food' | 'waste'>('food');
   const activeGuide = settings?.officialGuide || FESTIVAL_OFFICIAL_GUIDE;
 
-  const categories: { id: string; label: string; icon?: string }[] = [
+  const categories: { id: string; label: string; emoji?: string }[] = [
     { id: 'all', label: '全カテゴリー' },
-    { id: '屋台', label: '🍳 屋台' },
-    { id: 'クラブ', label: '🎨 クラブ' },
-    { id: '有志団体', label: '✨ 有志団体' },
-    { id: '飲食店', label: '☕ 飲食店' },
-    { id: 'お化け屋敷', label: '👻 お化け屋敷' },
-    { id: '縁日', label: '🎯 縁日' },
-    { id: 'アトラクション', label: '🎪 アトラクション' },
-    { id: 'カジノ', label: '♠️ カジノ' },
-    { id: '脱出ゲーム', label: '🧪 脱出ゲーム' }
+    { id: '屋台', label: '屋台', emoji: '🍳' },
+    { id: 'クラブ', label: 'クラブ', emoji: '🎨' },
+    { id: '有志団体', label: '有志団体', emoji: '✨' },
+    { id: '飲食店', label: '飲食店', emoji: '☕' },
+    { id: 'お化け屋敷', label: 'お化け屋敷', emoji: '👻' },
+    { id: '縁日', label: '縁日', emoji: '🎯' },
+    { id: 'アトラクション', label: 'アトラクション', emoji: '🎪' },
+    { id: 'カジノ', label: 'カジノ', emoji: '♠️' },
+    { id: '脱出ゲーム', label: '脱出ゲーム', emoji: '🧪' }
   ];
 
   // Filtering with Intelligent Japanese Fuzzy Search
@@ -188,7 +192,7 @@ const [onlyFavorites, setOnlyFavorites] = useState(false);
       return false;
     }
 
-if (onlyStamps && !booth.hasStamp) {
+    if (onlyStamps && !booth.hasStamp) {
       return false;
     }
 
@@ -212,9 +216,6 @@ if (onlyStamps && !booth.hasStamp) {
     return true;
   });
 
-  // Smart Recommended Score Calculation:
-  // Vacancy (+100) > Moderate (+60) > Crowded (+20) > Very Crowded (0) > Sold out (-50)
-  // + Favorite count weighting + wait time penalty
   const calculateRecommendedScore = (b: Booth) => {
     let score = 0;
     if (b.congestion === 'vacant') score += 100;
@@ -235,7 +236,6 @@ if (onlyStamps && !booth.hasStamp) {
     sold_out: 5,
   };
 
-  // Sorting
   const sortedBooths = [...filteredBooths].sort((a, b) => {
     if (sortBy === 'recommended') {
       const pA = congestionPriority[a.congestion] ?? 99;
@@ -256,14 +256,14 @@ if (onlyStamps && !booth.hasStamp) {
 
   return (
     <div className="space-y-5 animate-fade-in">
-      {/* 1. FOOD & WASTE RULES ACCORDION (Replicated from Home) */}
-      <div className="bg-white rounded-2xl shadow-xs shadow-xs overflow-hidden">
+      {/* 1. FOOD & WASTE RULES ACCORDION */}
+      <div className="bg-white rounded-2xl shadow-xs overflow-hidden">
         <button
           onClick={() => setIsGuideOpen(!isGuideOpen)}
-          className="w-full px-5 py-3.5 flex items-center justify-between bg-gradient-to-r from-amber-50/60 to-emerald-50/60 hover:bg-slate-100 transition-colors text-left cursor-pointer"
+          className="w-full px-5 py-3.5 flex items-center justify-between bg-slate-50/70 hover:bg-slate-100/80 transition-colors text-left cursor-pointer"
         >
           <div className="flex items-center gap-2.5">
-            <BookOpen className="w-5 h-5 text-amber-600" />
+            <BookOpen className="w-5 h-5 text-theme shrink-0" />
             <div>
               <div className="text-sm font-extrabold text-slate-800">
                 ブース飲食ルール・ゴミ分別案内（飲食会場・エコステーション）
@@ -273,42 +273,42 @@ if (onlyStamps && !booth.hasStamp) {
               </div>
             </div>
           </div>
-          <div className="p-1 rounded-lg bg-white border border-slate-200 text-slate-500">
+          <div className="p-1.5 rounded-lg bg-white text-slate-500 shadow-2xs">
             {isGuideOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </div>
         </button>
 
         {isGuideOpen && (
-          <div className="p-4 sm:p-5 border-t border-slate-200 bg-white space-y-3.5">
-            <div className="flex flex-wrap gap-2 border-b border-slate-100 pb-2.5">
+          <div className="p-4 sm:p-5 bg-white space-y-3.5">
+            <div className="flex flex-wrap gap-2 pb-1">
               <button
                 onClick={() => setOpenGuideSection('food')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   openGuideSection === 'food'
-                    ? 'bg-amber-500 text-white shadow-xs'
+                    ? `${theme.primaryBg} text-white shadow-xs`
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
-                🍔 ブース・飲食ルール
+                {decorEmoji('🍔', showEmoji)}ブース・飲食ルール
               </button>
               <button
                 onClick={() => setOpenGuideSection('waste')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   openGuideSection === 'waste'
-                    ? 'bg-emerald-600 text-white shadow-xs'
+                    ? `${theme.primaryBg} text-white shadow-xs`
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
-                🌱 ゴミ分別・エコステーション
+                {decorEmoji('🌱', showEmoji)}ゴミ分別・エコステーション
               </button>
             </div>
 
             {openGuideSection === 'food' && (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
                 {activeGuide.foodRules.map((r, i) => (
-                  <div key={i} className="p-3 rounded-xl bg-amber-50/60 border border-amber-100">
-                    <div className="font-extrabold text-amber-900 mb-1">{r.title}</div>
-                    <div className="text-amber-700 leading-relaxed">{r.desc}</div>
+                  <div key={i} className="p-3.5 rounded-xl bg-slate-50">
+                    <div className="font-extrabold text-slate-900 mb-1">{r.title}</div>
+                    <div className="text-slate-600 leading-relaxed">{r.desc}</div>
                   </div>
                 ))}
               </div>
@@ -317,9 +317,9 @@ if (onlyStamps && !booth.hasStamp) {
             {openGuideSection === 'waste' && (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
                 {activeGuide.wasteRules.map((r, i) => (
-                  <div key={i} className="p-3 rounded-xl bg-emerald-50/60 border border-emerald-100">
-                    <div className="font-extrabold text-emerald-900 mb-1">{r.title}</div>
-                    <div className="text-emerald-700 leading-relaxed">{r.desc}</div>
+                  <div key={i} className="p-3.5 rounded-xl bg-slate-50">
+                    <div className="font-extrabold text-slate-900 mb-1">{r.title}</div>
+                    <div className="text-slate-600 leading-relaxed">{r.desc}</div>
                   </div>
                 ))}
               </div>
@@ -328,10 +328,8 @@ if (onlyStamps && !booth.hasStamp) {
         )}
       </div>
 
-      
       {/* 2. SEARCH & FILTER CONTROLS */}
-      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4">
-        {/* Search Bar with AI-Like Japanese Matching */}
+      <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
         <div className="relative">
           <Search className="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
@@ -339,12 +337,12 @@ if (onlyStamps && !booth.hasStamp) {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="ブース名・団体・メニュー・アレルギー・カテゴリ（例: ぷりん, アイス, 焼きそば, ホラー）"
-            className="w-full pl-11 pr-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-hidden focus:ring-2 focus:ring-theme focus:border-transparent"
+            className="w-full pl-11 pr-4 py-3 rounded-xl bg-slate-100/80 text-sm focus:outline-hidden focus:ring-2 focus:ring-theme focus:bg-white transition-colors"
           />
           {searchTerm && (
             <button
               onClick={() => setSearchTerm('')}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 hover:text-slate-600 bg-slate-200 px-2 py-0.5 rounded-md"
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500 hover:text-slate-700 bg-slate-200/80 px-2 py-0.5 rounded-md"
             >
               クリア
             </button>
@@ -357,25 +355,25 @@ if (onlyStamps && !booth.hasStamp) {
             <button
               key={cat.id}
               onClick={() => setSelectedCategory(cat.id)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                 selectedCategory === cat.id
-                  ? `${theme.primaryBg} text-white shadow-xs scale-105`
+                  ? `${theme.primaryBg} text-white shadow-xs`
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
-              {cat.label}
+              {cat.emoji ? `${decorEmoji(cat.emoji, showEmoji)}${cat.label}` : cat.label}
             </button>
           ))}
         </div>
 
         {/* Filters and Sort Dropdowns */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-slate-100">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <div className="flex flex-wrap items-center gap-2">
             {/* Building Filter */}
             <select
               value={selectedBuilding}
               onChange={(e) => setSelectedBuilding(e.target.value)}
-              className="px-3 py-1.5 rounded-lg bg-slate-100 border-none text-xs font-bold text-slate-700 focus:ring-2 focus:ring-theme"
+              className="px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-bold text-slate-700 focus:ring-2 focus:ring-theme"
             >
               <option value="all">全校舎・エリア</option>
               {buildings.map((b) => (
@@ -389,22 +387,22 @@ if (onlyStamps && !booth.hasStamp) {
             <select
               value={selectedCongestionFilter}
               onChange={(e) => setSelectedCongestionFilter(e.target.value)}
-              className="px-3 py-1.5 rounded-lg bg-slate-100 border-none text-xs font-bold text-slate-700 focus:ring-2 focus:ring-theme"
+              className="px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-bold text-slate-700 focus:ring-2 focus:ring-theme"
             >
               <option value="all">全混雑状況</option>
-              <option value="vacant">🟢 空いている</option>
-              <option value="moderate">🟡 やや混雑</option>
-              <option value="crowded">🟠 混雑中</option>
-              <option value="very_crowded">🔴 大行列</option>
-              <option value="sold_out">🟣 完売 / 終了</option>
+              <option value="vacant">{decorEmoji('🟢', showEmoji)}空いている</option>
+              <option value="moderate">{decorEmoji('🟡', showEmoji)}やや混雑</option>
+              <option value="crowded">{decorEmoji('🟠', showEmoji)}混雑中</option>
+              <option value="very_crowded">{decorEmoji('🔴', showEmoji)}大行列</option>
+              <option value="sold_out">{decorEmoji('🟣', showEmoji)}完売 / 終了</option>
             </select>
 
             {/* Toggle Favorites Only */}
             <button
               onClick={() => setOnlyFavorites(!onlyFavorites)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
                 onlyFavorites
-                  ? 'bg-rose-100 text-rose-700 border border-rose-300'
+                  ? 'bg-rose-100 text-rose-700'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
@@ -412,12 +410,12 @@ if (onlyStamps && !booth.hasStamp) {
               <span>お気に入り ({favorites.length})</span>
             </button>
 
-{/* Toggle Stamp Spots Only */}
+            {/* Toggle Stamp Spots Only */}
             <button
               onClick={() => setOnlyStamps(!onlyStamps)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
                 onlyStamps
-                  ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                  ? 'bg-amber-100 text-amber-800'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
@@ -434,20 +432,20 @@ if (onlyStamps && !booth.hasStamp) {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
-              className="px-3 py-1.5 rounded-lg bg-slate-100 border-none text-xs font-bold text-slate-800 focus:ring-2 focus:ring-theme"
+              className="px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-theme"
             >
-              <option value="recommended">✨ おすすめ順（空き状況・人気度）</option>
-              <option value="favorites">★ お気に入り数が多い順</option>
-              <option value="name">🔤 50音順</option>
+              <option value="recommended">{decorEmoji('✨', showEmoji)}おすすめ順（空き状況・人気度）</option>
+              <option value="favorites">{decorEmoji('★', showEmoji)}お気に入り数が多い順</option>
+              <option value="name">50音順</option>
             </select>
           </div>
         </div>
 
         {/* Allergen Exclusion Filter */}
-        <div className="pt-2.5 border-t border-slate-100 space-y-2">
+        <div className="pt-2 space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-              <Utensils className="w-3.5 h-3.5 text-amber-600" />
+              <Utensils className="w-3.5 h-3.5 text-theme" />
               アレルギー除外絞り込み（選択したアレルゲンを含まないメニューがあるブースを表示）
             </span>
             {excludedAllergens.length > 0 && (
@@ -464,7 +462,7 @@ if (onlyStamps && !booth.hasStamp) {
             {allergenOptions.map((allergen) => {
               const isSelected = excludedAllergens.includes(allergen);
               return (
-              <button
+                <button
                   key={allergen}
                   type="button"
                   onClick={() => toggleExcludedAllergen(allergen)}
@@ -528,47 +526,39 @@ if (onlyStamps && !booth.hasStamp) {
               <div
                 key={booth.id}
                 onClick={() => handleOpenDetail(booth)}
-                className="bg-white rounded-2xl shadow-xs hover:border-[#FF6B6B]/60 shadow-xs hover:shadow-md transition-all cursor-pointer overflow-hidden flex flex-col justify-between group"
+                className="bg-white rounded-2xl shadow-xs hover:shadow-md transition-all cursor-pointer overflow-hidden flex flex-col justify-between group"
               >
                 <div className="p-4 sm:p-5 space-y-3">
                   {/* Top Bar: Icon, Name, Category, Favorites & SNS */}
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-3 min-w-0">
                       {booth.logoUrl ? (
-                        <div className="w-24 h-12 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0 shadow-xs group-hover:scale-105 transition-transform">
+                        <div className="w-24 h-12 rounded-xl bg-slate-50 flex items-center justify-center overflow-hidden shrink-0 group-hover:scale-105 transition-transform">
                           <img
                             src={booth.logoUrl}
                             alt={`${booth.organization} ロゴ`}
                             className="w-full h-full object-contain"
                           />
                         </div>
-                      ) : (
-                        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-slate-50 to-slate-100 border border-slate-200 flex items-center justify-center text-2xl shrink-0 shadow-xs group-hover:scale-105 transition-transform">
-                          {booth.logoUrl ? (
-                        <div className="w-24 h-12 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0 shadow-xs group-hover:scale-105 transition-transform">
-                          <img
-                            src={booth.logoUrl}
-                            alt={`${booth.organization} ロゴ`}
-                            className="w-full h-full object-contain"
-                          />
-                        </div>
-                      ) : (
-                        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-slate-50 to-slate-100 border border-slate-200 flex items-center justify-center text-2xl shrink-0 shadow-xs group-hover:scale-105 transition-transform">
+                      ) : showEmoji ? (
+                        <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-2xl shrink-0 group-hover:scale-105 transition-transform">
                           {getCategoryIcon(booth.category, booth.logoIcon)}
                         </div>
-                      )}
+                      ) : (
+                        <div className="w-11 h-11 rounded-xl bg-theme-soft text-theme flex items-center justify-center shrink-0">
+                          <Store className="w-5 h-5" />
                         </div>
                       )}
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-[11px] font-black px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                          <span className="text-[11px] font-black px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">
                             {booth.category}
                           </span>
                           <span className="text-[11px] font-bold text-slate-400">
                             {booth.organization}
                           </span>
                           {booth.hasStamp && (
-                            <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 flex items-center gap-0.5">
+                            <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 flex items-center gap-0.5">
                               <Award className="w-3 h-3 text-amber-600" /> スタンプ
                             </span>
                           )}
@@ -581,7 +571,6 @@ if (onlyStamps && !booth.hasStamp) {
 
                     {/* Top Right Action: Favorite & SNS Icons */}
                     <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
-                      {/* SNS Buttons if configured */}
                       {booth.sns?.instagram && (
                         <a
                           href={booth.sns.instagram}
@@ -611,18 +600,17 @@ if (onlyStamps && !booth.hasStamp) {
                         </a>
                       )}
 
-                      {/* Favorite Button with Total Favorite Count */}
                       <button
                         onClick={() => onToggleFavorite(booth.id)}
-                        className={`px-2.5 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1 border transition-all ${
+                        className={`px-2.5 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1 transition-all cursor-pointer ${
                           isFav
-                            ? 'bg-rose-50 text-rose-600 border-rose-200 shadow-xs'
-                            : 'bg-slate-50 hover:bg-slate-100 text-slate-500 border-slate-200'
+                            ? 'bg-rose-50 text-rose-600'
+                            : 'bg-slate-100 hover:bg-slate-200/70 text-slate-500'
                         }`}
                       >
                         <Heart
                           className={`w-4 h-4 ${
-                            isFav ? 'fill-rose-500 text-rose-500 animate-pulse' : 'text-slate-400'
+                            isFav ? 'fill-rose-500 text-rose-500' : 'text-slate-400'
                           }`}
                         />
                         <span>{booth.favoriteCount || 0}</span>
@@ -641,7 +629,7 @@ if (onlyStamps && !booth.hasStamp) {
                       {booth.menuOrHighlights.slice(0, 3).map((item, idx) => (
                         <span
                           key={idx}
-                          className="text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-600"
+                          className="text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-600"
                         >
                           {item}
                         </span>
@@ -655,7 +643,7 @@ if (onlyStamps && !booth.hasStamp) {
                   )}
 
                   {/* Congestion Status & Wait Time Badge */}
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between">
+                  <div className="p-3 rounded-xl bg-slate-50 flex items-center justify-between">
                     <CongestionBadge
                       level={booth.congestion}
                       waitTimeMinutes={booth.waitTimeMinutes}
@@ -667,12 +655,15 @@ if (onlyStamps && !booth.hasStamp) {
                   </div>
 
                   {booth.statusMessage && (
-                    <div className="text-xs font-bold text-slate-700 bg-amber-50/80 border border-amber-200/70 p-2 rounded-xl flex items-center gap-1.5">
-                      <span className="text-amber-600">💬</span>
+                    <div className="text-xs font-bold text-slate-700 bg-slate-100/80 px-3 py-2 rounded-xl flex items-center gap-2">
+                      {showEmoji ? (
+                        <span className="text-sm shrink-0">💬</span>
+                      ) : (
+                        <MessageCircle className="w-3.5 h-3.5 text-theme shrink-0" />
+                      )}
                       <span className="line-clamp-1">{booth.statusMessage}</span>
                     </div>
                   )}
-                </div>
 
                 {/* Card Footer: Location & Action Buttons */}
                 <div
