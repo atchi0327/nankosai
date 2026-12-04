@@ -12,18 +12,14 @@ import {
   LogOut,
   LogIn,
   ShieldCheck,
-  Store,
   X,
-  Sparkles,
   Sliders,
-  HelpCircle,
-  ChevronLeft,
-  ChevronRight,
   PanelLeftClose,
   PanelLeft
 } from 'lucide-react';
 import { UserSession, FestivalSettings } from '../types';
 import { StaffConsoleTab } from './StaffConsoleModal';
+import { resolveThemeHex } from '../utils/themeColors';
 
 export type NavTabId = 'home' | 'booths' | 'map' | 'schedule' | 'lost' | 'bulletin' | 'stamps';
 
@@ -59,7 +55,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onLogout = () => {},
   onOpenStaffConsole = () => {},
   onOpenNotifications = () => {},
-unreadNotificationsCount = 0,
+  unreadNotificationsCount = 0,
   storedLostItemsCount = 0,
   stampCollectedCount = 0,
   totalStampCount = 0
@@ -78,7 +74,6 @@ unreadNotificationsCount = 0,
     const deltaX = e.changedTouches[0].clientX - touchStartXRef.current;
     const deltaY = e.changedTouches[0].clientY - touchStartYRef.current;
 
-    // 右から左へ50px以上スワイプし、かつ縦スクロールよりも横移動が大きい場合に閉じる
     if (deltaX < -50 && Math.abs(deltaX) > Math.abs(deltaY)) {
       onCloseMobile();
     }
@@ -87,7 +82,8 @@ unreadNotificationsCount = 0,
     touchStartYRef.current = null;
   };
 
-const vis = (settings.moduleVisibility || {}) as any;
+  const vis = (settings.moduleVisibility || {}) as any;
+  const themeHex = resolveThemeHex(settings.themeColor);
 
   const menuItems: {
     id: NavTabId;
@@ -95,6 +91,7 @@ const vis = (settings.moduleVisibility || {}) as any;
     description: string;
     icon: React.FC<{ className?: string }>;
     badge?: string;
+    badgeStyle?: React.CSSProperties;
     badgeColor?: string;
     isLocked?: boolean;
   }[] = [
@@ -131,7 +128,7 @@ const vis = (settings.moduleVisibility || {}) as any;
       description: '落とし物・保管状況',
       icon: PackageSearch,
       badge: storedLostItemsCount > 0 ? `${storedLostItemsCount}件` : undefined,
-      badgeColor: 'bg-[#FF6B6B] text-white',
+      badgeStyle: { backgroundColor: themeHex, color: '#ffffff' },
       isLocked: vis.lostAndFound === false
     },
     {
@@ -154,7 +151,7 @@ const vis = (settings.moduleVisibility || {}) as any;
 
   return (
     <>
-     {/* Mobile Backdrop */}
+      {/* Mobile Backdrop */}
       {isOpenMobile && (
         <div
           onClick={onCloseMobile}
@@ -168,26 +165,19 @@ const vis = (settings.moduleVisibility || {}) as any;
       <aside
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        className={`fixed top-0 bottom-0 left-0 z-50 lg:static lg:z-auto bg-[#2F2F2F] text-white flex flex-col transition-all duration-300 ease-in-out shrink-0 ${
+        className={`fixed top-0 bottom-0 left-0 z-50 lg:static lg:z-auto bg-[#262626] text-white flex flex-col transition-all duration-300 ease-in-out shrink-0 ${
           isOpenMobile ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         } ${
           isCollapsedDesktop ? 'lg:w-20' : 'w-72 lg:w-72'
-        } border-r border-[#404040] shadow-2xl lg:shadow-none h-full overflow-hidden`}
+        } shadow-2xl lg:shadow-none h-full overflow-hidden`}
       >
         {/* Brand Header */}
-        <div className="p-4 sm:p-5 border-b border-[#404040] flex items-center justify-between">
+        <div className="p-4 sm:p-5 flex items-center justify-between">
           <div className="flex items-center gap-3 min-w-0">
-            <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${
-              settings.themeColor === 'indigo'
-                ? 'from-indigo-500 to-sky-500'
-                : settings.themeColor === 'emerald'
-                ? 'from-emerald-500 to-teal-500'
-                : settings.themeColor === 'amber'
-                ? 'from-amber-500 to-orange-500'
-                : settings.themeColor === 'rose'
-                ? 'from-pink-500 to-purple-500'
-                : 'from-[#FF6B6B] to-[#FF8E53]'
-            } flex items-center justify-center font-black text-xl shadow-md text-white shrink-0 overflow-hidden`}>
+            <div
+              style={{ backgroundColor: themeHex }}
+              className="w-10 h-10 rounded-xl flex items-center justify-center font-black text-xl shadow-sm text-white shrink-0 overflow-hidden"
+            >
               {settings.logoUrl ? (
                 <img src={settings.logoUrl} alt="Logo" className="w-full h-full object-cover" />
               ) : (
@@ -197,12 +187,12 @@ const vis = (settings.moduleVisibility || {}) as any;
             {!isCollapsedDesktop && (
               <div className="min-w-0 transition-opacity duration-200">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-black px-1.5 py-0.5 rounded bg-[#FF6B6B]/20 text-[#FF6B6B] border border-[#FF6B6B]/30">
+                  <span className="text-[11px] font-black px-2 py-0.5 rounded bg-white/10 text-white">
                     第{settings.editionNumber}回
                   </span>
                   <span className="text-[10px] text-slate-400 font-bold">{settings.academicYear}</span>
                 </div>
-                <h1 className="font-extrabold text-base tracking-tight text-white line-clamp-1">
+                <h1 className="font-extrabold text-base tracking-tight text-white line-clamp-1 mt-0.5">
                   {settings.siteTitle}
                 </h1>
                 <div className="text-[11px] text-slate-400 font-medium truncate">
@@ -216,7 +206,7 @@ const vis = (settings.moduleVisibility || {}) as any;
             {/* Desktop Collapse Toggle Button */}
             <button
               onClick={onToggleCollapseDesktop}
-              className="hidden lg:flex p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-[#404040] transition-colors"
+              className="hidden lg:flex p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-white/10 transition-colors"
               title={isCollapsedDesktop ? 'メニューを展開' : 'メニューを折りたたむ'}
             >
               {isCollapsedDesktop ? <PanelLeft className="w-5 h-5" /> : <PanelLeftClose className="w-5 h-5" />}
@@ -225,7 +215,7 @@ const vis = (settings.moduleVisibility || {}) as any;
             {/* Mobile Close Button */}
             <button
               onClick={onCloseMobile}
-              className="lg:hidden p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-[#404040]"
+              className="lg:hidden p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-white/10"
             >
               <X className="w-5 h-5" />
             </button>
@@ -233,7 +223,7 @@ const vis = (settings.moduleVisibility || {}) as any;
         </div>
 
         {/* Navigation Menu */}
-        <nav className="flex-1 overflow-y-auto p-2 sm:p-3 space-y-1.5 scrollbar-thin">
+        <nav className="flex-1 overflow-y-auto px-2 sm:px-3 py-1 space-y-1 scrollbar-thin">
           {menuItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -244,23 +234,14 @@ const vis = (settings.moduleVisibility || {}) as any;
                   setActiveTab(item.id);
                   onCloseMobile();
                 }}
+                style={isActive ? { backgroundColor: themeHex } : undefined}
                 title={isCollapsedDesktop ? `${item.label} (${item.description})` : undefined}
                 className={`w-full flex items-center ${
                   isCollapsedDesktop ? 'justify-center px-2 py-3' : 'justify-between px-3.5 py-3'
                 } rounded-xl text-left transition-all ${
                   isActive
-                    ? `bg-gradient-to-r ${
-                        settings.themeColor === 'indigo'
-                          ? 'from-indigo-600 to-sky-500'
-                          : settings.themeColor === 'emerald'
-                          ? 'from-emerald-600 to-teal-500'
-                          : settings.themeColor === 'amber'
-                          ? 'from-amber-500 to-orange-500'
-                          : settings.themeColor === 'rose'
-                          ? 'from-pink-600 to-purple-500'
-                          : 'from-[#FF6B6B] to-[#FF8E53]'
-                      } text-white font-bold shadow-md`
-                    : 'text-slate-300 hover:bg-[#3D3D3D] hover:text-white'
+                    ? 'text-white font-bold shadow-sm'
+                    : 'text-slate-300 hover:bg-white/10 hover:text-white'
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
@@ -277,7 +258,7 @@ const vis = (settings.moduleVisibility || {}) as any;
                       </div>
                       <div
                         className={`text-[11px] truncate ${
-                          isActive ? 'text-white/80' : 'text-slate-400'
+                          isActive ? 'text-white/85' : 'text-slate-400'
                         }`}
                       >
                         {item.description}
@@ -287,8 +268,9 @@ const vis = (settings.moduleVisibility || {}) as any;
                 </div>
                 {!isCollapsedDesktop && item.badge && (
                   <span
+                    style={item.badgeStyle}
                     className={`ml-2 px-2 py-0.5 text-xs font-extrabold rounded-full shrink-0 ${
-                      item.badgeColor || 'bg-slate-700 text-white'
+                      item.badgeColor || ''
                     }`}
                   >
                     {item.badge}
@@ -300,7 +282,7 @@ const vis = (settings.moduleVisibility || {}) as any;
         </nav>
 
         {/* Notifications & Login Quick Access */}
-        <div className="p-2 sm:p-3 border-t border-[#404040] space-y-2">
+        <div className="p-2 sm:p-3 space-y-2">
           {/* Notifications Button */}
           <button
             onClick={() => {
@@ -310,7 +292,7 @@ const vis = (settings.moduleVisibility || {}) as any;
             title={isCollapsedDesktop ? '緊急・運営お知らせ' : undefined}
             className={`w-full flex items-center ${
               isCollapsedDesktop ? 'justify-center p-2.5' : 'justify-between px-3.5 py-2.5'
-            } rounded-xl bg-[#383838] hover:bg-[#444444] text-slate-200 text-xs font-bold transition-all relative`}
+            } rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-bold transition-all relative`}
           >
             <div className="flex items-center gap-2">
               <Bell className="w-4 h-4 text-amber-400 shrink-0" />
@@ -329,7 +311,7 @@ const vis = (settings.moduleVisibility || {}) as any;
 
           {/* Staff Login / Console Bar */}
           {currentUser ? (
-            <div className={`rounded-xl bg-[#383838] border border-[#484848] ${isCollapsedDesktop ? 'p-2 space-y-2 text-center' : 'p-3 space-y-2'}`}>
+            <div className={`rounded-xl bg-white/10 ${isCollapsedDesktop ? 'p-2 space-y-2 text-center' : 'p-3 space-y-2'}`}>
               {!isCollapsedDesktop ? (
                 <>
                   <div className="flex items-center justify-between text-xs">
@@ -369,7 +351,7 @@ const vis = (settings.moduleVisibility || {}) as any;
                       onOpenLogin();
                       onCloseMobile();
                     }}
-                    className="w-full py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors"
+                    className="w-full py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors"
                   >
                     <Lock className="w-3 h-3 text-amber-400" />
                     <span>
@@ -408,7 +390,7 @@ const vis = (settings.moduleVisibility || {}) as any;
               title={isCollapsedDesktop ? '関係者ログイン' : undefined}
               className={`w-full flex items-center justify-center gap-2 ${
                 isCollapsedDesktop ? 'p-2.5' : 'py-2.5 px-3'
-              } rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-all border border-white/10`}
+              } rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-all`}
             >
               <LogIn className="w-4 h-4 text-emerald-400 shrink-0" />
               {!isCollapsedDesktop && <span>関係者ログイン</span>}
@@ -418,7 +400,7 @@ const vis = (settings.moduleVisibility || {}) as any;
 
         {/* Footer Info */}
         {!isCollapsedDesktop && (
-          <div className="p-3 bg-[#262626] text-center border-t border-[#383838]">
+          <div className="p-3 bg-black/20 text-center">
             <p className="text-[10px] text-slate-400 font-medium">
               {settings.footerTitle || '北海道札幌南高等学校 第74回南高祭運営委員会'}
             </p>
