@@ -14,3 +14,35 @@
   font-family: 'Plus Jakarta Sans', 'Zen Kaku Gothic New', sans-serif !important;
   }
 }
+
+/* 1. フォントの統一（英数字は欧文、日本語はZen Kaku Gothic New） */
+html,
+body,
+.font-sans {
+  font-family: 'Plus Jakarta Sans', 'Zen Kaku Gothic New', sans-serif !important;
+}
+
+/* 2. テーマカラー変数（デフォルトは洗練されたダークスレート） */
+:root {
+  --theme-color: #1e293b;
+}
+
+/* テーマカラーを適用したいボタン・バッジ用ユーティリティ */
+.bg-theme {
+  background-color: var(--theme-color) !important;
+  color: #ffffff !important;
+}
+
+.text-theme {
+  color: var(--theme-color) !important;
+}
+
+.border-theme {
+  border-color: var(--theme-color) !important;
+}
+
+/* 3. AI感を消すための背景ベース（枠線ではなく背景色の差でカードを見せる） */
+body {
+  background-color: #f4f5f7;
+  color: #18181b;
+}
