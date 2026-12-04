@@ -170,7 +170,7 @@ export const BoothManagerModal: React.FC<BoothManagerModalProps> = ({
                   onClose();
                   onOpenLogin();
                 }}
-                className="px-5 py-2.5 bg-[#FF6B6B] hover:bg-[#ff5252] text-white font-bold rounded-xl text-xs shadow-md active:scale-95"
+                className="px-5 py-2.5 bg-theme hover:bg-[#ff5252] text-white font-bold rounded-xl text-xs shadow-md active:scale-95"
               >
                 ログイン画面を開く
               </button>
@@ -220,7 +220,7 @@ export const BoothManagerModal: React.FC<BoothManagerModalProps> = ({
                     onClick={() => handleLevelSelect(item.level as CongestionLevel)}
                     className={`p-2.5 rounded-xl text-left border-2 transition-all ${
                       congestion === item.level
-                        ? 'border-[#FF6B6B] bg-[#FFF0F0] text-[#FF6B6B] shadow-xs'
+                        ? 'border-[#FF6B6B] bg-[#FFF0F0] text-theme shadow-xs'
                         : 'border-slate-200 hover:border-slate-300 text-slate-700'
                     }`}
                   >
@@ -293,7 +293,7 @@ export const BoothManagerModal: React.FC<BoothManagerModalProps> = ({
                 <button
                   type="button"
                   onClick={handleSave}
-                  className="w-full py-3 bg-[#FF6B6B] hover:bg-[#ff5252] text-white font-black rounded-xl text-sm shadow-md transition-all active:scale-98 flex items-center justify-center gap-2"
+                  className="w-full py-3 bg-theme hover:bg-[#ff5252] text-white font-black rounded-xl text-sm shadow-md transition-all active:scale-98 flex items-center justify-center gap-2"
                 >
                   <Send className="w-4 h-4" />
                   <span>混雑状況を保存して全体に反映する</span>
