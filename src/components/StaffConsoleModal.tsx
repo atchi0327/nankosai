@@ -3729,43 +3729,8 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
 
               {/* 2. Global Portal Settings Form */}
               <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (!onUpdateSettings) return;
-
-                  const activeSlot = countdownsList.find((c) => c.id === activeCountdownId) || countdownsList[0];
-
-                  onUpdateSettings({
-                    siteTitle,
-                    logoText: siteLogoText.trim() || '祭',
-                    logoUrl: siteLogoUrl,
-                    themeColor,
-                    editionNumber: Number(editionNumber),
-                    subTitle,
-                    academicYear,
-                    footerTitle,
-                    footerSubtitle,
-                    votingFormUrl,
-                    votingButtonLabel,
-                    openHoursDay1,
-                    openHoursDay2,
-                    publicHours: `${openHoursDay1} / ${openHoursDay2}`,
-                    gymCustomName,
-                    courtyardCustomName,
-                    hallCustomName,
-                    gymOperationMode,
-                    courtyardOperationMode,
-                    hallOperationMode,
-                    activeCountdownId,
-                    countdownLabel: activeSlot?.title || '南高祭 開催まで',
-                    countdownTargetDate: activeSlot?.targetTime || '2026-07-11T09:00:00',
-                    countdowns: countdownsList,
-                    officialGuide: editableGuide
-                  });
-                  soundManager.playCelebration();
-                  setSettingsSuccess('全ポータル設定（開催時間・カウントダウン・基本情報）を保存・更新しました！');
-                  setTimeout(() => setSettingsSuccess(''), 3000);
-                }}
+                noValidate
+                onSubmit={(e) => e.preventDefault()}
                 className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-4"
               >
                 <div className="font-black text-slate-800 text-xs sm:text-sm flex items-center gap-1.5">
@@ -3825,7 +3790,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                         <span>ロゴ画像を選択</span>
                       </button>
 
-{siteLogoUrl && (
+                      {siteLogoUrl && (
                         <button
                           type="button"
                           onClick={() => setSiteLogoUrl(undefined)}
@@ -3854,7 +3819,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                       <label className="flex items-center gap-2 px-3 py-2 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer transition-colors">
                         <input
                           type="color"
-                          value={themeColor.startsWith('#') ? themeColor : '#1E293B'}
+                          value={(themeColor || '').startsWith('#') ? themeColor : '#1E293B'}
                           onChange={(e) => setThemeColor(e.target.value)}
                           className="w-7 h-7 rounded cursor-pointer border-0 bg-transparent p-0"
                         />
@@ -3871,7 +3836,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                         className="w-28 px-3 py-2 bg-slate-100 rounded-xl font-mono text-xs font-bold text-slate-800 uppercase focus:outline-none focus:ring-2 focus:ring-slate-400"
                       />
 
-                      {/* ワンクリック参考スウォッチ（AI感のない落ち着いた色味） */}
+                      {/* ワンクリック参考スウォッチ */}
                       <div className="flex items-center gap-1.5">
                         {[
                           { hex: '#18181B', name: 'モノトーン黒' },
@@ -3887,7 +3852,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                             onClick={() => setThemeColor(swatch.hex)}
                             style={{ backgroundColor: swatch.hex }}
                             className={`w-7 h-7 rounded-full transition-transform cursor-pointer ${
-                              themeColor.toUpperCase() === swatch.hex
+                              (themeColor || '').toUpperCase() === swatch.hex
                                 ? 'scale-110 ring-2 ring-offset-2 ring-slate-800'
                                 : 'opacity-80 hover:opacity-100'
                             }`}
@@ -3925,7 +3890,6 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                   <div>
                     <label className="font-black text-slate-700">サイトタイトル</label>
                     <input
-                      required
                       value={siteTitle}
                       onChange={(e) => setSiteTitle(e.target.value)}
                       className="w-full p-2 bg-white border border-slate-300 rounded-xl font-bold mt-1"
@@ -3936,7 +3900,6 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                     <label className="font-black text-slate-700">回数（数字）</label>
                     <input
                       type="number"
-                      required
                       value={editionNumber}
                       onChange={(e) => setEditionNumber(Number(e.target.value))}
                       className="w-full p-2 bg-white border border-slate-300 rounded-xl font-bold mt-1"
@@ -4007,7 +3970,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                   <div>
                     <label className="font-black text-slate-700">第1体育館標準運用モード</label>
                     <select
-                      value={hallOperationMode}
+                      value={gymOperationMode}
                       onChange={(e) => setGymOperationMode(e.target.value as any)}
                       className="w-full p-2 bg-white border border-slate-300 rounded-xl font-bold mt-1"
                     >
@@ -4128,7 +4091,7 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                             <div>
                               <input
                                 type="datetime-local"
-                                value={cd.targetTime}
+                                value={(cd.targetTime || '').slice(0, 16)}
                                 onChange={(e) => {
                                   const updated = countdownsList.map((item) =>
                                     item.id === cd.id ? { ...item, targetTime: e.target.value } : item
@@ -4147,14 +4110,52 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
 
                 <div className="flex justify-end pt-2">
                   <button
-                    type="submit"
+                    type="button"
+                    onClick={() => {
+                      if (!onUpdateSettings) return;
+
+                      const activeSlot =
+                        countdownsList.find((c) => c.id === activeCountdownId) || countdownsList[0];
+
+                      onUpdateSettings({
+                        siteTitle: siteTitle.trim() || '南高祭 公式ポータル',
+                        logoText: siteLogoText.trim() || '祭',
+                        logoUrl: siteLogoUrl,
+                        themeColor,
+                        showDecorativeEmojis,
+                        editionNumber: Number(editionNumber) || 74,
+                        subTitle,
+                        academicYear,
+                        footerTitle,
+                        footerSubtitle,
+                        votingFormUrl,
+                        votingButtonLabel,
+                        openHoursDay1,
+                        openHoursDay2,
+                        publicHours: `${openHoursDay1} / ${openHoursDay2}`,
+                        gymCustomName,
+                        courtyardCustomName,
+                        hallCustomName,
+                        gymOperationMode,
+                        courtyardOperationMode,
+                        hallOperationMode,
+                        activeCountdownId,
+                        countdownLabel: activeSlot?.title || '南高祭 開催まで',
+                        countdownTargetDate: activeSlot?.targetTime || '2026-07-11T09:00:00',
+                        countdowns: countdownsList,
+                        officialGuide: editableGuide,
+                      });
+                      soundManager.playCelebration();
+                      setSettingsSuccess('全ポータル設定（開催時間・カウントダウン・基本情報）を保存・更新しました！');
+                      setTimeout(() => setSettingsSuccess(''), 3000);
+                    }}
                     className="px-6 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-black rounded-xl shadow-xs transition-all cursor-pointer"
                   >
                     基本設定・開催時間・カウントダウンを保存
                   </button>
                 </div>
               </form>
-
+              
               {/* Official Rules & Guidelines Dynamic Editor */}
           <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-4">
             <div className="flex items-center justify-between">
