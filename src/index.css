@@ -10,4 +10,7 @@
     overflow: hidden;
     font-family: 'Plus Jakarta Sans', 'Zen Kaku Gothic New', sans-serif;
   }
+  .font-sans {
+  font-family: 'Plus Jakarta Sans', 'Zen Kaku Gothic New', sans-serif !important;
+  }
 }
