@@ -19,6 +19,22 @@ export interface ThemePalette {
   ringColor: string;
 }
 
+export const THEME_HEX_MAP: Record<PortalThemeColor, string> = {
+  coral: '#FF6B6B',
+  indigo: '#4F46E5',
+  emerald: '#059669',
+  amber: '#D97706',
+  rose: '#E11D48',
+};
+
+export function resolveThemeHex(themeColor?: string): string {
+  if (!themeColor) return '#1E293B';
+  if (themeColor in THEME_HEX_MAP) {
+    return THEME_HEX_MAP[themeColor as PortalThemeColor];
+  }
+  return themeColor;
+}
+
 export const THEME_PALETTES: Record<PortalThemeColor, ThemePalette> = {
   coral: {
     primaryBg: 'bg-[#FF6B6B]',
@@ -31,7 +47,7 @@ export const THEME_PALETTES: Record<PortalThemeColor, ThemePalette> = {
     heroGradient: 'from-[#FF6B6B] via-rose-500 to-amber-500',
     buttonGradient: 'from-[#FF6B6B] to-[#FF8E53]',
     progressFill: 'bg-[#FF6B6B]',
-    ringColor: 'ring-[#FF6B6B]'
+    ringColor: 'ring-[#FF6B6B]',
   },
   indigo: {
     primaryBg: 'bg-indigo-600',
@@ -44,7 +60,7 @@ export const THEME_PALETTES: Record<PortalThemeColor, ThemePalette> = {
     heroGradient: 'from-indigo-600 via-blue-600 to-sky-500',
     buttonGradient: 'from-indigo-600 to-sky-500',
     progressFill: 'bg-indigo-600',
-    ringColor: 'ring-indigo-600'
+    ringColor: 'ring-indigo-600',
   },
   emerald: {
     primaryBg: 'bg-emerald-600',
@@ -57,7 +73,7 @@ export const THEME_PALETTES: Record<PortalThemeColor, ThemePalette> = {
     heroGradient: 'from-emerald-600 via-teal-600 to-cyan-600',
     buttonGradient: 'from-emerald-600 to-teal-500',
     progressFill: 'bg-emerald-600',
-    ringColor: 'ring-emerald-600'
+    ringColor: 'ring-emerald-600',
   },
   amber: {
     primaryBg: 'bg-amber-600',
@@ -70,7 +86,7 @@ export const THEME_PALETTES: Record<PortalThemeColor, ThemePalette> = {
     heroGradient: 'from-amber-600 via-orange-500 to-yellow-500',
     buttonGradient: 'from-amber-500 to-orange-500',
     progressFill: 'bg-amber-500',
-    ringColor: 'ring-amber-500'
+    ringColor: 'ring-amber-500',
   },
   rose: {
     primaryBg: 'bg-pink-600',
@@ -83,13 +99,27 @@ export const THEME_PALETTES: Record<PortalThemeColor, ThemePalette> = {
     heroGradient: 'from-pink-600 via-fuchsia-600 to-purple-600',
     buttonGradient: 'from-pink-600 to-purple-500',
     progressFill: 'bg-pink-600',
-    ringColor: 'ring-pink-600'
-  }
+    ringColor: 'ring-pink-600',
+  },
+};
+
+const CUSTOM_CSS_VAR_PALETTE: ThemePalette = {
+  primaryBg: 'bg-theme',
+  primaryHoverBg: 'hover:bg-theme-dark',
+  primaryText: 'text-theme',
+  primaryBorder: 'border-theme',
+  softBg: 'bg-theme-soft',
+  softText: 'text-theme',
+  softBorder: 'border-theme-soft',
+  heroGradient: 'from-[var(--theme-color)] to-[var(--theme-color)]',
+  buttonGradient: 'from-[var(--theme-color)] to-[var(--theme-color)]',
+  progressFill: 'bg-theme',
+  ringColor: 'ring-theme',
 };
 
 export function getThemePalette(themeColor?: string): ThemePalette {
   if (themeColor && themeColor in THEME_PALETTES) {
     return THEME_PALETTES[themeColor as PortalThemeColor];
   }
-  return THEME_PALETTES.coral;
+  return CUSTOM_CSS_VAR_PALETTE;
 }
