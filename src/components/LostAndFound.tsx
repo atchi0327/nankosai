@@ -145,9 +145,9 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1">
             <h2 className="text-base sm:text-lg font-black text-[#2F2F2F] flex items-center gap-2">
-              <PackageSearch className="w-6 h-6 text-[#FF6B6B]" />
+              <PackageSearch className="w-6 h-6 text-theme" />
               <span>忘れ物・落とし物センター</span>
-              <span className="text-xs font-black bg-[#FFF0F0] text-[#FF6B6B] px-3 py-1 rounded-full border border-[#FF6B6B]/30">
+              <span className="text-xs font-black bg-[#FFF0F0] text-theme px-3 py-1 rounded-full border border-[#FF6B6B]/30">
                 保管中: {storedCount}件
               </span>
             </h2>
@@ -304,7 +304,7 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({
                   {/* Location Details */}
                   <div className="space-y-1.5 bg-[#F7FFF7] p-3 rounded-2xl border border-[#4ECDC4]/30 text-xs">
                     <div className="flex items-center gap-2 text-slate-700">
-                      <MapPin className="w-3.5 h-3.5 text-[#FF6B6B] shrink-0" />
+                      <MapPin className="w-3.5 h-3.5 text-theme shrink-0" />
                       <span>
                         <strong className="text-[#2F2F2F]">拾得場所:</strong> {item.foundLocation}
                       </span>
@@ -479,7 +479,7 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="w-2/3 py-2.5 bg-[#FF6B6B] hover:bg-[#ff5252] text-white font-black rounded-xl text-xs shadow-md transition-all active:scale-98"
+                  className="w-2/3 py-2.5 bg-theme hover:bg-[#ff5252] text-white font-black rounded-xl text-xs shadow-md transition-all active:scale-98"
                 >
                   拾得物を登録する
                 </button>
