@@ -15,25 +15,36 @@
   }
 }
 
-/* 1. フォントの統一（英数字は欧文、日本語はZen Kaku Gothic New） */
+/* 1. フォントの統一 */
 html,
 body,
 .font-sans {
   font-family: 'Plus Jakarta Sans', 'Zen Kaku Gothic New', sans-serif !important;
 }
 
-/* 2. テーマカラー変数（デフォルトは洗練されたダークスレート） */
+/* 2. テーマカラー変数と自動濃淡ユーティリティ */
 :root {
   --theme-color: #1e293b;
 }
 
-/* テーマカラーを適用したいボタン・バッジ用ユーティリティ */
 .bg-theme {
   background-color: var(--theme-color) !important;
   color: #ffffff !important;
 }
 
+.hover\:bg-theme-dark:hover {
+  background-color: color-mix(in srgb, var(--theme-color) 85%, #000000) !important;
+}
+
+.bg-theme-soft {
+  background-color: color-mix(in srgb, var(--theme-color) 10%, #ffffff) !important;
+}
+
 .text-theme {
+  color: var(--theme-color) !important;
+}
+
+.hover\:text-theme:hover {
   color: var(--theme-color) !important;
 }
 
@@ -41,7 +52,16 @@ body,
   border-color: var(--theme-color) !important;
 }
 
-/* 3. AI感を消すための背景ベース（枠線ではなく背景色の差でカードを見せる） */
+.border-theme-soft {
+  border-color: color-mix(in srgb, var(--theme-color) 30%, transparent) !important;
+}
+
+.ring-theme:focus,
+.focus\:ring-theme:focus {
+  --tw-ring-color: var(--theme-color) !important;
+}
+
+/* 3. 背景ベース */
 body {
   background-color: #f4f5f7;
   color: #18181b;
