@@ -100,7 +100,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
                   soundManager.playPop();
                   onMarkAllAsRead();
                 }}
-                className="text-xs font-bold text-[#FF6B6B] hover:text-[#ff5252] flex items-center gap-1 cursor-pointer"
+                className="text-xs font-bold text-theme hover:text-[#ff5252] flex items-center gap-1 cursor-pointer"
               >
                 <CheckCheck className="w-3.5 h-3.5" />
                 <span>すべて既読にする</span>
