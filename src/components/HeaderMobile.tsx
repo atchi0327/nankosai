@@ -1,6 +1,7 @@
 import React from 'react';
 import { Menu, Bell, ShieldCheck, Store, Lock, KeyRound } from 'lucide-react';
 import { UserSession } from '../types';
+import { resolveThemeHex } from '../utils/themeColors';
 
 interface HeaderMobileProps {
   onOpenMenu?: () => void;
@@ -69,28 +70,20 @@ export const HeaderMobile: React.FC<HeaderMobileProps> = ({
       ? '落とし物'
       : '南高祭ポータル');
 
-  const mobileHeaderThemeMap: Record<string, string> = {
-    coral: 'bg-[#FF6B6B] border-[#4ECDC4]',
-    indigo: 'bg-indigo-600 border-sky-400',
-    emerald: 'bg-emerald-600 border-amber-300',
-    amber: 'bg-amber-600 border-orange-300',
-    rose: 'bg-pink-600 border-purple-300'
-  };
-  const headerThemeClass =
-    mobileHeaderThemeMap[settings?.themeColor || 'coral'] ||
-    mobileHeaderThemeMap.coral;
+  const themeHex = resolveThemeHex(settings?.themeColor);
 
   return (
     <header
-      className={`lg:hidden sticky top-0 z-20 ${headerThemeClass} text-white shadow-md border-b-4`}
+      style={{ backgroundColor: themeHex }}
+      className="lg:hidden sticky top-0 z-20 text-white shadow-sm"
     >
       <div className="px-3 sm:px-4 h-14 flex items-center justify-between gap-2">
-        {/* Left: Hamburger menu (タブレット幅のみ表示・スマホ幅は上下ナビのため非表示) + Logo */}
+        {/* Left: Hamburger menu + Logo */}
         <div className="flex items-center gap-2 min-w-0">
           <button
             id="mobile-menu-toggle-btn"
             onClick={handleToggleMenu}
-            className="hidden md:flex p-2 -ml-1 rounded-xl bg-white/20 hover:bg-white/30 text-white items-center gap-1.5 active:scale-95 transition-all"
+            className="hidden md:flex p-2 -ml-1 rounded-xl bg-white/15 hover:bg-white/25 text-white items-center gap-1.5 active:scale-95 transition-all"
             aria-label="メニューを開く"
           >
             <Menu className="w-5 h-5 text-white" />
@@ -98,7 +91,10 @@ export const HeaderMobile: React.FC<HeaderMobileProps> = ({
           </button>
 
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-8 h-8 rounded-full bg-white text-[#FF6B6B] font-black flex items-center justify-center text-sm shadow-xs shrink-0 overflow-hidden">
+            <div
+              style={{ color: themeHex }}
+              className="w-8 h-8 rounded-full bg-white font-black flex items-center justify-center text-sm shadow-xs shrink-0 overflow-hidden"
+            >
               {settings?.logoUrl ? (
                 <img
                   src={settings.logoUrl}
@@ -113,7 +109,7 @@ export const HeaderMobile: React.FC<HeaderMobileProps> = ({
               <span className="font-black text-sm tracking-tight text-white block truncate">
                 {settings?.siteTitle || '南高祭ポータル'}
               </span>
-              <span className="text-[10px] text-white/90 font-bold block -mt-0.5 truncate">
+              <span className="text-[10px] text-white/85 font-bold block -mt-0.5 truncate">
                 {displayTabTitle}
               </span>
             </div>
@@ -126,12 +122,12 @@ export const HeaderMobile: React.FC<HeaderMobileProps> = ({
           <button
             id="mobile-notifications-btn"
             onClick={onOpenNotifications}
-            className="relative p-2 rounded-xl bg-white/20 hover:bg-white/30 text-white active:scale-95 transition-all"
+            className="relative p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white active:scale-95 transition-all"
             aria-label="お知らせ"
           >
             <Bell className="w-5 h-5" />
             {totalUnread > 0 && (
-              <span className="absolute -top-1 -right-1 px-1.5 py-0.5 bg-[#FFE66D] text-[#8B4513] text-[10px] font-black rounded-full shadow-xs border border-[#8B4513]/20">
+              <span className="absolute -top-1 -right-1 px-1.5 py-0.5 bg-amber-300 text-slate-900 text-[10px] font-black rounded-full shadow-xs">
                 {totalUnread}
               </span>
             )}
@@ -140,14 +136,13 @@ export const HeaderMobile: React.FC<HeaderMobileProps> = ({
           {/* Auth indicator */}
           {currentUser ? (
             <>
-              {/* 関係者ツールを開く */}
               <button
                 onClick={handleAuthAction}
                 className="p-2 rounded-xl bg-emerald-500 text-white font-black text-xs flex items-center gap-1 shadow-xs active:scale-95"
                 title={currentUser.name || '関係者ツール'}
               >
                 {currentUser.role === 'admin' ? (
-                  <ShieldCheck className="w-4 h-4 text-[#FFE66D]" />
+                  <ShieldCheck className="w-4 h-4 text-amber-200" />
                 ) : (
                   <Store className="w-4 h-4 text-white" />
                 )}
@@ -156,10 +151,9 @@ export const HeaderMobile: React.FC<HeaderMobileProps> = ({
                 </span>
               </button>
 
-              {/* アカウント追加・パスワード変更 */}
               <button
                 onClick={onOpenLogin}
-                className="p-2 rounded-xl bg-white/20 hover:bg-white/30 text-white active:scale-95 transition-all"
+                className="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white active:scale-95 transition-all"
                 title={
                   currentUser.role === 'admin'
                     ? 'アカウント追加・パスワード変更'
@@ -167,16 +161,16 @@ export const HeaderMobile: React.FC<HeaderMobileProps> = ({
                 }
                 aria-label="アカウント管理・パスワード変更"
               >
-                <KeyRound className="w-4 h-4 text-[#FFE66D]" />
+                <KeyRound className="w-4 h-4 text-amber-200" />
               </button>
             </>
           ) : (
             <button
               onClick={onOpenLogin}
-              className="p-2 rounded-xl bg-white/20 hover:bg-white/30 text-white active:scale-95 transition-all"
+              className="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white active:scale-95 transition-all"
               title="関係者ログイン"
             >
-              <Lock className="w-4 h-4 text-[#FFE66D]" />
+              <Lock className="w-4 h-4 text-amber-200" />
             </button>
           )}
         </div>
