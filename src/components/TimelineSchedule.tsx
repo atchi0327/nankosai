@@ -212,7 +212,7 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="演目名・出演者・ジャンル・演奏曲目を検索"
-            className="w-full pl-11 pr-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-hidden focus:ring-2 focus:ring-[#FF6B6B]"
+            className="w-full pl-11 pr-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-hidden focus:ring-2 focus:ring-theme"
           />
           {searchQuery && (
             <button
@@ -288,7 +288,7 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
 
       {/* 4. TIMELINE CARDS LIST */}
       {filteredEvents.length === 0 ? (
-        <div className="p-12 text-center bg-white rounded-2xl border border-slate-200 space-y-2">
+        <div className="p-12 text-center bg-white rounded-2xl shadow-xs space-y-2">
           <Clock className="w-10 h-10 text-slate-300 mx-auto" />
           <div className="text-base font-bold text-slate-700">公演が見つかりませんでした</div>
           <p className="text-xs text-slate-400">検索条件やステージ会場の絞り込みを変更してお試しください。</p>
@@ -320,7 +320,7 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
                   {/* Time & Venue Column */}
                   <div className="shrink-0 space-y-1">
                     <div className="flex items-center gap-1.5 font-mono text-base sm:text-lg font-black text-slate-900">
-                      <Clock className="w-4 h-4 text-[#FF6B6B]" />
+                      <Clock className="w-4 h-4 text-theme" />
                       <span>{event.startTime}</span>
                       <span className="text-slate-400 text-xs">〜</span>
                       <span className="text-slate-600 text-sm">{event.endTime}</span>
