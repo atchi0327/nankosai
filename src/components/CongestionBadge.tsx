@@ -15,51 +15,51 @@ export const getCongestionConfig = (level: CongestionLevel) => {
       return {
         label: '空いている',
         sublabel: 'すぐにご案内できます',
-        bgColor: 'bg-[#E8F8F5] text-[#00796B] border-2 border-[#4ECDC4]',
-        dotColor: 'bg-[#4ECDC4]',
+        bgColor: 'bg-emerald-50 text-emerald-800',
+        dotColor: 'bg-emerald-500',
         pinColor: '#10B981',
         icon: CheckCircle2,
-        lightBg: 'bg-[#4ECDC4]/15'
+        lightBg: 'bg-emerald-500/15'
       };
     case 'moderate':
       return {
         label: 'やや混雑',
         sublabel: '少しお待ちいただきます',
-        bgColor: 'bg-[#FFFDE7] text-[#8B4513] border-2 border-[#FFE66D]',
-        dotColor: 'bg-[#FBC02D]',
+        bgColor: 'bg-amber-50 text-amber-800',
+        dotColor: 'bg-amber-400',
         pinColor: '#F59E0B',
         icon: Users,
-        lightBg: 'bg-[#FFE66D]/20'
+        lightBg: 'bg-amber-400/20'
       };
     case 'crowded':
       return {
         label: '混雑中',
         sublabel: '現在混み合っています',
-        bgColor: 'bg-[#FFF3E0] text-[#E65100] border-2 border-[#FFA07A]',
-        dotColor: 'bg-[#FF7043]',
+        bgColor: 'bg-orange-50 text-orange-800',
+        dotColor: 'bg-orange-500',
         pinColor: '#EF4444',
         icon: Users,
-        lightBg: 'bg-[#FFA07A]/20'
+        lightBg: 'bg-orange-500/20'
       };
     case 'very_crowded':
       return {
         label: '大行列',
         sublabel: 'かなりお待ちいただきます',
-        bgColor: 'bg-[#FFF0F0] text-[#C62828] border-2 border-[#FF6B6B]',
-        dotColor: 'bg-theme',
+        bgColor: 'bg-rose-50 text-rose-800',
+        dotColor: 'bg-rose-600',
         pinColor: '#DC2626',
         icon: AlertCircle,
-        lightBg: 'bg-theme/20'
+        lightBg: 'bg-rose-600/20'
       };
     case 'sold_out':
       return {
         label: '完売 / 終了',
         sublabel: '本日の提供・公開終了',
-        bgColor: 'bg-[#F3E5F5] text-[#6A1B9A] border-2 border-[#BA68C8]',
-        dotColor: 'bg-[#AB47BC]',
+        bgColor: 'bg-slate-100 text-slate-600',
+        dotColor: 'bg-slate-400',
         pinColor: '#64748B',
         icon: Sparkles,
-        lightBg: 'bg-[#BA68C8]/20'
+        lightBg: 'bg-slate-400/20'
       };
   }
 };
@@ -72,7 +72,7 @@ export const CongestionBadge: React.FC<CongestionBadgeProps> = ({
   const Icon = config.icon;
 
   const sizeClasses = {
-    sm: 'px-2.5 py-0.5 text-xs font-bold gap-1.5',
+    sm: 'px-2.5 py-1 text-xs font-bold gap-1.5',
     md: 'px-3 py-1 text-xs sm:text-sm font-bold gap-2',
     lg: 'px-4 py-1.5 text-sm sm:text-base font-extrabold gap-2.5'
   };
@@ -80,14 +80,14 @@ export const CongestionBadge: React.FC<CongestionBadgeProps> = ({
   return (
     <div
       id={`congestion-badge-${level}`}
-      className={`inline-flex items-center rounded-full ${config.bgColor} ${sizeClasses[size]} shadow-xs transition-all`}
+      className={`inline-flex items-center rounded-full ${config.bgColor} ${sizeClasses[size]} transition-all`}
     >
-      <span className="relative flex h-2.5 w-2.5">
+      <span className="relative flex h-2 w-2">
         <span
           className={`animate-ping absolute inline-flex h-full w-full rounded-full ${config.dotColor} opacity-75`}
         ></span>
         <span
-          className={`relative inline-flex rounded-full h-2.5 w-2.5 ${config.dotColor}`}
+          className={`relative inline-flex rounded-full h-2 w-2 ${config.dotColor}`}
         ></span>
       </span>
       <Icon
