@@ -326,7 +326,21 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   const [siteTitle, setSiteTitle] = useState(settings?.siteTitle || '第74回南高祭 公式ポータル');
   const [siteLogoText, setSiteLogoText] = useState(settings?.logoText || '祭');
   const [siteLogoUrl, setSiteLogoUrl] = useState<string | undefined>(settings?.logoUrl);
-  const [themeColor, setThemeColor] = useState<'coral' | 'indigo' | 'emerald' | 'amber' | 'rose'>(settings?.themeColor || 'coral');
+  const [themeColor, setThemeColor] = useState<string>(() => {
+  const presets: Record<string, string> = {
+    coral: '#FF6B6B',
+    indigo: '#4F46E5',
+    emerald: '#059669',
+    amber: '#D97706',
+    rose: '#E11D48',
+  };
+  const raw = settings?.themeColor;
+  if (!raw) return '#1E293B';
+  return presets[raw] || raw;
+});
+const [showDecorativeEmojis, setShowDecorativeEmojis] = useState<boolean>(
+  settings?.showDecorativeEmojis ?? false
+);
   const siteLogoInputRef = useRef<HTMLInputElement>(null);
   const [editionNumber, setEditionNumber] = useState(settings?.editionNumber || 74);
   const [subTitle, setSubTitle] = useState(settings?.subTitle || '南じゃもんじゃ');
@@ -3824,34 +3838,86 @@ const [votingFormUrl, setVotingFormUrl] = useState(settings?.votingFormUrl || se
                   </div>
                 </div>
 
-                {/* Theme Color Setting */}
-                <div className="p-3 bg-white border border-slate-200 rounded-xl space-y-2">
-                  <label className="font-black text-slate-700 flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4 text-teal-600" />
-                    <span>ポータル全体のテーマカラー</span>
-                  </label>
-                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                    {[
-                      { id: 'coral', label: 'コーラル＆ミント', dot: 'bg-[#FF6B6B]' },
-                      { id: 'indigo', label: 'インディゴブルー', dot: 'bg-indigo-600' },
-                      { id: 'emerald', label: 'エメラルドグリーン', dot: 'bg-emerald-600' },
-                      { id: 'amber', label: 'サンセットアンバー', dot: 'bg-amber-500' },
-                      { id: 'rose', label: 'ローズ＆パープル', dot: 'bg-pink-600' }
-                    ].map((c) => (
-                      <button
-                        key={c.id}
-                        type="button"
-                        onClick={() => setThemeColor(c.id as any)}
-                        className={`p-2 rounded-xl border-2 text-xs font-black flex items-center gap-2 transition-all cursor-pointer ${
-                          themeColor === c.id
-                            ? 'border-slate-900 bg-slate-100 text-slate-900 shadow-xs'
-                            : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                        }`}
-                      >
-                        <span className={`w-3.5 h-3.5 rounded-full shrink-0 ${c.dot}`} />
-                        <span className="truncate">{c.label}</span>
-                      </button>
-                    ))}
+                {/* Theme Color & Visual Style Setting */}
+                <div className="p-4 bg-white rounded-2xl shadow-xs space-y-4">
+                  <div className="space-y-2">
+                    <label className="font-black text-slate-800 flex items-center justify-between">
+                      <span>ポータル全体のメインカラー（自由指定）</span>
+                      <span className="text-[11px] font-mono text-slate-500 uppercase">{themeColor}</span>
+                    </label>
+                    <p className="text-[11px] text-slate-500">
+                      パンフレットやポスターのテーマカラーに合わせて自由に選択できます（単色＋モノトーン構成が最も洗練されます）。
+                    </p>
+
+                    <div className="flex flex-wrap items-center gap-3 pt-1">
+                      {/* カラーピッカー本体 */}
+                      <label className="flex items-center gap-2 px-3 py-2 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer transition-colors">
+                        <input
+                          type="color"
+                          value={themeColor.startsWith('#') ? themeColor : '#1E293B'}
+                          onChange={(e) => setThemeColor(e.target.value)}
+                          className="w-7 h-7 rounded cursor-pointer border-0 bg-transparent p-0"
+                        />
+                        <span className="text-xs font-bold text-slate-800">色を選ぶ</span>
+                      </label>
+
+                      {/* HEXカラーコード直接入力 */}
+                      <input
+                        type="text"
+                        value={themeColor}
+                        onChange={(e) => setThemeColor(e.target.value)}
+                        placeholder="#1E293B"
+                        maxLength={7}
+                        className="w-28 px-3 py-2 bg-slate-100 rounded-xl font-mono text-xs font-bold text-slate-800 uppercase focus:outline-none focus:ring-2 focus:ring-slate-400"
+                      />
+
+                      {/* ワンクリック参考スウォッチ（AI感のない落ち着いた色味） */}
+                      <div className="flex items-center gap-1.5">
+                        {[
+                          { hex: '#18181B', name: 'モノトーン黒' },
+                          { hex: '#1D4ED8', name: 'ロイヤルブルー' },
+                          { hex: '#0F766E', name: 'ディープティール' },
+                          { hex: '#B91C1C', name: 'クリムゾンレッド' },
+                          { hex: '#4338CA', name: 'インディゴ' },
+                        ].map((swatch) => (
+                          <button
+                            key={swatch.hex}
+                            type="button"
+                            title={swatch.name}
+                            onClick={() => setThemeColor(swatch.hex)}
+                            style={{ backgroundColor: swatch.hex }}
+                            className={`w-7 h-7 rounded-full transition-transform cursor-pointer ${
+                              themeColor.toUpperCase() === swatch.hex
+                                ? 'scale-110 ring-2 ring-offset-2 ring-slate-800'
+                                : 'opacity-80 hover:opacity-100'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 装飾絵文字の表示ON/OFFスイッチ */}
+                  <div className="pt-3 flex items-center justify-between gap-3 bg-slate-50 p-3 rounded-xl">
+                    <div>
+                      <div className="font-black text-slate-800 text-xs">
+                        装飾用の絵文字表示（カテゴリ・混雑度など）
+                      </div>
+                      <div className="text-[11px] text-slate-500 mt-0.5">
+                        OFFにすると絵文字を非表示にし、シンプルなドットと文字だけのデザインになります
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowDecorativeEmojis((prev) => !prev)}
+                      className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer shrink-0 ${
+                        showDecorativeEmojis
+                          ? 'bg-slate-800 text-white'
+                          : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
+                      }`}
+                    >
+                      {showDecorativeEmojis ? 'ON（表示する）' : 'OFF（シンプル表示）'}
+                    </button>
                   </div>
                 </div>
 
