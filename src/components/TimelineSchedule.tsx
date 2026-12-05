@@ -11,9 +11,10 @@ import {
   ChevronDown,
   ChevronUp,
   Info,
-  BookOpen
+  BookOpen,
+  Megaphone
 } from 'lucide-react';
-import { getThemePalette } from '../utils/themeColors';
+import { getThemePalette, decorEmoji } from '../utils/themeColors';
 import { FESTIVAL_OFFICIAL_GUIDE } from '../data/initialData';
 
 interface TimelineScheduleProps {
@@ -39,18 +40,20 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
   const [onlyMySchedule, setOnlyMySchedule] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [showRulesBanner, setShowRulesBanner] = useState<boolean>(false);
+
+  const showEmoji = Boolean(settings?.showDecorativeEmojis);
   const theme = getThemePalette(settings?.themeColor);
 
   const activeEventRef = useRef<HTMLDivElement | null>(null);
 
-  const categories: { id: string; label: string }[] = [
+  const categories: { id: string; label: string; emoji?: string }[] = [
     { id: 'all', label: '全ジャンル' },
-    { id: '吹奏楽', label: '🎺 吹奏楽' },
-    { id: 'バンド', label: '🎸 バンド' },
-    { id: 'ダンス', label: '💃 ダンス' },
-    { id: 'ダンスと歌', label: '🎤 ダンスと歌' },
-    { id: 'ボイパ', label: '🎙️ ボイパ' },
-    { id: '漫才', label: '🎭 漫才' }
+    { id: '吹奏楽', label: '吹奏楽', emoji: '🎺' },
+    { id: 'バンド', label: 'バンド', emoji: '🎸' },
+    { id: 'ダンス', label: 'ダンス', emoji: '💃' },
+    { id: 'ダンスと歌', label: 'ダンスと歌', emoji: '🎤' },
+    { id: 'ボイパ', label: 'ボイパ', emoji: '🎙️' },
+    { id: '漫才', label: '漫才', emoji: '🎭' }
   ];
 
   const currentInProgressEvent = useMemo(() => {
@@ -99,12 +102,12 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
     <div className="space-y-5 animate-fade-in">
       {/* 1. DAY SWITCHER & CURRENTLY IN-PROGRESS QUICK JUMP */}
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="inline-flex p-1 rounded-2xl bg-slate-200/80 border border-slate-300 shadow-xs">
+        <div className="inline-flex p-1 rounded-2xl bg-slate-200/70">
           <button
             onClick={() => setSelectedDay(1)}
-            className={`px-5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all ${
+            className={`px-5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${
               selectedDay === 1
-                ? `${theme.primaryBg} text-white shadow-md`
+                ? `${theme.primaryBg} text-white shadow-xs`
                 : 'text-slate-700 hover:text-slate-900'
             }`}
           >
@@ -112,9 +115,9 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
           </button>
           <button
             onClick={() => setSelectedDay(2)}
-            className={`px-5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all ${
+            className={`px-5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${
               selectedDay === 2
-                ? `${theme.primaryBg} text-white shadow-md`
+                ? `${theme.primaryBg} text-white shadow-xs`
                 : 'text-slate-700 hover:text-slate-900'
             }`}
           >
@@ -124,10 +127,10 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
 
         {/* Live Broadcast Indicator */}
         {currentInProgressEvent && (
-          <div className="flex items-center gap-2 bg-red-50 border border-red-200 px-3.5 py-1.5 rounded-xl text-xs font-black text-red-700">
-            <span className="flex h-2.5 w-2.5 relative">
+          <div className="flex items-center gap-2 bg-red-50 px-3.5 py-1.5 rounded-xl text-xs font-black text-red-700">
+            <span className="flex h-2 w-2 relative">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-600"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-red-600"></span>
             </span>
             <span>現在開演中：{currentInProgressEvent.title}</span>
           </div>
@@ -135,13 +138,13 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
       </div>
 
       {/* 2. RECTANGULAR VENUE SEGMENTED CONTROL */}
-      <div className="w-full bg-white rounded-2xl p-2 border-2 border-slate-300 shadow-xs">
+      <div className="w-full bg-white rounded-2xl p-1.5 shadow-xs">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
           <button
             onClick={() => setSelectedVenue('all')}
-            className={`py-3 px-2 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer ${
+            className={`py-2.5 px-3 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer ${
               selectedVenue === 'all'
-                ? `${theme.primaryBg} text-white shadow-md`
+                ? `${theme.primaryBg} text-white shadow-xs`
                 : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
@@ -149,23 +152,25 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
           </button>
           <button
             onClick={() => setSelectedVenue('gym1')}
-            className={`py-3 px-2 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer ${
+            className={`py-2.5 px-3 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer ${
               selectedVenue === 'gym1'
-                ? `${theme.primaryBg} text-white shadow-md`
+                ? `${theme.primaryBg} text-white shadow-xs`
                 : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
-            🏟️ {settings?.gymCustomName || '第1体育館'}
+            {decorEmoji('🏟️', showEmoji)}
+            {settings?.gymCustomName || '第1体育館'}
           </button>
           <button
             onClick={() => setSelectedVenue('hall')}
-            className={`py-3 px-2 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer ${
+            className={`py-2.5 px-3 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer ${
               selectedVenue === 'hall'
-                ? `${theme.primaryBg} text-white shadow-md`
+                ? `${theme.primaryBg} text-white shadow-xs`
                 : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
-            🎤 {settings?.hallCustomName || '1Fホール（ストリートパフォーマンス）'}
+            {decorEmoji('🎤', showEmoji)}
+            {settings?.hallCustomName || '1Fホール（ストリートパフォーマンス）'}
           </button>
         </div>
       </div>
@@ -185,7 +190,7 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
 
         if (activeMode === 'paused') {
           return (
-            <div className="p-3.5 rounded-2xl bg-red-50 border-2 border-red-400 text-red-900 text-xs sm:text-sm font-black flex items-center gap-2.5 animate-pulse">
+            <div className="p-3.5 rounded-2xl bg-red-50 text-red-900 text-xs sm:text-sm font-black flex items-center gap-2.5">
               <AlertTriangle className="w-5 h-5 text-red-600 shrink-0" />
               <span>現在「{venueTitle}」のステージ進行は一時停止中です。再開まで今しばらくお待ちください。</span>
             </div>
@@ -193,8 +198,8 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
         }
         if (activeMode === 'auto_schedule') {
           return (
-            <div className="px-4 py-2.5 rounded-xl bg-teal-50 border border-teal-200 text-teal-900 text-xs font-bold flex items-center gap-2">
-              <Clock className="w-4 h-4 text-teal-600 shrink-0" />
+            <div className="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold flex items-center gap-2">
+              <Clock className="w-4 h-4 text-theme shrink-0" />
               <span>「{venueTitle}」は現在、定刻スケジュール通りに自動進行しています。</span>
             </div>
           );
@@ -203,7 +208,7 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
       })()}
 
       {/* 3. SEARCH & CATEGORY PILLS */}
-      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4">
+      <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
         {/* Fuzzy Search Input */}
         <div className="relative">
           <Search className="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -212,12 +217,12 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="演目名・出演者・ジャンル・演奏曲目を検索"
-            className="w-full pl-11 pr-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-hidden focus:ring-2 focus:ring-theme"
+            className="w-full pl-11 pr-4 py-3 rounded-xl bg-slate-100/80 text-sm focus:outline-hidden focus:ring-2 focus:ring-theme focus:bg-white transition-colors"
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 hover:text-slate-600 bg-slate-200 px-2 py-0.5 rounded-md"
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500 hover:text-slate-700 bg-slate-200/80 px-2 py-0.5 rounded-md"
             >
               クリア
             </button>
@@ -230,24 +235,24 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
             <button
               key={cat.id}
               onClick={() => setSelectedCategory(cat.id)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                 selectedCategory === cat.id
-                  ? `${theme.primaryBg} text-white shadow-xs scale-105`
+                  ? `${theme.primaryBg} text-white shadow-xs`
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
-              {cat.label}
+              {cat.emoji ? `${decorEmoji(cat.emoji, showEmoji)}${cat.label}` : cat.label}
             </button>
           ))}
         </div>
 
         {/* Action Toggle (My Schedule / Rules) */}
-        <div className="flex items-center justify-between pt-2 border-t border-slate-100 flex-wrap gap-2">
+        <div className="flex items-center justify-between pt-1 flex-wrap gap-2">
           <button
             onClick={() => setOnlyMySchedule(!onlyMySchedule)}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
               onlyMySchedule
-                ? 'bg-amber-100 text-amber-900 border border-amber-300 shadow-xs'
+                ? 'bg-amber-100 text-amber-900'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
@@ -259,26 +264,26 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
 
           <button
             onClick={() => setShowRulesBanner(!showRulesBanner)}
-            className="text-xs font-bold text-slate-500 hover:text-slate-800 flex items-center gap-1"
+            className="text-xs font-bold text-slate-500 hover:text-slate-800 flex items-center gap-1 cursor-pointer"
           >
-            <BookOpen className="w-4 h-4 text-indigo-500" />
+            <BookOpen className="w-4 h-4 text-theme" />
             <span>観覧マナー・撮影ルール</span>
             {showRulesBanner ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
         </div>
 
         {showRulesBanner && (
-          <div className="p-4 rounded-xl bg-indigo-50/60 border border-indigo-100 space-y-2 text-xs text-indigo-900">
-            <div className="font-extrabold flex items-center gap-1.5">
-              <Info className="w-4 h-4 text-indigo-600" />
+          <div className="p-4 rounded-xl bg-slate-50 space-y-2 text-xs text-slate-800">
+            <div className="font-extrabold flex items-center gap-1.5 text-slate-900">
+              <Info className="w-4 h-4 text-theme" />
               <span>
                 ステージ観覧マナーのお願い（第{settings?.editionNumber || 74}回南高祭運営委員会）
               </span>
             </div>
-            <ul className="list-disc list-inside space-y-1 text-indigo-800">
+            <ul className="list-disc list-inside space-y-1 text-slate-600">
               {(settings?.officialGuide?.stageRules || FESTIVAL_OFFICIAL_GUIDE.stageRules).map((rule, idx) => (
                 <li key={idx}>
-                  <strong>{rule.title}:</strong> {rule.desc}
+                  <strong className="text-slate-800">{rule.title}:</strong> {rule.desc}
                 </li>
               ))}
             </ul>
@@ -308,12 +313,12 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
               <div
                 key={event.id}
                 ref={isInProgress ? activeEventRef : null}
-                className={`bg-white rounded-2xl border transition-all overflow-hidden p-4 sm:p-5 shadow-xs hover:shadow-md ${
+                className={`bg-white rounded-2xl transition-all overflow-hidden p-4 sm:p-5 shadow-xs hover:shadow-md ${
                   isInProgress
-                    ? 'border-2 border-red-500 ring-2 ring-red-100'
+                    ? 'ring-2 ring-red-500'
                     : isEnded
-                    ? 'border-slate-200 opacity-70 bg-slate-50/50'
-                    : 'border-slate-200'
+                    ? 'opacity-65 bg-slate-50/80'
+                    : ''
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
@@ -326,7 +331,7 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
                       <span className="text-slate-600 text-sm">{event.endTime}</span>
                     </div>
                     <div className="flex items-center gap-1 text-xs font-bold text-slate-600">
-                      <MapPin className="w-3.5 h-3.5 text-indigo-500" />
+                      <MapPin className="w-3.5 h-3.5 text-theme" />
                       <span>{getVenueDisplayName(event)}</span>
                     </div>
                   </div>
@@ -336,10 +341,10 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
                     <span
                       className={`text-xs font-black px-3 py-1 rounded-full ${
                         isInProgress
-                          ? 'bg-red-500 text-white animate-pulse'
+                          ? 'bg-red-500 text-white'
                           : isEnded
                           ? 'bg-slate-200 text-slate-600'
-                          : 'bg-emerald-100 text-emerald-800'
+                          : 'bg-emerald-50 text-emerald-700'
                       }`}
                     >
                       {isInProgress ? '● 開演中' : isEnded ? '終演' : '開演予定'}
@@ -358,19 +363,20 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
                             e.stopPropagation();
                             onEditStageEvent(event.id);
                           }}
-                          className="relative z-10 px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-black flex items-center gap-1 shrink-0 transition-all cursor-pointer"
+                          className="relative z-10 px-2.5 py-1.5 rounded-xl bg-theme-soft text-theme text-xs font-black flex items-center gap-1 shrink-0 transition-all cursor-pointer"
                           title="関係者用：この公演の詳細を編集"
                         >
-                          <span>✏️ 詳細編集</span>
+                          <Sliders className="w-3 h-3" />
+                          <span>詳細編集</span>
                         </button>
                       )}
 
                     <button
                       onClick={() => onToggleMySchedule(event.id)}
-                      className={`p-2 rounded-xl transition-all shrink-0 ${
+                      className={`p-2 rounded-xl transition-all shrink-0 cursor-pointer ${
                         isBookmarked
-                          ? 'bg-amber-50 text-amber-600 border-amber-200'
-                          : 'bg-slate-50 hover:bg-slate-100 text-slate-400 border-slate-200'
+                          ? 'bg-amber-50 text-amber-600'
+                          : 'bg-slate-100 hover:bg-slate-200/70 text-slate-400'
                       }`}
                       title={isBookmarked ? 'マイスケジュールから解除' : 'マイスケジュールに追加'}
                     >
@@ -383,7 +389,7 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
                 <div className="mt-3 space-y-2">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-[11px] font-black px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                      <span className="text-[11px] font-black px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">
                         {event.category}
                       </span>
                       <span className="text-xs font-bold text-slate-500">
@@ -440,9 +446,10 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
                       {event.highlights.map((h, i) => (
                         <span
                           key={i}
-                          className="text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-100"
+                          className="text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-theme-soft text-theme"
                         >
-                          🎵 {h}
+                          {decorEmoji('🎵', showEmoji)}
+                          {h}
                         </span>
                       ))}
                     </div>
@@ -450,8 +457,12 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
 
                   {/* Status Message / Delay Notice */}
                   {event.statusMessage && (
-                    <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200/80 text-xs font-bold text-amber-900 flex items-center gap-2">
-                      <span>📢</span>
+                    <div className="px-3 py-2 rounded-xl bg-amber-50/90 text-xs font-bold text-amber-900 flex items-center gap-2">
+                      {showEmoji ? (
+                        <span className="shrink-0">📢</span>
+                      ) : (
+                        <Megaphone className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                      )}
                       <span>{event.statusMessage}</span>
                     </div>
                   )}
@@ -459,10 +470,10 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
 
                 {/* Staff Quick Edit */}
                 {canStaffEdit && onEditStageEvent && (
-                  <div className="mt-4 pt-3 border-t border-slate-100 flex justify-end">
+                  <div className="mt-4 pt-3 flex justify-end">
                     <button
                       onClick={() => onEditStageEvent('schedule', event.id)}
-                      className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1 shadow-xs"
+                      className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1 shadow-xs cursor-pointer"
                     >
                       <Sliders className="w-3.5 h-3.5" />
                       <span>進行状況・遅延メッセージを編集</span>
