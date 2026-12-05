@@ -128,35 +128,73 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
     return true;
   });
 
+  // 制限キー（ID・団体名・ブース名など）から表示用の名称を解決
+  const resolveBanTargetLabel = (key: string): string => {
+    const booth = booths.find((b) => b.id === key || b.organization === key || b.name === key);
+    if (booth) return `${booth.name}（${booth.organization}）`;
+    const stage = timeline.find((t) => t.id === key || t.performer === key);
+    if (stage) return `${stage.performer}「${stage.title}」`;
+    return key;
+  };
+
   // Check if current user is banned
-  const checkIsUserBanned = (): { isBanned: boolean; remainingText?: string } => {
+  const checkIsUserBanned = (): { isBanned: boolean; alertMessage?: string } => {
     if (!currentUser) return { isBanned: false };
     if (currentUser.role === 'admin') return { isBanned: false };
 
     const rawBanned = settings.moderation?.bannedAuthors;
     if (!rawBanned) return { isBanned: false };
 
-    const key = currentUser.assignedBoothId || currentUser.assignedStageEventId || currentUser.name || currentUser.displayName;
-    if (!key) return { isBanned: false };
+    const assignedBooth = currentUser.assignedBoothId
+      ? booths.find((b) => b.id === currentUser.assignedBoothId)
+      : undefined;
+    const assignedStage = currentUser.assignedStageEventId
+      ? timeline.find((t) => t.id === currentUser.assignedStageEventId)
+      : undefined;
+
+    const keysToCheck = [
+      currentUser.assignedBoothId,
+      currentUser.assignedStageEventId,
+      currentUser.name,
+      currentUser.displayName,
+      currentUser.assignedBoothName,
+      assignedBooth?.organization,
+      assignedBooth?.name,
+      assignedBooth ? `${assignedBooth.organization}「${assignedBooth.name}」` : undefined,
+      assignedStage?.performer
+    ].filter(Boolean) as string[];
+
+    if (keysToCheck.length === 0) return { isBanned: false };
 
     if (Array.isArray(rawBanned)) {
-      if (rawBanned.includes(key) || rawBanned.includes(currentUser.name || '') || (currentUser.assignedBoothName && rawBanned.includes(currentUser.assignedBoothName))) {
-        return { isBanned: true, remainingText: '運営委員会による投稿制限中' };
+      if (keysToCheck.some((k) => rawBanned.includes(k))) {
+        return {
+          isBanned: true,
+          alertMessage: '運営委員会により無期限の投稿制限が設定されています。'
+        };
       }
       return { isBanned: false };
     }
 
-    const banRecord = rawBanned[key] || (currentUser.name ? rawBanned[currentUser.name] : undefined);
-    if (!banRecord) return { isBanned: false };
-
-    if (banRecord.bannedUntil === null || banRecord.bannedUntil === undefined) {
-      return { isBanned: true, remainingText: '無期限の投稿制限中' };
-    }
-
     const now = Date.now();
-    if (banRecord.bannedUntil > now) {
-      const remainingMin = Math.ceil((banRecord.bannedUntil - now) / (1000 * 60));
-      return { isBanned: true, remainingText: `残り ${remainingMin}分間 投稿制限中` };
+    for (const k of keysToCheck) {
+      const banRecord = rawBanned[k];
+      if (!banRecord) continue;
+
+      if (banRecord.bannedUntil === null || banRecord.bannedUntil === undefined) {
+        return {
+          isBanned: true,
+          alertMessage: '運営委員会により無期限の投稿制限が設定されています。'
+        };
+      }
+
+      if (banRecord.bannedUntil > now) {
+        const remainingMin = Math.ceil((banRecord.bannedUntil - now) / (1000 * 60));
+        return {
+          isBanned: true,
+          alertMessage: `運営委員会により投稿が一時制限されています（残り約${remainingMin}分）。`
+        };
+      }
     }
 
     return { isBanned: false };
@@ -170,7 +208,7 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
       return;
     }
     if (userBanStatus.isBanned) {
-      alert(`運営委員会により投稿が一時制限されています（${userBanStatus.remainingText}）。`);
+      alert(userBanStatus.alertMessage || '運営委員会により投稿が制限されています。');
       return;
     }
 
@@ -190,6 +228,11 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
   const handleSubmitPost = (e: React.FormEvent) => {
     e.preventDefault();
     if (!content.trim() || !currentUser) return;
+
+    if (userBanStatus.isBanned) {
+      alert(userBanStatus.alertMessage || '運営委員会により投稿が制限されています。');
+      return;
+    }
 
     // Rate limiting check
     const limitMins = settings.moderation?.globalRateLimitMinutes || 0;
@@ -246,7 +289,6 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
       pinned: currentUser.role === 'admin'
     });
 
-    // Record last post time for rate limit
     try {
       const lastPostKey = `minami_last_post_${currentUser.username || currentUser.name}`;
       localStorage.setItem(lastPostKey, String(Date.now()));
@@ -293,7 +335,11 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
 
     soundManager.playClick();
     setTargetBanAuthor(null);
-    alert(`「${targetBanAuthor.name}」に投稿制限を適用しました。`);
+    alert(
+      banDurationMinutes === 'infinite'
+        ? `「${targetBanAuthor.name}」に無期限の投稿制限を適用しました。`
+        : `「${targetBanAuthor.name}」に${banDurationMinutes}分間の投稿制限を適用しました。`
+    );
   };
 
   // Moderation: Remove ban
@@ -338,11 +384,11 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
     <div className="space-y-5 animate-fade-in">
       {/* 1. TOP BANNER & POST BUTTON */}
       <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <div className="flex items-center gap-2">
             <h2 className="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
-              <Megaphone className="w-5 h-5 text-theme" />
-              南高祭 公式速報＆ブース掲示板
+              <Megaphone className="w-5 h-5 text-theme shrink-0" />
+              <span>南高祭 公式速報＆ブース掲示板</span>
             </h2>
           </div>
           <p className="text-xs text-slate-500 mt-1">
@@ -351,22 +397,22 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
         </div>
 
         {currentUser && (
-          <div className="flex items-center gap-2 w-full sm:w-auto">
+          <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
             {currentUser.role === 'admin' && (
               <button
                 onClick={() => setIsModerationModalOpen(true)}
-                className="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
               >
-                <ShieldCheck className="w-4 h-4 text-theme" />
+                <ShieldCheck className="w-4 h-4 text-theme shrink-0" />
                 <span>荒らし対策・制限設定</span>
               </button>
             )}
 
             <button
               onClick={handleOpenNewPost}
-              className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-theme hover:bg-theme-dark text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-xs transition-all active:scale-95 cursor-pointer"
+              className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-theme hover:bg-theme-dark text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 whitespace-nowrap shadow-xs transition-all active:scale-95 cursor-pointer"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-4 h-4 shrink-0" />
               <span>速報・お知らせを投稿</span>
             </button>
           </div>
@@ -403,7 +449,7 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
             <button
               key={cat.id}
               onClick={() => setSelectedCategory(cat.id)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                 selectedCategory === cat.id
                   ? 'bg-theme text-white shadow-xs'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -497,24 +543,24 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         {isAdmin ? (
-                          <span className="bg-theme text-white text-[11px] font-black px-2.5 py-0.5 rounded-md tracking-wider">
+                          <span className="bg-theme text-white text-[11px] font-black px-2.5 py-0.5 rounded-md tracking-wider whitespace-nowrap">
                             南高祭運営委員会 公式
                           </span>
                         ) : genreMeta ? (
                           <span
-                            className={`text-[11px] font-black px-2.5 py-0.5 rounded-md ${genreMeta.badgeClass}`}
+                            className={`text-[11px] font-black px-2.5 py-0.5 rounded-md whitespace-nowrap ${genreMeta.badgeClass}`}
                           >
                             {decorEmoji(genreMeta.emoji, showEmoji)}
                             {genreMeta.label}
                           </span>
                         ) : (
-                          <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700">
+                          <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 whitespace-nowrap">
                             {post.category}
                           </span>
                         )}
                         {post.tag && (
                           <span
-                            className={`text-[11px] font-black px-2 py-0.5 rounded-md ${
+                            className={`text-[11px] font-black px-2 py-0.5 rounded-md whitespace-nowrap ${
                               isAdmin
                                 ? 'bg-white/15 text-white'
                                 : 'bg-theme-soft text-theme'
@@ -537,7 +583,7 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
                   {/* Top Right: Timestamp, Mod actions & Delete */}
                   <div className="flex items-center gap-1.5 shrink-0">
                     <span
-                      className={`text-xs font-mono font-medium ${
+                      className={`text-xs font-mono font-medium whitespace-nowrap ${
                         isAdmin ? 'text-slate-300' : 'text-slate-400'
                       }`}
                     >
@@ -548,10 +594,14 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
                     {currentUser?.role === 'admin' && !isAdmin && (
                       <button
                         onClick={() => {
-                          const targetId = post.relatedBoothId || post.relatedStageEventId || post.authorName;
+                          const targetId =
+                            relatedBooth?.id ||
+                            post.relatedBoothId ||
+                            post.relatedStageEventId ||
+                            post.authorName;
                           setTargetBanAuthor({ id: targetId, name: post.authorName });
                         }}
-                        title="このブースの投稿を制限"
+                        title="この団体の投稿を制限"
                         className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
                       >
                         <Ban className="w-4 h-4" />
@@ -563,13 +613,13 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
                       <div className="relative">
                         {confirmingDeletePostId === post.id ? (
                           <div className="flex items-center gap-1 bg-red-50 rounded-lg p-1 animate-in fade-in">
-                            <span className="text-[10px] font-bold text-red-700 px-1">削除？</span>
+                            <span className="text-[10px] font-bold text-red-700 px-1 whitespace-nowrap">削除？</span>
                             <button
                               onClick={() => {
                                 onDeletePost(post.id);
                                 setConfirmingDeletePostId(null);
                               }}
-                              className="px-2 py-0.5 bg-red-600 hover:bg-red-700 text-white rounded text-[10px] font-black cursor-pointer"
+                              className="px-2 py-0.5 bg-red-600 hover:bg-red-700 text-white rounded text-[10px] font-black whitespace-nowrap cursor-pointer"
                             >
                               はい
                             </button>
@@ -612,7 +662,7 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
                   {post.relatedBoothId ? (
                     <button
                       onClick={() => onViewBoothOnMap(post.relatedBoothId!)}
-                      className={`text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer ${
+                      className={`text-xs font-bold flex items-center gap-1 whitespace-nowrap transition-colors cursor-pointer ${
                         isAdmin
                           ? 'text-slate-200 hover:text-white'
                           : 'text-theme hover:opacity-80'
@@ -632,7 +682,7 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
                   {/* Like Button */}
                   <button
                     onClick={() => onToggleLike(post.id)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
                       post.likedByMe
                         ? isAdmin
                           ? 'bg-white/20 text-white'
@@ -643,7 +693,7 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
                     }`}
                   >
                     <Heart
-                      className={`w-3.5 h-3.5 ${
+                      className={`w-3.5 h-3.5 shrink-0 ${
                         post.likedByMe ? 'fill-rose-500 text-rose-500' : ''
                       }`}
                     />
@@ -662,8 +712,8 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
           <div className="bg-white rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden">
             <div className="p-4 sm:p-5 bg-theme text-white flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Send className="w-5 h-5" />
-                <h3 className="font-extrabold text-base">公式速報・お知らせを投稿</h3>
+                <Send className="w-5 h-5 shrink-0" />
+                <h3 className="font-extrabold text-base whitespace-nowrap">公式速報・お知らせを投稿</h3>
               </div>
               <button
                 onClick={() => setIsNewPostOpen(false)}
@@ -701,9 +751,9 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
                     対象ブース
                   </label>
                   {currentUser?.role === 'booth_staff' ? (
-                    <div className="p-3 bg-theme-soft rounded-xl text-xs font-black text-theme flex items-center justify-between">
-                      <span>{currentUser.assignedBoothName || '担当ブース'}</span>
-                      <span className="text-[10px] bg-white/80 text-slate-800 px-2 py-0.5 rounded-md font-bold">
+                    <div className="p-3 bg-theme-soft rounded-xl text-xs font-black text-theme flex items-center justify-between gap-2">
+                      <span className="truncate">{currentUser.assignedBoothName || '担当ブース'}</span>
+                      <span className="text-[10px] bg-white/80 text-slate-800 px-2 py-0.5 rounded-md font-bold whitespace-nowrap shrink-0">
                         固定（変更不可）
                       </span>
                     </div>
@@ -754,7 +804,7 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
                       key={st}
                       type="button"
                       onClick={() => setTag(tag === st ? '' : st)}
-                      className={`text-[11px] font-bold px-2.5 py-0.5 rounded-md transition-all cursor-pointer ${
+                      className={`text-[11px] font-bold px-2.5 py-0.5 rounded-md whitespace-nowrap transition-all cursor-pointer ${
                         tag === st
                           ? 'bg-theme text-white shadow-xs'
                           : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -793,14 +843,14 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsNewPostOpen(false)}
-                  className="px-4 py-2 text-xs font-bold text-slate-500 hover:text-slate-700 cursor-pointer"
+                  className="px-4 py-2 text-xs font-bold text-slate-500 hover:text-slate-700 whitespace-nowrap cursor-pointer"
                 >
                   キャンセル
                 </button>
                 <button
                   type="submit"
                   disabled={!content.trim()}
-                  className="px-5 py-2.5 rounded-xl bg-theme hover:bg-theme-dark text-white font-extrabold text-xs shadow-xs disabled:opacity-50 cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl bg-theme hover:bg-theme-dark text-white font-extrabold text-xs whitespace-nowrap shadow-xs disabled:opacity-50 cursor-pointer"
                 >
                   投稿する
                 </button>
@@ -814,14 +864,16 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
       {isModerationModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
           <div className="bg-white rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden">
-            <div className="p-4 sm:p-5 bg-slate-900 text-white flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-theme" />
-                <h3 className="font-extrabold text-base">掲示板モデレーション・荒らし対策</h3>
+            <div className="p-4 sm:p-5 bg-slate-900 text-white flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <ShieldCheck className="w-5 h-5 text-theme shrink-0" />
+                <h3 className="font-extrabold text-sm sm:text-base whitespace-nowrap">
+                  掲示板モデレーション・荒らし対策
+                </h3>
               </div>
               <button
                 onClick={() => setIsModerationModalOpen(false)}
-                className="p-1 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+                className="p-1 rounded-full bg-white/10 hover:bg-white/20 text-white shrink-0 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -841,7 +893,7 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
                     <button
                       key={mins}
                       onClick={() => handleChangeGlobalRateLimit(mins)}
-                      className={`py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                      className={`py-2 rounded-xl text-xs font-black whitespace-nowrap transition-all cursor-pointer ${
                         (settings.moderation?.globalRateLimitMinutes || 0) === mins
                           ? 'bg-theme text-white shadow-xs'
                           : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -879,19 +931,21 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
                         {entries.map(({ key, bannedUntil }) => (
                           <div
                             key={key}
-                            className="p-2.5 rounded-xl bg-red-50 flex items-center justify-between text-xs"
+                            className="p-2.5 rounded-xl bg-red-50 flex items-center justify-between gap-2 text-xs"
                           >
-                            <div>
-                              <div className="font-bold text-red-900">{key}</div>
+                            <div className="min-w-0">
+                              <div className="font-bold text-red-900 truncate">
+                                {resolveBanTargetLabel(key)}
+                              </div>
                               <div className="text-[10px] text-red-600">
                                 {bannedUntil
-                                  ? `解除予定: ${new Date(bannedUntil).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })}`
-                                  : '無期限制限'}
+                                  ? `一時制限（解除予定: ${new Date(bannedUntil).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })}）`
+                                  : '無期限の投稿制限中'}
                               </div>
                             </div>
                             <button
                               onClick={() => handleRemoveBan(key)}
-                              className="px-2.5 py-1 bg-white text-red-700 rounded-lg text-xs font-bold hover:bg-red-100 shadow-2xs cursor-pointer"
+                              className="px-2.5 py-1 bg-white text-red-700 rounded-lg text-xs font-bold hover:bg-red-100 shadow-2xs whitespace-nowrap shrink-0 cursor-pointer"
                             >
                               制限解除
                             </button>
@@ -907,7 +961,7 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
             <div className="p-4 bg-slate-50 flex justify-end">
               <button
                 onClick={() => setIsModerationModalOpen(false)}
-                className="px-5 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs cursor-pointer"
+                className="px-5 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs whitespace-nowrap cursor-pointer"
               >
                 閉じる
               </button>
@@ -921,12 +975,12 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
           <div className="bg-white rounded-3xl w-full max-w-sm shadow-2xl p-5 space-y-4">
             <div className="flex items-center gap-2 text-red-600 font-extrabold text-sm">
-              <Ban className="w-5 h-5" />
-              <span>投稿一時制限の適用</span>
+              <Ban className="w-5 h-5 shrink-0" />
+              <span>投稿制限の適用</span>
             </div>
 
             <p className="text-xs text-slate-600 leading-relaxed">
-              「<strong>{targetBanAuthor.name}</strong>」からの掲示板投稿を一時的に停止します。
+              「<strong>{targetBanAuthor.name}</strong>」からの掲示板投稿を制限します。
             </p>
 
             <div>
@@ -937,7 +991,7 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
                     key={String(val)}
                     type="button"
                     onClick={() => setBanDurationMinutes(val as any)}
-                    className={`py-2 rounded-xl text-xs font-bold cursor-pointer ${
+                    className={`py-2 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer ${
                       banDurationMinutes === val
                         ? 'bg-red-600 text-white shadow-xs'
                         : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -952,20 +1006,15 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
             <div className="flex items-center justify-end gap-2 pt-2">
               <button
                 onClick={() => setTargetBanAuthor(null)}
-                className="px-3 py-1.5 text-xs font-bold text-slate-500 cursor-pointer"
+                className="px-3 py-1.5 text-xs font-bold text-slate-500 whitespace-nowrap cursor-pointer"
               >
                 キャンセル
               </button>
               <button
                 onClick={handleApplyBan}
-                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs shadow-xs cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs whitespace-nowrap shadow-xs cursor-pointer"
               >
                 制限を適用
               </button>
             </div>
           </div>
-        </div>
-      )}
-    </div>
-  );
-};
