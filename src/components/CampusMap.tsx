@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { CampusFloorBlueprint, SelectedMapRoom } from './CampusFloorBlueprint';
-import { Booth, Building, FacilityMarker, FestivalSettings } from '../types';
+import { Booth, Building, FacilityMarker, FestivalSettings, UserSession } from '../types';
 import { CongestionBadge } from './CongestionBadge';
 import {
   Navigation,
@@ -52,9 +52,11 @@ interface CampusMapProps {
   buildings: Building[];
   facilities: FacilityMarker[];
   selectedBoothId: string | null;
+  focusTrigger?: number;
+  currentUser?: UserSession | null;
   onSelectBooth: (boothId: string | null) => void;
   onSelectBoothForDetail?: (booth: Booth) => void;
-  onOpenBoothManager: (boothId: string) => void;
+  onOpenBoothManager?: (boothId: string) => void;
   onCollectStamp?: (boothId: string) => void;
   favorites: string[];
   onToggleFavorite: (boothId: string) => void;
@@ -65,6 +67,8 @@ interface CampusMapProps {
 export const CampusMap: React.FC<CampusMapProps> = ({
   booths,
   selectedBoothId,
+  focusTrigger = 0,
+  currentUser,
   onSelectBooth,
   onSelectBoothForDetail,
   onOpenBoothManager,
@@ -129,6 +133,72 @@ export const CampusMap: React.FC<CampusMapProps> = ({
       transformLayerRef.current.style.transform = `translate(${next.x}px, ${next.y}px) scale(${next.scale})`;
     }
   };
+
+  // 外部（ブース一覧等）からの「マップで確認」遷移時に階を切り替え、ピン位置へフォーカス
+  useEffect(() => {
+    if (!selectedBoothId) return;
+    const targetBooth = booths.find((b) => b.id === selectedBoothId);
+    if (!targetBooth) return;
+
+    setSelectedRoom(null);
+
+    // 1. 該当ブースの階・建物へ切り替え
+    if (targetBooth.buildingId === 'gym' || targetBooth.locationName.includes('体育館')) {
+      setSelectedView('gym');
+    } else {
+      setSelectedView('building-1');
+      setSelectedFloor(targetBooth.floor || 1);
+    }
+
+    // 2. 座標がある場合は該当ピンが画面中央（シートに被らない位置）に来るようズーム＆移動
+    if (!targetBooth.mapCoordinates) return;
+
+    let cancelled = false;
+    let attempts = 0;
+
+    const centerOnBooth = () => {
+      if (cancelled) return;
+      const el = containerRef.current;
+      if (!el) return;
+
+      const rect = el.getBoundingClientRect();
+      // タブ切替直後でまだ描画サイズが0の場合は少し待って再試行
+      if (rect.width === 0 || rect.height === 0) {
+        if (attempts < 15) {
+          attempts += 1;
+          requestAnimationFrame(centerOnBooth);
+        }
+        return;
+      }
+
+      const svgX = 70 + (targetBooth.mapCoordinates!.x / 100) * 900;
+      const svgY = 50 + (targetBooth.mapCoordinates!.y / 100) * 560;
+
+      // viewBox="0 0 1040 680" がコンテナ内で object-contain 表示される基準スケール
+      const baseScale = Math.min(rect.width / 1040, rect.height / 680);
+      const targetScale = focusTrigger > 0 ? Math.max(transformRef.current.scale, 1.65) : transformRef.current.scale;
+
+      const dx = (svgX - 520) * baseScale;
+      const dy = (svgY - 340) * baseScale;
+
+      // 下部に詳細シートが表示されるため、ピンを少し上寄り(-12%)に配置
+      const verticalOffset = rect.height * 0.12;
+      const next = {
+        x: -dx * targetScale,
+        y: -dy * targetScale - verticalOffset,
+        scale: targetScale
+      };
+
+      applyTransformToDom(next);
+      setTransform(next);
+    };
+
+    const timer = setTimeout(centerOnBooth, 40);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [selectedBoothId, focusTrigger, booths]);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -331,6 +401,16 @@ export const CampusMap: React.FC<CampusMapProps> = ({
     }
     return (booth.floor || 1) === selectedFloor;
   });
+
+  // ログイン済みかつ権限があるユーザーのみ混雑・ステータス更新ボタンを表示
+  const canEditCurrentBooth = Boolean(
+    currentBooth &&
+      onOpenBoothManager &&
+      currentUser &&
+      (currentUser.role === 'admin' ||
+        (currentUser.role === 'booth_staff' &&
+          currentUser.assignedBoothId === currentBooth.id))
+  );
 
   return (
     <div
@@ -603,7 +683,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
           style={{
             transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`,
             transformOrigin: 'center center',
-            transition: isInteracting ? 'none' : 'transform 0.12s ease-out'
+            transition: isInteracting ? 'none' : 'transform 0.18s ease-out'
           }}
           className="w-full h-full flex items-center justify-center"
         >
@@ -1129,14 +1209,16 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                 </button>
               )}
 
-              <button
-                id="open-manager-from-map-btn"
-                onClick={() => onOpenBoothManager(currentBooth.id)}
-                className="col-span-2 sm:w-auto py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1 active:scale-95 cursor-pointer"
-              >
-                <Edit3 className="w-3.5 h-3.5" />
-                <span>更新</span>
-              </button>
+              {canEditCurrentBooth && (
+                <button
+                  id="open-manager-from-map-btn"
+                  onClick={() => onOpenBoothManager?.(currentBooth.id)}
+                  className="col-span-2 sm:w-auto py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1 active:scale-95 cursor-pointer"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  <span>更新</span>
+                </button>
+              )}
             </div>
           </div>
         );
