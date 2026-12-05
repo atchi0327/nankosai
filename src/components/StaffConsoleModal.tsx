@@ -1330,14 +1330,34 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
         currentUser.displayName,
         currentUser.name,
         currentUser.assignedBoothName,
+        currentBooth?.id,
         currentBooth?.organization,
-        currentBooth?.name
+        currentBooth?.name,
+        currentBooth ? `${currentBooth.organization}「${currentBooth.name}」` : undefined
       ].filter(Boolean) as string[];
 
-      const isBanned = keysToCheck.some((k) => checkIsBanned(rawBanned, k));
-      if (isBanned) {
-        alert('運営委員会により投稿が一時制限されています。');
-        return;
+      if (rawBanned) {
+        if (Array.isArray(rawBanned)) {
+          if (keysToCheck.some((k) => rawBanned.includes(k))) {
+            alert('運営委員会により無期限の投稿制限が設定されています。');
+            return;
+          }
+        } else {
+          const now = Date.now();
+          for (const k of keysToCheck) {
+            const rec = rawBanned[k];
+            if (!rec) continue;
+            if (rec.bannedUntil === null || rec.bannedUntil === undefined) {
+              alert('運営委員会により無期限の投稿制限が設定されています。');
+              return;
+            }
+            if (rec.bannedUntil > now) {
+              const remainingMin = Math.ceil((rec.bannedUntil - now) / (1000 * 60));
+              alert(`運営委員会により投稿が一時制限されています（残り約${remainingMin}分）。`);
+              return;
+            }
+          }
+        }
       }
 
       const limitMins = settings?.moderation?.globalRateLimitMinutes || 0;
@@ -1451,6 +1471,38 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     setTimeout(() => setAnnSuccess(''), 2500);
   };
 
+  // ブースの投稿制限レコード取得（ID・団体名・ブース名すべてに対応）
+  const getBoothBanRecord = (booth?: Booth) => {
+    if (!booth) return null;
+    const rawBanned = settings?.moderation?.bannedAuthors;
+    if (!rawBanned) return null;
+
+    const candidateKeys = [
+      booth.id,
+      booth.organization,
+      booth.name,
+      `${booth.organization}「${booth.name}」`
+    ].filter(Boolean);
+
+    if (Array.isArray(rawBanned)) {
+      const matched = candidateKeys.find((k) => rawBanned.includes(k));
+      return matched ? { key: matched, bannedUntil: null as number | null } : null;
+    }
+
+    const now = Date.now();
+    for (const k of candidateKeys) {
+      const rec = rawBanned[k];
+      if (rec) {
+        if (rec.bannedUntil === null || rec.bannedUntil === undefined || rec.bannedUntil > now) {
+          return { key: k, bannedUntil: rec.bannedUntil ?? null };
+        }
+      }
+    }
+    return null;
+  };
+
+  const currentBoothBan = getBoothBanRecord(currentBooth);
+
   return (
     <div
       id="staff-console-modal"
@@ -1489,15 +1541,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
           </button>
         </div>
 
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 transition-colors cursor-pointer"
-            aria-label="閉じる"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
+        
         {/* Tab Navigation */}
         <div className="bg-slate-100 px-3 sm:px-5 py-2 flex md:flex-wrap items-center gap-1.5 overflow-x-auto md:overflow-x-visible whitespace-nowrap shrink-0 text-xs font-black">
           {(currentUser.role === 'admin' || currentUser.role === 'booth_staff') && (
@@ -1619,17 +1663,17 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
 
               {/* Booth Selector */}
               <div className="p-3.5 bg-slate-50 rounded-2xl space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-black text-slate-700 flex items-center gap-1.5">
-                    <Store className="w-4 h-4 text-theme" />
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-xs font-black text-slate-700 flex items-center gap-1.5 whitespace-nowrap">
+                    <Store className="w-4 h-4 text-theme shrink-0" />
                     <span>対象ブース</span>
                   </label>
                   {currentUser.role === 'admin' && !isDirectBoothEdit && (
                     <button
                       onClick={() => setIsCreatingBooth((p) => !p)}
-                      className="px-2.5 py-1 bg-slate-900 text-white hover:bg-slate-800 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer"
+                      className="px-2.5 py-1 bg-slate-900 text-white hover:bg-slate-800 rounded-lg text-xs font-bold flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
                     >
-                      <Plus className="w-3.5 h-3.5" />
+                      <Plus className="w-3.5 h-3.5 shrink-0" />
                       <span>新規ブース追加</span>
                     </button>
                   )}
@@ -1655,17 +1699,24 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
 
                 {/* Moderation restriction indicator */}
                 {currentBooth && (
-                  <div className="flex items-center justify-between pt-1 text-xs">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-slate-600 font-bold text-[11px]">掲示板投稿ステータス:</span>
-                      {checkIsBanned(settings?.moderation?.bannedAuthors, currentBooth.organization) ||
-                      checkIsBanned(settings?.moderation?.bannedAuthors, currentBooth.name) ? (
-                        <span className="text-[10px] font-black px-2 py-0.5 rounded bg-red-100 text-red-800 flex items-center gap-1">
-                          <Ban className="w-3 h-3" /> 制限中（投稿不可）
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-2 border-t border-slate-200/70 text-xs">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-slate-600 font-bold text-[11px] whitespace-nowrap">
+                        掲示板投稿ステータス:
+                      </span>
+                      {currentBoothBan ? (
+                        <span className="text-[11px] font-black px-2.5 py-0.5 rounded-md bg-red-100 text-red-800 inline-flex items-center gap-1 whitespace-nowrap">
+                          <Ban className="w-3 h-3 shrink-0" />
+                          <span>
+                            {currentBoothBan.bannedUntil === null
+                              ? '無期限の制限中（投稿不可）'
+                              : '一時制限中（投稿不可）'}
+                          </span>
                         </span>
                       ) : (
-                        <span className="text-[10px] font-black px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 flex items-center gap-1">
-                          <Check className="w-3 h-3" /> 正常（投稿可能）
+                        <span className="text-[11px] font-black px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 inline-flex items-center gap-1 whitespace-nowrap">
+                          <Check className="w-3 h-3 shrink-0" />
+                          <span>正常（投稿可能）</span>
                         </span>
                       )}
                     </div>
@@ -1673,18 +1724,19 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     {currentUser.role === 'admin' && onToggleBanAuthor && (
                       <button
                         type="button"
-                        onClick={() => onToggleBanAuthor(currentBooth.organization)}
-                        className="text-[11px] font-bold text-purple-700 hover:underline cursor-pointer"
+                        onClick={() =>
+                          onToggleBanAuthor(currentBoothBan ? currentBoothBan.key : currentBooth.id)
+                        }
+                        className="self-start sm:self-auto text-[11px] font-extrabold text-purple-700 hover:underline whitespace-nowrap cursor-pointer"
                       >
-                        {checkIsBanned(settings?.moderation?.bannedAuthors, currentBooth.organization)
-                          ? '制限を解除する'
-                          : 'この団体に投稿制限をかける'}
+                        {currentBoothBan ? '制限を解除する' : 'この団体に投稿制限をかける'}
                       </button>
                     )}
                   </div>
                 )}
               </div>
 
+              
               {/* New Booth Form for Admin */}
               {isCreatingBooth && currentUser.role === 'admin' && (
                 <form onSubmit={handleCreateBooth} className="p-4 bg-amber-50/70 rounded-2xl space-y-3 animate-in fade-in">
