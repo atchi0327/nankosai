@@ -17,7 +17,8 @@ import {
   MessageCircle,
   Store,
   CheckCircle2,
-  AlertTriangle
+  AlertTriangle,
+  Info
 } from 'lucide-react';
 import { soundManager } from '../utils/soundEffects';
 import { getThemePalette, decorEmoji } from '../utils/themeColors';
@@ -99,12 +100,12 @@ export const BoothList: React.FC<BoothListProps> = ({
   };
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedBuilding, setSelectedBuilding] = useState<string>('all');
   const [selectedCongestionFilter, setSelectedCongestionFilter] = useState<string>('all');
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [onlyStamps, setOnlyStamps] = useState(false);
-  const [includeUnregisteredFood, setIncludeUnregisteredFood] = useState(true);
+  const [includeUnregistered, setIncludeUnregistered] = useState(true);
   const [excludedAllergens, setExcludedAllergens] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem('nankosai_excluded_allergens');
@@ -118,6 +119,28 @@ export const BoothList: React.FC<BoothListProps> = ({
   );
 
   const allergenOptions = ['卵', '乳', '小麦', 'そば', '落花生', 'えび', 'かに', 'くるみ', '大豆'];
+
+  const toggleCategory = (catId: string) => {
+    if (catId === 'all') {
+      setSelectedCategories([]);
+      return;
+    }
+    setSelectedCategories((prev) =>
+      prev.includes(catId) ? prev.filter((c) => c !== catId) : [...prev, catId]
+    );
+  };
+
+  const isFoodQuickSelected =
+    selectedCategories.includes('屋台') && selectedCategories.includes('飲食店');
+
+  const toggleFoodCategories = () => {
+    setSelectedCategories((prev) => {
+      if (prev.includes('屋台') && prev.includes('飲食店')) {
+        return prev.filter((c) => c !== '屋台' && c !== '飲食店');
+      }
+      return Array.from(new Set([...prev, '屋台', '飲食店']));
+    });
+  };
 
   const toggleExcludedAllergen = (allergen: string) => {
     setExcludedAllergens((prev) => {
@@ -144,11 +167,10 @@ export const BoothList: React.FC<BoothListProps> = ({
   const activeGuide = settings?.officialGuide || FESTIVAL_OFFICIAL_GUIDE;
 
   const categories: { id: string; label: string; emoji?: string }[] = [
-    { id: 'all', label: '全カテゴリー' },
     { id: '屋台', label: '屋台', emoji: '🍳' },
+    { id: '飲食店', label: '飲食店', emoji: '☕' },
     { id: 'クラブ', label: 'クラブ', emoji: '🎨' },
     { id: '有志団体', label: '有志団体', emoji: '✨' },
-    { id: '飲食店', label: '飲食店', emoji: '☕' },
     { id: 'お化け屋敷', label: 'お化け屋敷', emoji: '👻' },
     { id: '縁日', label: '縁日', emoji: '🎯' },
     { id: 'アトラクション', label: 'アトラクション', emoji: '🎪' },
@@ -178,7 +200,7 @@ export const BoothList: React.FC<BoothListProps> = ({
       }
     }
 
-    if (selectedCategory !== 'all' && booth.category !== selectedCategory) {
+    if (selectedCategories.length > 0 && !selectedCategories.includes(booth.category)) {
       return false;
     }
 
@@ -200,12 +222,10 @@ export const BoothList: React.FC<BoothListProps> = ({
 
     if (excludedAllergens.length > 0) {
       const items = booth.menuItems || [];
-      const isFoodCategory = booth.category === '屋台' || booth.category === '飲食店';
 
-      // メニュー未登録の場合
+      // メニュー未登録の団体は「未登録も含める」がONならすべて表示（飲食・非飲食問わず）
       if (items.length === 0) {
-        // 飲食系ブースかつ「未登録も含める」がONなら要確認枠として表示
-        return isFoodCategory && includeUnregisteredFood;
+        return includeUnregistered;
       }
 
       // 選択したアレルゲンを含まない販売中メニューが1つでもあれば表示
@@ -245,7 +265,7 @@ export const BoothList: React.FC<BoothListProps> = ({
   };
 
   const sortedBooths = [...filteredBooths].sort((a, b) => {
-    // アレルギー絞り込み中は、メニュー登録済みの団体を未登録（要確認）団体より先に表示
+    // アレルギー絞り込み中は、対応メニュー登録済みの団体を未登録団体より先に表示
     if (excludedAllergens.length > 0) {
       const aUnregistered = (a.menuItems || []).length === 0;
       const bUnregistered = (b.menuItems || []).length === 0;
@@ -366,21 +386,64 @@ export const BoothList: React.FC<BoothListProps> = ({
           )}
         </div>
 
-        {/* Category Horizontal Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-          {categories.map((cat) => (
+        {/* Category Multi-Select Pills */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-[11px] text-slate-500 px-0.5">
+            <span>カテゴリー絞り込み（複数選択可）</span>
+            {selectedCategories.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setSelectedCategories([])}
+                className="font-bold text-rose-600 hover:text-rose-700 cursor-pointer"
+              >
+                選択をすべて解除 ({selectedCategories.length}件選択中)
+              </button>
+            )}
+          </div>
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
             <button
-              key={cat.id}
-              onClick={() => setSelectedCategory(cat.id)}
+              type="button"
+              onClick={() => toggleCategory('all')}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
-                selectedCategory === cat.id
+                selectedCategories.length === 0
                   ? `${theme.primaryBg} text-white shadow-xs`
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
-              {cat.emoji ? `${decorEmoji(cat.emoji, showEmoji)}${cat.label}` : cat.label}
+              全カテゴリー
             </button>
-          ))}
+
+            <button
+              type="button"
+              onClick={toggleFoodCategories}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                isFoodQuickSelected
+                  ? 'bg-amber-500 text-white shadow-xs'
+                  : 'bg-amber-50 text-amber-800 hover:bg-amber-100'
+              }`}
+            >
+              {decorEmoji('🍽️', showEmoji)}食べ物（屋台・飲食店）
+            </button>
+
+            {categories.map((cat) => {
+              const isSelected = selectedCategories.includes(cat.id);
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => toggleCategory(cat.id)}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                    isSelected
+                      ? `${theme.primaryBg} text-white shadow-xs`
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  {isSelected ? '✓ ' : ''}
+                  {cat.emoji ? `${decorEmoji(cat.emoji, showEmoji)}${cat.label}` : cat.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Filters and Sort Dropdowns */}
@@ -499,11 +562,11 @@ export const BoothList: React.FC<BoothListProps> = ({
             <label className="inline-flex items-center gap-2 pt-1 text-[11px] font-bold text-slate-600 cursor-pointer select-none">
               <input
                 type="checkbox"
-                checked={includeUnregisteredFood}
-                onChange={(e) => setIncludeUnregisteredFood(e.target.checked)}
+                checked={includeUnregistered}
+                onChange={(e) => setIncludeUnregistered(e.target.checked)}
                 className="rounded text-theme focus:ring-theme"
               />
-              <span>メニュー未登録の飲食ブースも表示する（アレルゲンは店頭確認）</span>
+              <span>メニュー未登録の団体も表示する（飲食以外はそのまま表示・飲食店は店頭確認）</span>
             </label>
           )}
         </div>
@@ -533,7 +596,7 @@ export const BoothList: React.FC<BoothListProps> = ({
           <button
             onClick={() => {
               setSearchTerm('');
-              setSelectedCategory('all');
+              setSelectedCategories([]);
               setSelectedBuilding('all');
               setSelectedCongestionFilter('all');
               setOnlyFavorites(false);
@@ -555,6 +618,7 @@ export const BoothList: React.FC<BoothListProps> = ({
                 (currentUser.role === 'booth_staff' && currentUser.assignedBoothId === booth.id));
 
             const items = booth.menuItems || [];
+            const isFoodCategory = booth.category === '屋台' || booth.category === '飲食店';
             const safeMenuItems =
               excludedAllergens.length > 0
                 ? items.filter((item) => {
@@ -565,10 +629,7 @@ export const BoothList: React.FC<BoothListProps> = ({
                     );
                   })
                 : [];
-            const isUnregisteredFoodBooth =
-              excludedAllergens.length > 0 &&
-              items.length === 0 &&
-              (booth.category === '屋台' || booth.category === '飲食店');
+            const isUnregistered = excludedAllergens.length > 0 && items.length === 0;
 
             return (
               <div
@@ -676,11 +737,18 @@ export const BoothList: React.FC<BoothListProps> = ({
 
                   {/* Allergen Filter Status Banner */}
                   {excludedAllergens.length > 0 && (
-                    isUnregisteredFoodBooth ? (
-                      <div className="text-[11px] font-bold text-amber-800 bg-amber-50 px-3 py-2 rounded-xl flex items-center gap-1.5">
-                        <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                        <span>メニュー・アレルゲン未登録（店頭でご確認ください）</span>
-                      </div>
+                    isUnregistered ? (
+                      isFoodCategory ? (
+                        <div className="text-[11px] font-bold text-amber-800 bg-amber-50 px-3 py-2 rounded-xl flex items-center gap-1.5">
+                          <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                          <span>メニュー・アレルゲン未登録（店頭でご確認ください）</span>
+                        </div>
+                      ) : (
+                        <div className="text-[11px] font-bold text-slate-600 bg-slate-100 px-3 py-2 rounded-xl flex items-center gap-1.5">
+                          <Info className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                          <span>メニュー未登録（飲食提供がある場合は店頭でご確認ください）</span>
+                        </div>
+                      )
                     ) : safeMenuItems.length > 0 ? (
                       <div className="text-[11px] font-bold text-emerald-800 bg-emerald-50 px-3 py-2 rounded-xl flex items-start gap-1.5">
                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
