@@ -281,6 +281,29 @@ export default function App() {
     };
   }, []);
 
+  // スマホブラウザ標準の画面全体ピンチズームを無効化（ヘッダー・タブを原寸固定）
+  useEffect(() => {
+    const preventPinchZoom = (e: TouchEvent) => {
+      if (e.touches.length > 1) {
+        e.preventDefault();
+      }
+    };
+
+    const preventGestureZoom = (e: Event) => {
+      e.preventDefault();
+    };
+
+    document.addEventListener('touchmove', preventPinchZoom, { passive: false });
+    document.addEventListener('gesturestart', preventGestureZoom, { passive: false });
+    document.addEventListener('gesturechange', preventGestureZoom, { passive: false });
+
+    return () => {
+      document.removeEventListener('touchmove', preventPinchZoom);
+      document.removeEventListener('gesturestart', preventGestureZoom);
+      document.removeEventListener('gesturechange', preventGestureZoom);
+    };
+  }, []);
+  
   // キーボードショートカット（Escで閉じる・検索フォーカス・タブ切替）
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
