@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { StampSpot, Booth, StampRallyStats, UserSession } from '../types';
+import { StampSpot, Booth, StampRallyStats, UserSession, FestivalSettings } from '../types';
 import { supabase, formatTimestampDisplay } from '../lib/supabase';
 import { INITIAL_STAMP_STATS } from '../data/initialData';
 import {
@@ -12,12 +12,16 @@ import {
   Users,
   Flame,
   X,
-  AlertCircle
+  AlertCircle,
+  MapPin,
+  Lightbulb,
+  Trophy,
+  Gift
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import jsQR from 'jsqr';
 import { soundManager } from '../utils/soundEffects';
-import { getThemePalette } from '../utils/themeColors';
+import { getThemePalette, decorEmoji } from '../utils/themeColors';
 
 interface StampRallyProps {
   stampSpots: StampSpot[];
@@ -25,6 +29,7 @@ interface StampRallyProps {
   stats?: StampRallyStats;
   currentUser?: UserSession | null;
   themeColor?: string;
+  settings?: FestivalSettings;
   onCollectStamp: (spotId: string) => void;
   onResetStamps?: () => void;
   onOpenStaffConsole?: (tab: 'booth' | 'schedule' | 'lost_item' | 'bulletin' | 'emergency' | 'stamp' | 'settings') => void;
@@ -42,9 +47,12 @@ export const StampRally: React.FC<StampRallyProps> = ({
   stampSpots,
   stats,
   themeColor,
+  settings,
   onCollectStamp
 }) => {
   const theme = getThemePalette(themeColor);
+  const showEmoji = Boolean(settings?.showDecorativeEmojis);
+
   const [selectedSpotId, setSelectedSpotId] = useState<string>(stampSpots[0]?.id || '');
   const [inputCode, setInputCode] = useState<string>('');
   const [codeError, setCodeError] = useState<string | null>(null);
@@ -340,12 +348,17 @@ export const StampRally: React.FC<StampRallyProps> = ({
 
         <div className="relative z-10 space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-2">
-            <span className="bg-white/20 text-white text-xs font-black px-3 py-1 rounded-full border border-white/20">
+            <span className="bg-white/20 backdrop-blur-xs text-white text-xs font-black px-3 py-1 rounded-full">
               第74回南高祭 校内探検イベント
             </span>
             {isComplete && (
-              <span className="bg-white text-amber-900 text-xs font-extrabold px-3 py-1 rounded-full shadow-md animate-bounce">
-                🎉 全スタンプ制覇達成！
+              <span className="bg-white text-slate-900 text-xs font-extrabold px-3 py-1 rounded-full shadow-md flex items-center gap-1.5 animate-bounce">
+                {showEmoji ? (
+                  <span>🎉</span>
+                ) : (
+                  <PartyPopper className="w-3.5 h-3.5 text-theme" />
+                )}
+                <span>全スタンプ制覇達成！</span>
               </span>
             )}
           </div>
@@ -365,9 +378,9 @@ export const StampRally: React.FC<StampRallyProps> = ({
               <span>獲得進捗状況</span>
               <span className="font-mono text-base">{collectedCount} / {totalCount} スポット ({progressPercent}%)</span>
             </div>
-            <div className="w-full h-3.5 bg-black/20 rounded-full overflow-hidden p-0.5 border border-white/20">
+            <div className="w-full h-3.5 bg-black/20 rounded-full overflow-hidden p-0.5">
               <div
-                className="h-full bg-white rounded-full transition-all duration-500 shadow-sm"
+                className="h-full bg-white rounded-full transition-all duration-500 shadow-xs"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
@@ -376,10 +389,10 @@ export const StampRally: React.FC<StampRallyProps> = ({
       </div>
 
       {/* 2. REAL-TIME STATS CARD (全体進行＆景品状況) */}
-      <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-3">
+      <div className="bg-white rounded-2xl p-5 shadow-xs space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-extrabold text-slate-800 flex items-center gap-2">
-            <Users className="w-4 h-4 text-orange-500" />
+            <Users className="w-4 h-4 text-theme" />
             全体スタンプラリー進行＆景品状況
           </h2>
           <span className="text-[11px] text-slate-400 font-mono">
@@ -389,14 +402,14 @@ export const StampRally: React.FC<StampRallyProps> = ({
 
         {/* Low Stock / Sold Out Alert Banner */}
         {isPrizeSoldOut && (
-          <div className="p-3 bg-red-50 border-2 border-red-300 rounded-xl text-xs font-black text-red-800 flex items-center gap-2 animate-pulse">
+          <div className="p-3 bg-red-50 rounded-xl text-xs font-black text-red-800 flex items-center gap-2 animate-pulse">
             <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
             <span>【お知らせ】先着景品の配布は終了（配布完了）いたしました。スタンプラリーは引き続きお楽しみいただけます！</span>
           </div>
         )}
 
         {isPrizeLowStock && (
-          <div className="p-3 bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-orange-400 rounded-xl text-xs font-black text-orange-950 flex items-center justify-between gap-2 shadow-xs animate-pulse">
+          <div className="p-3 bg-gradient-to-r from-amber-50 to-orange-50 rounded-xl text-xs font-black text-orange-950 flex items-center justify-between gap-2 shadow-2xs animate-pulse">
             <div className="flex items-center gap-2">
               <Flame className="w-4 h-4 text-orange-600 shrink-0 animate-bounce" />
               <span>【景品残りわずか】先着景品は残りあと <strong>{currentStats.prizesRemaining}個</strong> です！お早めにゴールへお越しください！</span>
@@ -406,24 +419,24 @@ export const StampRally: React.FC<StampRallyProps> = ({
         )}
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-center">
+          <div className="p-3 rounded-xl bg-slate-50 text-center">
             <div className="text-xs text-slate-500 font-bold">参加総人数</div>
             <div className="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5 font-mono">
               {currentStats.totalParticipants} 人
             </div>
           </div>
-          <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-center">
+          <div className="p-3 rounded-xl bg-slate-50 text-center">
             <div className="text-xs text-slate-500 font-bold">全制覇達成者</div>
             <div className="text-lg sm:text-xl font-extrabold text-emerald-600 mt-0.5 font-mono">
               {currentStats.totalCompletions} 人
             </div>
           </div>
-          <div className={`p-3 rounded-xl border text-center transition-all ${
+          <div className={`p-3 rounded-xl text-center transition-all ${
             isPrizeSoldOut
-              ? 'bg-red-50 border-red-300 text-red-700'
+              ? 'bg-red-50 text-red-700'
               : isPrizeLowStock
-              ? 'bg-orange-50 border-orange-400 ring-2 ring-orange-300 shadow-sm'
-              : 'bg-slate-50 border-slate-100'
+              ? 'bg-orange-50 shadow-xs'
+              : 'bg-slate-50'
           }`}>
             <div className={`text-xs font-bold flex items-center justify-center gap-1 ${
               isPrizeSoldOut ? 'text-red-700' : isPrizeLowStock ? 'text-orange-900 font-black' : 'text-slate-500'
@@ -432,12 +445,12 @@ export const StampRally: React.FC<StampRallyProps> = ({
               {isPrizeLowStock && <Flame className="w-3.5 h-3.5 text-orange-600 animate-bounce" />}
             </div>
             <div className={`text-lg sm:text-xl font-extrabold mt-0.5 font-mono ${
-              isPrizeSoldOut ? 'text-red-600 line-through' : isPrizeLowStock ? 'text-orange-600' : 'text-amber-600'
+              isPrizeSoldOut ? 'text-red-600 line-through' : isPrizeLowStock ? 'text-orange-600' : 'text-theme'
             }`}>
               {currentStats.prizesRemaining} 個
             </div>
           </div>
-          <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-center">
+          <div className="p-3 rounded-xl bg-slate-50 text-center">
             <div className="text-xs text-slate-500 font-bold">景品総準備数</div>
             <div className="text-lg sm:text-xl font-extrabold text-slate-700 mt-0.5 font-mono">
               {currentStats.totalPrizes} 個
@@ -447,9 +460,9 @@ export const StampRally: React.FC<StampRallyProps> = ({
       </div>
 
       {/* 3. QR SCAN & CODE INPUT ACTIONS */}
-      <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
+      <div className="bg-white rounded-2xl p-5 shadow-xs space-y-4">
         <h2 className="text-sm font-extrabold text-slate-800 flex items-center gap-2">
-          <QrCode className="w-4 h-4 text-orange-500" />
+          <QrCode className="w-4 h-4 text-theme" />
           スタンプを押す（QRスキャン または コード入力）
         </h2>
 
@@ -463,12 +476,12 @@ export const StampRally: React.FC<StampRallyProps> = ({
         </button>
 
         {/* Manual Code Input */}
-        <form onSubmit={handleVerifyPasscode} className="space-y-3 pt-2 border-t border-slate-100">
-          <div className="space-y-2">
+        <form onSubmit={handleVerifyPasscode} className="space-y-3 pt-1">
+          <div className="space-y-2.5">
             <select
               value={selectedSpotId}
               onChange={(e) => setSelectedSpotId(e.target.value)}
-              className="w-full p-3 border-2 border-slate-300 rounded-xl font-bold text-slate-800 bg-slate-50 text-xs sm:text-sm"
+              className="w-full p-3 rounded-xl font-bold text-slate-800 bg-slate-100/80 text-xs sm:text-sm focus:bg-white focus:ring-2 focus:ring-theme focus:outline-hidden transition-colors"
             >
               {stampSpots.map((spot, idx) => (
                 <option key={spot.id} value={spot.id}>
@@ -483,12 +496,12 @@ export const StampRally: React.FC<StampRallyProps> = ({
               onChange={(e) => setInputCode(e.target.value)}
               disabled={remainingSeconds > 0 || isVerifying}
               placeholder="シークレットコードを入力"
-              className="w-full p-3 border-2 border-slate-300 rounded-xl font-bold text-center tracking-wider disabled:bg-slate-100"
+              className="w-full p-3 rounded-xl font-bold text-center tracking-wider bg-slate-100/80 text-slate-900 focus:bg-white focus:ring-2 focus:ring-theme focus:outline-hidden disabled:opacity-60 transition-colors"
             />
             <button
               type="submit"
               disabled={!inputCode.trim() || remainingSeconds > 0 || isVerifying}
-              className={`w-full py-3 ${theme.primaryBg} ${theme.primaryHoverBg} text-white font-black rounded-xl disabled:opacity-50 cursor-pointer`}
+              className={`w-full py-3 ${theme.primaryBg} ${theme.primaryHoverBg} text-white font-black rounded-xl shadow-xs disabled:opacity-50 transition-all cursor-pointer`}
             >
               {remainingSeconds > 0
                 ? `ロック中（あと ${remainingSeconds} 秒）`
@@ -499,18 +512,19 @@ export const StampRally: React.FC<StampRallyProps> = ({
           </div>
 
           {codeError && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs font-bold text-red-700 flex items-center gap-1.5 animate-shake">
+            <div className="p-3 bg-red-50 rounded-xl text-xs font-bold text-red-700 flex items-center gap-1.5 animate-shake">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{codeError}</span>
             </div>
           )}
         </form>
       </div>
+
       {/* 4. STAMP SPOTS LIST */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-extrabold text-slate-800 flex items-center gap-2">
-            <Award className="w-4 h-4 text-orange-500" />
+            <Award className="w-4 h-4 text-theme" />
             スタンプ設置スポット ({collectedCount} / {totalCount} 獲得済み)
           </h2>
           <span className="text-xs font-mono font-bold text-slate-500">
@@ -524,10 +538,10 @@ export const StampRally: React.FC<StampRallyProps> = ({
             return (
               <div
                 key={spot.id}
-                className={`p-4 rounded-2xl border transition-all flex items-center justify-between gap-3 relative overflow-hidden ${
+                className={`p-4 rounded-2xl transition-all flex items-center justify-between gap-3 relative overflow-hidden ${
                   spot.collected
-                    ? `${theme.softBg} ${theme.softBorder} shadow-xs`
-                    : 'bg-white border-slate-200 shadow-xs hover:border-slate-300'
+                    ? `${theme.softBg} shadow-xs`
+                    : 'bg-white shadow-xs hover:shadow-md'
                 }`}
               >
                 <div className="flex items-center gap-3.5 min-w-0 z-10">
@@ -535,14 +549,14 @@ export const StampRally: React.FC<StampRallyProps> = ({
                     <div
                       className={`w-12 h-12 rounded-xl flex items-center justify-center font-mono font-black text-lg transition-all ${
                         spot.collected
-                          ? `${theme.primaryBg} text-white shadow-sm ring-2 ${theme.softBorder}`
-                          : 'bg-slate-100 text-slate-600 border border-slate-300'
+                          ? `${theme.primaryBg} text-white shadow-xs`
+                          : 'bg-slate-100 text-slate-600'
                       }`}
                     >
                       <span>{spotNumber}</span>
                     </div>
                     {spot.collected && (
-                      <span className="absolute -bottom-1 -right-1 bg-emerald-600 text-white rounded-full p-0.5 shadow-xs border border-white">
+                      <span className="absolute -bottom-1 -right-1 bg-emerald-600 text-white rounded-full p-0.5 shadow-xs">
                         <Check className="w-3 h-3 stroke-[3]" />
                       </span>
                     )}
@@ -554,11 +568,11 @@ export const StampRally: React.FC<StampRallyProps> = ({
                         No.{spotNumber}
                       </span>
                       {spot.collected ? (
-                        <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.2 rounded-md flex items-center gap-1">
+                        <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-md flex items-center gap-1">
                           <CheckCircle2 className="w-3 h-3 text-emerald-600" /> 獲得済
                         </span>
                       ) : (
-                        <span className="text-[10px] font-medium text-slate-400 bg-slate-100 px-2 py-0.2 rounded-md">
+                        <span className="text-[10px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
                           未獲得
                         </span>
                       )}
@@ -566,11 +580,23 @@ export const StampRally: React.FC<StampRallyProps> = ({
                     <h3 className="font-extrabold text-sm sm:text-base text-slate-900 truncate mt-0.5">
                       {spot.title}
                     </h3>
-                    <p className="text-xs text-slate-500 truncate mt-0.5 flex items-center gap-1">
-                      <span>📍 {spot.location}</span>
+                    <p className="text-xs text-slate-500 truncate mt-0.5 flex items-center gap-1.5">
+                      <span className="inline-flex items-center gap-0.5 shrink-0">
+                        {showEmoji ? (
+                          <span>📍</span>
+                        ) : (
+                          <MapPin className="w-3 h-3 text-slate-400" />
+                        )}
+                        <span>{spot.location}</span>
+                      </span>
                       {spot.hint && !spot.collected && (
-                        <span className="text-[11px] text-amber-800 bg-amber-50 px-1.5 py-0.2 rounded font-medium truncate max-w-[180px]">
-                          💡 {spot.hint}
+                        <span className="text-[11px] text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded-md font-medium truncate max-w-[180px] inline-flex items-center gap-0.5">
+                          {showEmoji ? (
+                            <span>💡</span>
+                          ) : (
+                            <Lightbulb className="w-3 h-3 text-amber-600 shrink-0" />
+                          )}
+                          <span className="truncate">{spot.hint}</span>
                         </span>
                       )}
                     </p>
@@ -584,9 +610,9 @@ export const StampRally: React.FC<StampRallyProps> = ({
 
       {/* 5. COMPLETION CERTIFICATE (Shown when all collected) */}
       {isComplete && (
-        <div className="bg-gradient-to-br from-amber-100 via-orange-50 to-amber-50 border-4 border-amber-400 rounded-3xl p-6 sm:p-8 text-center space-y-4 shadow-xl">
-          <div className="w-16 h-16 rounded-full bg-amber-400 text-white flex items-center justify-center mx-auto text-3xl shadow-lg">
-            🏆
+        <div className="bg-gradient-to-br from-amber-100 via-orange-50 to-amber-50 rounded-3xl p-6 sm:p-8 text-center space-y-4 shadow-xl">
+          <div className="w-16 h-16 rounded-full bg-amber-400 text-white flex items-center justify-center mx-auto text-3xl shadow-md">
+            {showEmoji ? '🏆' : <Trophy className="w-8 h-8" />}
           </div>
           <div>
             <h2 className="text-xl sm:text-2xl font-black text-amber-950">
@@ -597,16 +623,21 @@ export const StampRally: React.FC<StampRallyProps> = ({
             </p>
           </div>
 
-          <div className="p-4 bg-white rounded-2xl border border-amber-200 max-w-sm mx-auto space-y-2">
+          <div className="p-4 bg-white/95 rounded-2xl shadow-xs max-w-sm mx-auto space-y-2.5">
             <div className="text-xs text-slate-500 font-bold">認定者名</div>
             <input
               type="text"
               value={certificateName}
               onChange={(e) => setCertificateName(e.target.value)}
-              className="w-full text-center font-black text-lg text-slate-900 border-b-2 border-amber-400 focus:outline-hidden pb-1"
+              className="w-full text-center font-black text-lg text-slate-900 bg-slate-50 rounded-xl py-1.5 px-3 focus:bg-white focus:ring-2 focus:ring-amber-400 focus:outline-hidden"
             />
-            <div className="text-xs text-amber-700 font-bold pt-1">
-              🎁 本部総合案内所（本館1F）にて画面を提示し、限定記念品をお受け取りください！
+            <div className="text-xs text-amber-800 font-bold pt-1 flex items-center justify-center gap-1">
+              {showEmoji ? (
+                <span>🎁</span>
+              ) : (
+                <Gift className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+              )}
+              <span>本部総合案内所（本館1F）にて画面を提示し、限定記念品をお受け取りください！</span>
             </div>
           </div>
         </div>
@@ -615,10 +646,10 @@ export const StampRally: React.FC<StampRallyProps> = ({
       {/* 6. CAMERA SCANNER MODAL */}
       {showScannerModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/80 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-slate-900 text-white rounded-3xl w-full max-w-md shadow-2xl border border-slate-700 overflow-hidden">
+          <div className="bg-slate-900 text-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden">
             <div className="p-4 bg-slate-800 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Camera className="w-5 h-5 text-orange-400" />
+                <Camera className="w-5 h-5 text-theme" />
                 <h3 className="font-extrabold text-sm">QRコードをスキャン</h3>
               </div>
               <button
@@ -626,7 +657,7 @@ export const StampRally: React.FC<StampRallyProps> = ({
                   stopCamera();
                   setShowScannerModal(false);
                 }}
-                className="p-1 rounded-full bg-white/10 hover:bg-white/20 text-white"
+                className="p-1 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -642,7 +673,7 @@ export const StampRally: React.FC<StampRallyProps> = ({
                       stopCamera();
                       setShowScannerModal(false);
                     }}
-                    className="px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-xl text-xs font-bold"
+                    className="px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-xl text-xs font-bold cursor-pointer"
                   >
                     閉じて手動入力に戻る
                   </button>
@@ -658,7 +689,7 @@ export const StampRally: React.FC<StampRallyProps> = ({
                   />
                   <canvas ref={canvasRef} className="hidden" />
 
-                  <div className="absolute inset-8 border-2 border-orange-400 rounded-2xl pointer-events-none animate-pulse flex items-center justify-center">
+                  <div className="absolute inset-8 border-2 border-white/80 rounded-2xl pointer-events-none animate-pulse flex items-center justify-center">
                     <span className="text-[11px] font-bold text-white bg-black/60 px-2.5 py-1 rounded-lg">
                       QRコードを枠内に収めてください
                     </span>
@@ -682,10 +713,10 @@ export const StampRally: React.FC<StampRallyProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className={`relative w-full max-w-[330px] sm:max-w-sm rounded-3xl p-6 text-center shadow-2xl border-4 overflow-hidden ${
+            className={`relative w-full max-w-[330px] sm:max-w-sm rounded-3xl p-6 text-center shadow-2xl overflow-hidden ${
               celebration.type === 'complete'
-                ? 'bg-gradient-to-b from-amber-50 via-white to-orange-50 border-amber-400'
-                : 'bg-white border-orange-400'
+                ? 'bg-gradient-to-b from-amber-50 via-white to-orange-50'
+                : 'bg-white'
             }`}
           >
             <button
@@ -701,14 +732,14 @@ export const StampRally: React.FC<StampRallyProps> = ({
             <div className="relative w-24 h-24 mx-auto my-2 flex items-center justify-center">
               <div
                 className={`absolute inset-0 rounded-full border-4 stamp-ring-anim ${
-                  celebration.type === 'complete' ? 'border-amber-400' : 'border-orange-500'
+                  celebration.type === 'complete' ? 'border-amber-400' : 'border-slate-300'
                 }`}
               />
               <div
-                className={`stamp-slam-anim w-22 h-22 rounded-full flex flex-col items-center justify-center shadow-lg border-4 text-white ${
+                className={`stamp-slam-anim w-22 h-22 rounded-full flex flex-col items-center justify-center shadow-lg text-white ${
                   celebration.type === 'complete'
-                    ? 'bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 border-amber-200'
-                    : 'bg-gradient-to-br from-orange-500 to-amber-500 border-orange-200'
+                    ? 'bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500'
+                    : `bg-gradient-to-br ${theme.buttonGradient}`
                 }`}
               >
                 {celebration.type === 'complete' ? (
@@ -736,7 +767,7 @@ export const StampRally: React.FC<StampRallyProps> = ({
                     おめでとうございます！
                   </h3>
                   <p className="text-xs text-slate-600 font-medium leading-relaxed px-1">
-                    全 <strong className="text-orange-600">{celebration.totalCount}箇所</strong> のスタンプを集めました！画面下の認定証を本部総合案内所でお見せください。
+                    全 <strong className="text-amber-700">{celebration.totalCount}箇所</strong> のスタンプを集めました！画面下の認定証を本部総合案内所でお見せください。
                   </p>
                 </>
               ) : (
@@ -750,7 +781,7 @@ export const StampRally: React.FC<StampRallyProps> = ({
                   </h3>
                   <p className="text-xs text-slate-500 font-bold">
                     現在の達成状況：
-                    <span className="text-base font-black text-orange-600 mx-1">
+                    <span className="text-base font-black text-theme mx-1">
                       {celebration.collectedCount}
                     </span>
                     / {celebration.totalCount} 個
@@ -761,12 +792,16 @@ export const StampRally: React.FC<StampRallyProps> = ({
 
             {/* 進捗ゲージ */}
             <div className="mt-4">
-              <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200">
+              <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden p-0.5">
                 <div
                   style={{
                     width: `${Math.min(100, Math.round((celebration.collectedCount / Math.max(1, celebration.totalCount)) * 100))}%`
                   }}
-                  className="h-full rounded-full transition-all duration-700 bg-gradient-to-r from-amber-400 to-rose-500"
+                  className={`h-full rounded-full transition-all duration-700 bg-gradient-to-r ${
+                    celebration.type === 'complete'
+                      ? 'from-amber-400 to-rose-500'
+                      : theme.buttonGradient
+                  }`}
                 />
               </div>
             </div>
