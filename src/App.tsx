@@ -815,6 +815,7 @@ export default function App() {
   // View on map handler
   const handleViewBoothOnMap = (boothId: string) => {
     setSelectedBoothIdOnMap(boothId);
+    setMapFocusTrigger((prev) => prev + 1);
     setActiveTab('map');
   };
 
@@ -1084,9 +1085,24 @@ export default function App() {
                           buildings={INITIAL_BUILDINGS}
                           facilities={INITIAL_FACILITIES}
                           selectedBoothId={selectedBoothIdOnMap}
+                          focusTrigger={mapFocusTrigger}
+                          currentUser={currentUser}
                           onSelectBooth={(id) => setSelectedBoothIdOnMap(id)}
                           onSelectBoothForDetail={(b) => setSelectedBoothForDetail(b)}
-                          onOpenBoothManager={(id) => handleOpenStaffConsole('booth', id)}
+                          onOpenBoothManager={
+                            currentUser?.role === 'admin' ||
+                            currentUser?.role === 'booth_staff'
+                              ? (id) => {
+                                  if (
+                                    currentUser.role === 'booth_staff' &&
+                                    currentUser.assignedBoothId !== id
+                                  ) {
+                                    return;
+                                  }
+                                  handleOpenStaffConsole('booth', id);
+                                }
+                              : undefined
+                          }
                           favorites={favorites}
                           onToggleFavorite={handleToggleFavorite}
                           themeColor={settings.themeColor}
