@@ -181,7 +181,8 @@ export default function App() {
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
-  const [selectedBoothIdOnMap, setSelectedBoothIdOnMap] = useState<string | null>('booth-1');
+  const [selectedBoothIdOnMap, setSelectedBoothIdOnMap] = useState<string | null>(null);
+  const [mapFocusTrigger, setMapFocusTrigger] = useState<number>(0);
   const [isNotificationOpen, setIsNotificationOpen] = useState<boolean>(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState<boolean>(false);
   const [selectedBoothForDetail, setSelectedBoothForDetail] = useState<Booth | null>(null);
