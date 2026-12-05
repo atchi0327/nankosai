@@ -1,21 +1,15 @@
 import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import { resolveThemeHex } from './utils/themeColors';
 import {
-  INITIAL_BOOTHS,
   INITIAL_BUILDINGS,
   INITIAL_FACILITIES,
-  INITIAL_TIMELINE,
   INITIAL_BULLETIN,
   INITIAL_ANNOUNCEMENTS,
-  INITIAL_STAMP_SPOTS,
   INITIAL_STAMP_STATS,
-  INITIAL_LOST_ITEMS,
   INITIAL_FESTIVAL_SETTINGS
 } from './data/initialData';
 import {
   Booth,
-  Building,
-  FacilityMarker,
   TimelineEvent,
   BulletinPost,
   Announcement,
@@ -23,11 +17,8 @@ import {
   StampRallyStats,
   LostItem,
   LostItemStatus,
-  CongestionLevel,
   UserSession,
-  MenuItem,
-  FestivalSettings,
-  BannedAuthorRecord
+  FestivalSettings
 } from './types';
 import {
   supabase,
@@ -55,8 +46,7 @@ import {
   saveSettingsToSupabase,
   subscribeToFestivalRealtime,
   subscribeToSupabaseAuth,
-  signOutFromSupabase,
-  formatTimestampDisplay
+  signOutFromSupabase
 } from './lib/supabase';
 import { Sidebar, NavTabId } from './components/Sidebar';
 import { HeaderMobile } from './components/HeaderMobile';
@@ -73,10 +63,20 @@ import { LoginModal } from './components/LoginModal';
 import { BoothDetailModal } from './components/BoothDetailModal';
 import { StaffConsoleModal, StaffConsoleTab } from './components/StaffConsoleModal';
 import { soundManager } from './utils/soundEffects';
-import { Database, Wifi, Store, CalendarDays, Home, MapPin, MessageSquare, Stamp, PackageSearch, Construction, ArrowLeft, ArrowUp } from 'lucide-react';
+import {
+  Store,
+  CalendarDays,
+  Home,
+  MapPin,
+  MessageSquare,
+  Stamp,
+  PackageSearch,
+  Construction,
+  ArrowLeft,
+  ArrowUp
+} from 'lucide-react';
 
 // 容量上限（QuotaExceededError）でも画面をクラッシュさせない安全な保存関数
-// 修正後
 const safeSetItem = (key: string, value: string) => {
   try {
     localStorage.setItem(key, value);
@@ -148,15 +148,16 @@ export default function App() {
     }
   });
 
-  // App.tsx の myScheduleIds 定義部分
-const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
-  try {
-    const saved = localStorage.getItem('minami_my_schedule');
-    return saved ? JSON.parse(saved) : [];
-  } catch {
-    return [];
-  }
-});
+  const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
+    try {
+      const saved =
+        localStorage.getItem('matsuri_my_schedule') ??
+        localStorage.getItem('minami_my_schedule');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
 
   // 2. Persistent Authentication State
   const [currentUser, setCurrentUser] = useState<UserSession | null>(() => {
@@ -188,8 +189,8 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
   // Staff Console Modal State
   const [isStaffConsoleOpen, setIsStaffConsoleOpen] = useState<boolean>(false);
   const [staffConsoleInitialTab, setStaffConsoleInitialTab] = useState<StaffConsoleTab>('booth');
-  const [staffConsoleInitialBoothId, setStaffConsoleInitialBoothId] = useState<string>('booth-1');
-  const [staffConsoleInitialStageEventId, setStaffConsoleInitialStageEventId] = useState<string>('time-1');
+  const [staffConsoleInitialBoothId, setStaffConsoleInitialBoothId] = useState<string | undefined>('booth-1');
+  const [staffConsoleInitialStageEventId, setStaffConsoleInitialStageEventId] = useState<string | undefined>('time-1');
   const [isDirectBoothEdit, setIsDirectBoothEdit] = useState<boolean>(false);
 
   // Supabase Initial Hydration & Realtime Synchronization
@@ -248,14 +249,12 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
 
     initSupabaseData();
 
-    // Subscribe to realtime multi-device sync
     const unsubscribe = subscribeToFestivalRealtime({
       onBoothsChange: (newBooths) => setBooths(newBooths),
       onTimelineChange: (newTimeline) => setTimeline(newTimeline),
       onBulletinChange: (newPosts) => setBulletinPosts(newPosts),
       onAnnouncementsChange: (newAnnouncements) => {
         setAnnouncements(newAnnouncements);
-        // Trigger browser notification for urgent news
         if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
           const latest = newAnnouncements[0];
           if (latest && latest.priority === 'urgent') {
@@ -268,7 +267,6 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
       onSettingsChange: (newSettings) => setSettings(newSettings)
     });
 
-    // Subscribe to Supabase Auth state changes
     const unsubAuth = subscribeToSupabaseAuth((user) => {
       if (user) {
         setCurrentUser(user);
@@ -295,7 +293,6 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
           target.tagName === 'SELECT' ||
           target.isContentEditable);
 
-      // Escキー：入力中ならフォーカス解除、それ以外は開いているモーダル・選択状態を閉じる
       if (e.key === 'Escape') {
         if (isTyping && target) {
           target.blur();
@@ -305,14 +302,13 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
         setIsStaffConsoleOpen(false);
         setIsDirectBoothEdit(false);
         setIsLoginModalOpen(false);
-        setIsNotificationModalOpen(false);
-        setSelectedMapBoothId(null);
+        setIsNotificationOpen(false);
+        setSelectedBoothIdOnMap(null);
         return;
       }
 
       if (isTyping) return;
 
-      // 「/」または「Ctrl+K / Cmd+K」：ブース一覧へ移動して検索欄にフォーカス
       if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || e.key === '/') {
         e.preventDefault();
         setActiveTab('booths');
@@ -325,7 +321,6 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
         return;
       }
 
-      // 数字キー 1〜5：メインタブ切替
       if (!e.ctrlKey && !e.metaKey && !e.altKey) {
         const tabMap: Record<string, NavTabId> = {
           '1': 'home',
@@ -344,8 +339,8 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
-  
-  // Save changes to localStorage as fallback
+
+  // Save activeTab & Google Analytics page_view
   useEffect(() => {
     safeSetItem('matsuri_active_tab', activeTab);
 
@@ -375,7 +370,6 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
       document.title = settings.siteTitle;
     }
 
-    // 選択したテーマカラーをアプリ全体のCSS変数(--theme-color)に即時反映
     const activeThemeHex = resolveThemeHex(settings.themeColor);
     document.documentElement.style.setProperty('--theme-color', activeThemeHex);
 
@@ -440,10 +434,6 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
   }, [myScheduleIds]);
 
   useEffect(() => {
-    safeSetItem('matsuri_active_tab', activeTab);
-  }, [activeTab]);
-
-  useEffect(() => {
     if (currentUser) {
       safeSetItem('matsuri_user_session', JSON.stringify(currentUser));
     } else {
@@ -451,24 +441,47 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
     }
   }, [currentUser]);
 
-  useEffect(() => {
-  fetchStampSpots();
+  // Supabase スタンプスポット同期・取得
+  const fetchStampSpots = async () => {
+    const isAdmin = currentUser?.role === 'admin';
+    const spots = await loadStampSpotsFromSupabase();
 
-  const channel = supabase
-    .channel('stamp_spots_realtime')
-    .on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'stamp_spots' },
-      () => {
-        fetchStampSpots();
-      }
-    )
-    .subscribe();
+    if (spots && spots.length > 0) {
+      let savedIds: string[] = [];
+      try {
+        savedIds = JSON.parse(localStorage.getItem('minami_collected_stamp_ids') || '[]');
+      } catch {}
 
-  return () => {
-    supabase.removeChannel(channel);
+      setStampSpots((prev) => {
+        const collectedMap = new Map(prev.map((s) => [s.id, s.collected]));
+        return spots.map((spot: any) => ({
+          ...spot,
+          secretCode: isAdmin ? spot.secretCode || '' : '',
+          collected: collectedMap.get(spot.id) || savedIds.includes(spot.id) || false
+        }));
+      });
+    }
   };
-}, [currentUser?.role]);
+
+  useEffect(() => {
+    fetchStampSpots();
+
+    const channelName = `stamp_spots_sync_${Date.now()}`;
+    const channel = supabase
+      .channel(channelName)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'stamp_spots' },
+        () => {
+          fetchStampSpots();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [currentUser?.role]);
 
   // Read status enrichment for announcements
   const enrichedAnnouncements = announcements.map((a) => ({
@@ -484,7 +497,6 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
     const newFavs = isFav ? favorites.filter((id) => id !== boothId) : [...favorites, boothId];
     setFavorites(newFavs);
 
-    // Update booth favoriteCount
     const targetBooth = booths.find((b) => b.id === boothId);
     if (targetBooth) {
       const currentCount = targetBooth.favoriteCount || 0;
@@ -519,10 +531,7 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
     setBooths(updated);
   };
 
-  const handleUpdateBooth = (
-    boothId: string,
-    updates: Partial<Booth>
-  ) => {
+  const handleUpdateBooth = (boothId: string, updates: Partial<Booth>) => {
     const normalizedUpdates: Partial<Booth> = {
       ...updates,
       ...(updates.logoUrl !== undefined
@@ -596,7 +605,7 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
     deleteBulletinPostFromSupabase(postId);
   };
 
- const handleToggleBulletinLike = (postId: string) => {
+  const handleToggleBulletinLike = (postId: string) => {
     soundManager.playPop();
     let likedIds: string[] = [];
     try {
@@ -612,7 +621,6 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
     const updated = bulletinPosts.map((p) => {
       if (p.id === postId) {
         const nextLikes = alreadyLiked ? Math.max(0, (p.likes || 0) - 1) : (p.likes || 0) + 1;
-        // Supabaseには likes の数値だけ保存し、likedByMe は false で統一する
         const dbPost: BulletinPost = {
           ...p,
           likes: nextLikes,
@@ -656,7 +664,6 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
     const collectedCount = updated.filter((s) => s.collected).length;
     const isCompleted = collectedCount === updated.length && updated.length > 0;
 
-    // Check device-level counting to prevent multi-increment on the same device
     let shouldIncrementParticipant = false;
     let shouldIncrementCompletion = false;
 
@@ -672,28 +679,24 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
         shouldIncrementCompletion = true;
         safeSetItem('minami_stamp_completed_counted', 'true');
       }
-    } catch {
-      // LocalStorage access fallback
-    }
+    } catch {}
 
     if (shouldIncrementParticipant || shouldIncrementCompletion) {
-      // Try to get fresh remote stats or fallback to state
       let baseStats = stampStats;
       try {
         const freshRemote = await loadStampStatsFromSupabase();
         if (freshRemote) {
           baseStats = freshRemote;
         }
-      } catch {
-        // use baseStats
-      }
+      } catch {}
 
       const newStats: StampRallyStats = {
         ...baseStats,
         totalParticipants: baseStats.totalParticipants + (shouldIncrementParticipant ? 1 : 0),
         totalCompletions: baseStats.totalCompletions + (shouldIncrementCompletion ? 1 : 0),
-        prizesRemaining: baseStats.prizesRemaining, // 景品残数は自動で減算せずスタッフ手動管理
-        lastUpdated: new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) + ' 更新'
+        prizesRemaining: baseStats.prizesRemaining,
+        lastUpdated:
+          new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) + ' 更新'
       };
 
       setStampStats(newStats);
@@ -734,49 +737,7 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
     deleteAnnouncementFromSupabase(id);
   };
 
-// --- Supabase スタンプスポット同期・管理ハンドラ ---
-  const fetchStampSpots = async () => {
-    const isAdmin = currentUser?.role === 'admin';
-    const spots = await loadStampSpotsFromSupabase();
-
-    if (spots && spots.length > 0) {
-      let savedIds: string[] = [];
-      try {
-        savedIds = JSON.parse(localStorage.getItem('minami_collected_stamp_ids') || '[]');
-      } catch {}
-
-      setStampSpots((prev) => {
-        const collectedMap = new Map(prev.map((s) => [s.id, s.collected]));
-        return spots.map((spot: any) => ({
-          ...spot,
-          secretCode: isAdmin ? spot.secretCode || '' : '',
-          collected: collectedMap.get(spot.id) || savedIds.includes(spot.id) || false,
-        }));
-      });
-    }
-  };
-
-  useEffect(() => {
-    fetchStampSpots();
-
-    const channelName = `stamp_spots_sync_${Date.now()}`;
-    const channel = supabase
-      .channel(channelName)
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'stamp_spots' },
-        () => {
-          fetchStampSpots();
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [currentUser?.role]);
-
-// スポット新規追加
+  // スポット新規追加
   const handleAddNewStampSpot = async (newSpot: StampSpot) => {
     setStampSpots((prev) => [...prev, newSpot]);
     await saveStampSpotToSupabase(newSpot);
@@ -817,6 +778,7 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
       await saveStampSpotToSupabase(spot);
     }
   };
+
   // 投稿制限（BAN）切り替え
   const handleToggleBanAuthor = (authorName: string) => {
     const rawBanned = settings.moderation?.bannedAuthors;
@@ -855,8 +817,12 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
     setActiveTab('map');
   };
 
-// Open staff console helper
-  const handleOpenStaffConsole = (tab?: StaffConsoleTab, boothId?: string, stageEventId?: string) => {
+  // Open staff console helper
+  const handleOpenStaffConsole = (
+    tab?: StaffConsoleTab,
+    boothId?: string,
+    stageEventId?: string
+  ) => {
     setSelectedBoothForDetail(null);
     if (tab) setStaffConsoleInitialTab(tab);
     if (boothId) {
@@ -869,7 +835,6 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
     if (stageEventId) setStaffConsoleInitialStageEventId(stageEventId);
     setIsStaffConsoleOpen(true);
   };
-
 
   // タブごとの独立スクロール＆状態保持用
   const [visitedTabs, setVisitedTabs] = useState<Set<NavTabId>>(() => new Set([activeTab]));
@@ -902,7 +867,7 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
       el.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
-  
+
   // Check if current active tab is under construction
   const isTabUnderConstruction = (tab: NavTabId): boolean => {
     const vis = (settings.moduleVisibility || {}) as any;
@@ -980,12 +945,12 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
         </div>
 
         {/* スマホ専用：上部サブナビ（スタンプ・落とし物に1タップアクセス） */}
-        <div className="md:hidden bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 py-1.5 flex items-center gap-2 shrink-0 z-20">
+        <div className="md:hidden bg-white/95 backdrop-blur-md px-3 py-1.5 flex items-center gap-2 shrink-0 z-20 shadow-2xs">
           <button
             onClick={() => setActiveTab('stamps')}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-xl text-xs font-bold transition-all ${
+            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               activeTab === 'stamps'
-                ? 'bg-indigo-600 text-white shadow-sm'
+                ? 'bg-theme text-white shadow-xs'
                 : 'bg-slate-100/90 text-slate-700 hover:bg-slate-200/70'
             }`}
           >
@@ -995,7 +960,7 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
               className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono font-extrabold ${
                 activeTab === 'stamps'
                   ? 'bg-white/20 text-white'
-                  : 'bg-indigo-100 text-indigo-700'
+                  : 'bg-theme-soft text-theme'
               }`}
             >
               {stampSpots.filter((s) => s.collected).length}/{stampSpots.length}
@@ -1004,9 +969,9 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
 
           <button
             onClick={() => setActiveTab('lost')}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-xl text-xs font-bold transition-all ${
+            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               activeTab === 'lost'
-                ? 'bg-indigo-600 text-white shadow-sm'
+                ? 'bg-theme text-white shadow-xs'
                 : 'bg-slate-100/90 text-slate-700 hover:bg-slate-200/70'
             }`}
           >
@@ -1062,7 +1027,7 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
               >
                 <div className={isMapView ? 'w-full h-full' : 'max-w-6xl mx-auto pb-24 md:pb-8'}>
                   {underConstruction ? (
-                    <div className="bg-white rounded-3xl p-8 sm:p-12 text-center border border-slate-200 shadow-sm space-y-4 max-w-lg mx-auto mt-10">
+                    <div className="bg-white rounded-3xl p-8 sm:p-12 text-center shadow-xs space-y-4 max-w-lg mx-auto mt-10">
                       <div className="w-16 h-16 rounded-3xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto text-3xl">
                         <Construction className="w-8 h-8" />
                       </div>
@@ -1076,7 +1041,7 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
                       </div>
                       <button
                         onClick={() => setActiveTab('home')}
-                        className="px-5 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 shadow-sm hover:bg-slate-800"
+                        className="px-5 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 shadow-xs hover:bg-slate-800 cursor-pointer"
                       >
                         <ArrowLeft className="w-4 h-4" />
                         <span>トップページに戻る</span>
@@ -1133,9 +1098,13 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
                           myScheduleIds={myScheduleIds}
                           currentUser={currentUser}
                           settings={settings}
-                          onEditStageEvent={(eventId) => handleOpenStaffConsole('schedule', eventId)}
+                          onEditStageEvent={(eventId) =>
+                            handleOpenStaffConsole('schedule', undefined, eventId)
+                          }
                           onToggleMySchedule={handleToggleMySchedule}
-                          onOpenStaffConsole={(tab, targetId) => handleOpenStaffConsole(tab as StaffConsoleTab, targetId)}
+                          onOpenStaffConsole={(tab, targetId) =>
+                            handleOpenStaffConsole(tab as StaffConsoleTab, undefined, targetId)
+                          }
                         />
                       )}
 
@@ -1196,9 +1165,9 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
               type="button"
               onClick={handleScrollToTop}
               aria-label="一番上へ戻る"
-              className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-30 flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-slate-900/90 hover:bg-slate-800 text-white text-xs font-extrabold shadow-lg backdrop-blur-md border border-white/15 transition-all active:scale-95"
+              className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-30 flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-slate-900/90 hover:bg-slate-800 text-white text-xs font-extrabold shadow-lg backdrop-blur-md transition-all active:scale-95 cursor-pointer"
             >
-              <ArrowUp className="w-3.5 h-3.5 text-[#FFE66D]" />
+              <ArrowUp className="w-3.5 h-3.5 text-white" />
               <span>一番上へ</span>
             </button>
           )}
@@ -1208,7 +1177,7 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
       {/* スマホ専用：下部固定5タブバー（ブース・ステージ・ホーム・マップ・掲示板） */}
       <nav
         aria-label="メインナビゲーション"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-lg border-t border-slate-200/90 shadow-[0_-4px_20px_-4px_rgba(15,23,42,0.08)] pb-[env(safe-area-inset-bottom)]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-lg shadow-[0_-4px_20px_-4px_rgba(15,23,42,0.08)] pb-[env(safe-area-inset-bottom)]"
       >
         <div className="grid grid-cols-5 h-16">
           {[
@@ -1224,19 +1193,16 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
-                className={`relative flex flex-col items-center justify-center gap-1 transition-colors active:scale-95 ${
-                  isActive
-                    ? 'text-indigo-600'
-                    : 'text-slate-500 hover:text-slate-800'
+                className={`relative flex flex-col items-center justify-center gap-1 transition-colors active:scale-95 cursor-pointer ${
+                  isActive ? 'text-theme' : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
-                {/* アクティブ時の上部インジケーター */}
                 {isActive && (
-                  <span className="absolute top-0 w-8 h-0.5 rounded-full bg-indigo-600" />
+                  <span className="absolute top-0 w-8 h-0.5 rounded-full bg-theme" />
                 )}
                 <div
                   className={`p-1 rounded-xl transition-colors ${
-                    isActive ? 'bg-indigo-50 text-indigo-600' : ''
+                    isActive ? 'bg-theme-soft text-theme' : ''
                   }`}
                 >
                   <Icon className="w-5 h-5" />
@@ -1251,7 +1217,6 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
       </nav>
 
       {/* 3. MODALS & POPUPS */}
-      {/* Booth Detail Modal (Menu / Highlights / Allergens / SNS) */}
       <BoothDetailModal
         isOpen={selectedBoothForDetail !== null}
         onClose={() => setSelectedBoothForDetail(null)}
@@ -1321,14 +1286,8 @@ const [myScheduleIds, setMyScheduleIds] = useState<string[]>(() => {
         onDeleteStageEvent={handleDeleteStageEvent}
         stampSpots={stampSpots}
         stampStats={stampStats}
-        onAddNewStampSpot={(s) => {
-          setStampSpots((prev) => [...prev, s]);
-          saveStampSpotToSupabase(s);
-        }}
-        onDeleteStampSpot={(id) => {
-          setStampSpots((prev) => prev.filter((s) => s.id !== id));
-          deleteStampSpotFromSupabase(id);
-        }}
+        onAddNewStampSpot={handleAddNewStampSpot}
+        onDeleteStampSpot={handleDeleteStampSpot}
         onUpdateStampSpot={handleUpdateStampSpot}
         onReorderStampSpots={handleReorderStampSpots}
         onUpdateStampStats={(st) => {
