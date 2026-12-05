@@ -15,7 +15,9 @@ import {
   Award,
   BookOpen,
   MessageCircle,
-  Store
+  Store,
+  CheckCircle2,
+  AlertTriangle
 } from 'lucide-react';
 import { soundManager } from '../utils/soundEffects';
 import { getThemePalette, decorEmoji } from '../utils/themeColors';
@@ -102,6 +104,7 @@ export const BoothList: React.FC<BoothListProps> = ({
   const [selectedCongestionFilter, setSelectedCongestionFilter] = useState<string>('all');
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [onlyStamps, setOnlyStamps] = useState(false);
+  const [includeUnregisteredFood, setIncludeUnregisteredFood] = useState(true);
   const [excludedAllergens, setExcludedAllergens] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem('nankosai_excluded_allergens');
@@ -197,9 +200,15 @@ export const BoothList: React.FC<BoothListProps> = ({
 
     if (excludedAllergens.length > 0) {
       const items = booth.menuItems || [];
+      const isFoodCategory = booth.category === '屋台' || booth.category === '飲食店';
+
+      // メニュー未登録の場合
       if (items.length === 0) {
-        return false;
+        // 飲食系ブースかつ「未登録も含める」がONなら要確認枠として表示
+        return isFoodCategory && includeUnregisteredFood;
       }
+
+      // 選択したアレルゲンを含まない販売中メニューが1つでもあれば表示
       const hasSafeMenu = items.some((item) => {
         if (item.isSoldOut) return false;
         const itemAllergens = item.allergens || [];
@@ -236,6 +245,15 @@ export const BoothList: React.FC<BoothListProps> = ({
   };
 
   const sortedBooths = [...filteredBooths].sort((a, b) => {
+    // アレルギー絞り込み中は、メニュー登録済みの団体を未登録（要確認）団体より先に表示
+    if (excludedAllergens.length > 0) {
+      const aUnregistered = (a.menuItems || []).length === 0;
+      const bUnregistered = (b.menuItems || []).length === 0;
+      if (aUnregistered !== bUnregistered) {
+        return aUnregistered ? 1 : -1;
+      }
+    }
+
     if (sortBy === 'recommended') {
       const pA = congestionPriority[a.congestion] ?? 99;
       const pB = congestionPriority[b.congestion] ?? 99;
@@ -272,7 +290,7 @@ export const BoothList: React.FC<BoothListProps> = ({
               </div>
             </div>
           </div>
-          <div className="p-1.5 rounded-lg bg-white text-slate-500 shadow-2xs">
+          <div className="p-1.5 rounded-lg bg-white text-slate-500 shadow-2xs shrink-0">
             {isGuideOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </div>
         </button>
@@ -282,7 +300,7 @@ export const BoothList: React.FC<BoothListProps> = ({
             <div className="flex flex-wrap gap-2 pb-1">
               <button
                 onClick={() => setOpenGuideSection('food')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                   openGuideSection === 'food'
                     ? `${theme.primaryBg} text-white shadow-xs`
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -292,7 +310,7 @@ export const BoothList: React.FC<BoothListProps> = ({
               </button>
               <button
                 onClick={() => setOpenGuideSection('waste')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                   openGuideSection === 'waste'
                     ? `${theme.primaryBg} text-white shadow-xs`
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -354,7 +372,7 @@ export const BoothList: React.FC<BoothListProps> = ({
             <button
               key={cat.id}
               onClick={() => setSelectedCategory(cat.id)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                 selectedCategory === cat.id
                   ? `${theme.primaryBg} text-white shadow-xs`
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -399,34 +417,34 @@ export const BoothList: React.FC<BoothListProps> = ({
             {/* Toggle Favorites Only */}
             <button
               onClick={() => setOnlyFavorites(!onlyFavorites)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
                 onlyFavorites
                   ? 'bg-rose-100 text-rose-700'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
-              <Heart className={`w-3.5 h-3.5 ${onlyFavorites ? 'fill-rose-600 text-rose-600' : ''}`} />
+              <Heart className={`w-3.5 h-3.5 shrink-0 ${onlyFavorites ? 'fill-rose-600 text-rose-600' : ''}`} />
               <span>お気に入り ({favorites.length})</span>
             </button>
 
             {/* Toggle Stamp Spots Only */}
             <button
               onClick={() => setOnlyStamps(!onlyStamps)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
                 onlyStamps
                   ? 'bg-amber-100 text-amber-800'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
-              <Award className="w-3.5 h-3.5 text-amber-600" />
+              <Award className="w-3.5 h-3.5 text-amber-600 shrink-0" />
               <span>スタンプ対象のみ</span>
             </button>
           </div>
 
           {/* Sort Control */}
           <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-500 font-medium flex items-center gap-1">
-              <ArrowUpDown className="w-3.5 h-3.5" /> 並び替え:
+            <span className="text-xs text-slate-500 font-medium flex items-center gap-1 whitespace-nowrap">
+              <ArrowUpDown className="w-3.5 h-3.5 shrink-0" /> 並び替え:
             </span>
             <select
               value={sortBy}
@@ -442,16 +460,16 @@ export const BoothList: React.FC<BoothListProps> = ({
 
         {/* Allergen Exclusion Filter */}
         <div className="pt-2 space-y-2">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
             <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-              <Utensils className="w-3.5 h-3.5 text-theme" />
-              アレルギー除外絞り込み（選択したアレルゲンを含まないメニューがあるブースを表示）
+              <Utensils className="w-3.5 h-3.5 text-theme shrink-0" />
+              <span>アレルギー除外絞り込み（対象外メニューがあるブースを表示）</span>
             </span>
             {excludedAllergens.length > 0 && (
               <button
                 type="button"
                 onClick={clearExcludedAllergens}
-                className="text-[11px] font-bold text-rose-600 hover:text-rose-700 cursor-pointer"
+                className="text-[11px] font-bold text-rose-600 hover:text-rose-700 whitespace-nowrap cursor-pointer"
               >
                 アレルギー選択を解除
               </button>
@@ -465,7 +483,7 @@ export const BoothList: React.FC<BoothListProps> = ({
                   key={allergen}
                   type="button"
                   onClick={() => toggleExcludedAllergen(allergen)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                     isSelected
                       ? `${theme.primaryBg} text-white shadow-xs`
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -476,6 +494,18 @@ export const BoothList: React.FC<BoothListProps> = ({
               );
             })}
           </div>
+
+          {excludedAllergens.length > 0 && (
+            <label className="inline-flex items-center gap-2 pt-1 text-[11px] font-bold text-slate-600 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={includeUnregisteredFood}
+                onChange={(e) => setIncludeUnregisteredFood(e.target.checked)}
+                className="rounded text-theme focus:ring-theme"
+              />
+              <span>メニュー未登録の飲食ブースも表示する（アレルゲンは店頭確認）</span>
+            </label>
+          )}
         </div>
       </div>
 
@@ -516,206 +546,4 @@ export const BoothList: React.FC<BoothListProps> = ({
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {sortedBooths.map((booth) => {
-            const isFav = favorites.includes(booth.id);
-            const canStaffEdit =
-              currentUser &&
-              (currentUser.role === 'admin' ||
-                (currentUser.role === 'booth_staff' && currentUser.assignedBoothId === booth.id));
-
-            return (
-              <div
-                key={booth.id}
-                onClick={() => handleOpenDetail(booth)}
-                className="bg-white rounded-2xl shadow-xs hover:shadow-md transition-all cursor-pointer overflow-hidden flex flex-col justify-between group"
-              >
-                <div className="p-4 sm:p-5 space-y-3">
-                  {/* Top Bar: Icon, Name, Category, Favorites & SNS */}
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-start gap-3 min-w-0">
-                      {booth.logoUrl ? (
-                        <div className="w-24 h-12 rounded-xl bg-slate-50 flex items-center justify-center overflow-hidden shrink-0 group-hover:scale-105 transition-transform">
-                          <img
-                            src={booth.logoUrl}
-                            alt={`${booth.organization} ロゴ`}
-                            className="w-full h-full object-contain"
-                          />
-                        </div>
-                      ) : showEmoji ? (
-                        <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-2xl shrink-0 group-hover:scale-105 transition-transform">
-                          {getCategoryIcon(booth.category, booth.logoIcon)}
-                        </div>
-                      ) : (
-                        <div className="w-11 h-11 rounded-xl bg-theme-soft text-theme flex items-center justify-center shrink-0">
-                          <Store className="w-5 h-5" />
-                        </div>
-                      )}
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-[11px] font-black px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">
-                            {booth.category}
-                          </span>
-                          <span className="text-[11px] font-bold text-slate-400">
-                            {booth.organization}
-                          </span>
-                          {booth.hasStamp && (
-                            <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 flex items-center gap-0.5">
-                              <Award className="w-3 h-3 text-amber-600" /> スタンプ
-                            </span>
-                          )}
-                        </div>
-                        <h3 className="font-extrabold text-base text-slate-900 group-hover:text-theme transition-colors line-clamp-1 mt-0.5">
-                          {booth.name}
-                        </h3>
-                      </div>
-                    </div>
-
-                    {/* Top Right Action: Favorite & SNS Icons */}
-                    <div
-                      className="flex items-center gap-1.5 shrink-0"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      {booth.sns?.instagram && (
-                        <a
-                          href={booth.sns.instagram}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title="公式Instagram"
-                          aria-label="公式Instagram"
-                          className="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 hover:opacity-90 text-white flex items-center justify-center transition-opacity shadow-xs"
-                        >
-                          <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" />
-                          </svg>
-                        </a>
-                      )}
-                      {booth.sns?.twitter && (
-                        <a
-                          href={booth.sns.twitter}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title="公式X"
-                          aria-label="公式X"
-                          className="w-8 h-8 rounded-full bg-slate-900 hover:bg-slate-800 text-white flex items-center justify-center transition-colors shadow-xs"
-                        >
-                          <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-                          </svg>
-                        </a>
-                      )}
-
-                      <button
-                        onClick={() => onToggleFavorite(booth.id)}
-                        className={`px-2.5 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1 transition-all cursor-pointer ${
-                          isFav
-                            ? 'bg-rose-50 text-rose-600'
-                            : 'bg-slate-100 hover:bg-slate-200/70 text-slate-500'
-                        }`}
-                      >
-                        <Heart
-                          className={`w-4 h-4 ${
-                            isFav ? 'fill-rose-500 text-rose-500' : 'text-slate-400'
-                          }`}
-                        />
-                        <span>{booth.favoriteCount || 0}</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Description */}
-                  <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
-                    {booth.description}
-                  </p>
-
-                  {/* Highlights / Menu Preview Tags */}
-                  {booth.menuOrHighlights && booth.menuOrHighlights.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      {booth.menuOrHighlights.slice(0, 3).map((item, idx) => (
-                        <span
-                          key={idx}
-                          className="text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-600"
-                        >
-                          {item}
-                        </span>
-                      ))}
-                      {booth.menuOrHighlights.length > 3 && (
-                        <span className="text-[10px] text-slate-400 font-bold self-center">
-                          +{booth.menuOrHighlights.length - 3}品
-                        </span>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Congestion Status & Wait Time Badge */}
-                  <div className="p-3 rounded-xl bg-slate-50 flex items-center justify-between">
-                    <CongestionBadge
-                      level={booth.congestion}
-                      waitTimeMinutes={booth.waitTimeMinutes}
-                      size="sm"
-                    />
-                    <div className="text-[11px] text-slate-500 font-medium">
-                      更新: {booth.lastUpdated}
-                    </div>
-                  </div>
-
-                  {booth.statusMessage && (
-                    <div className="text-xs font-bold text-slate-700 bg-slate-100/80 px-3 py-2 rounded-xl flex items-center gap-2">
-                      {showEmoji ? (
-                        <span className="text-sm shrink-0">💬</span>
-                      ) : (
-                        <MessageCircle className="w-3.5 h-3.5 text-theme shrink-0" />
-                      )}
-                      <span className="line-clamp-1">{booth.statusMessage}</span>
-                    </div>
-                  )}
-                </div>
-
-                {/* Card Footer: Location & Direct Action Buttons */}
-                <div
-                  className="px-4 py-3 bg-slate-50 flex items-center justify-between gap-2 text-xs"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <div className="flex items-center gap-1.5 font-bold text-slate-700 min-w-0">
-                    <MapPin className="w-3.5 h-3.5 text-theme shrink-0" />
-                    <span className="truncate">{booth.locationName}</span>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                    {canStaffEdit && onOpenStaffConsole && (
-                      <button
-                        type="button"
-                        onClick={() => onOpenStaffConsole('booth', booth.id)}
-                        className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] flex items-center gap-1 shadow-xs whitespace-nowrap cursor-pointer"
-                      >
-                        <Sliders className="w-3 h-3" />
-                        <span>混雑編集</span>
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => handleViewMap(booth.id)}
-                      className="px-2.5 py-1.5 rounded-lg bg-theme-soft text-theme hover:opacity-85 font-extrabold text-[11px] flex items-center gap-1 whitespace-nowrap transition-all active:scale-95 cursor-pointer"
-                    >
-                      <MapPin className="w-3 h-3" />
-                      <span>マップで確認</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleOpenDetail(booth)}
-                      className={`px-3 py-1.5 rounded-lg ${theme.primaryBg} ${theme.primaryHoverBg} text-white font-bold text-[11px] whitespace-nowrap transition-colors cursor-pointer`}
-                    >
-                      詳細を見る
-                    </button>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-};
+        <div className="grid grid-cols-1 md:grid
