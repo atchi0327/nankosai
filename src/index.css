@@ -86,16 +86,25 @@ body {
   }
 }
 
-/* スマホで検索窓・セレクトボックスをタップした時の勝手なズームを防止 */
+/* ページ全体のピンチ拡大を防止（1本指の縦・横スクロールは許可） */
+html,
+body {
+  touch-action: pan-x pan-y;
+}
+
+/* ヘッダー・タブ・ボタン類のダブルタップ拡大を防止 */
+header,
+nav,
+button,
+a {
+  touch-action: manipulation;
+}
+
+/* iPhone で検索窓・セレクトボックスをタップした時の勝手なズームを防止 */
 @media screen and (max-width: 767px) {
   input,
   select,
   textarea {
     font-size: 16px !important;
   }
-}
-
-/* ヘッダーやタブメニューでのピンチ拡大を抑制（横スクロール・縦スクロールは許可） */
-.no-pinch-zoom {
-  touch-action: pan-x pan-y;
 }
