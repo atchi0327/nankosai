@@ -344,9 +344,6 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
               <Megaphone className="w-5 h-5 text-theme" />
               南高祭 公式速報＆ブース掲示板
             </h2>
-            <span className="text-xs bg-theme-soft text-theme font-bold px-2.5 py-0.5 rounded-md">
-              関係者公認
-            </span>
           </div>
           <p className="text-xs text-slate-500 mt-1">
             南高祭運営委員会、各ブース、ステージ出演者によるリアルタイム速報・お知らせ
