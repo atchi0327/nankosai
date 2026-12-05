@@ -95,7 +95,7 @@ export const BoothDetailModal: React.FC<BoothDetailModalProps> = ({
     >
       <div className="bg-white rounded-3xl w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden animate-in zoom-in-95 duration-200">
         {/* Header with Organization Branding & Logo */}
-        <div className="p-4 sm:p-6 bg-gradient-to-r from-[#FF6B6B] to-[#FFA07A] text-white shrink-0 relative">
+        <div className="p-4 sm:p-6 bg-theme text-white shrink-0 relative">
           <button
             onClick={onClose}
             className="absolute top-4 right-4 p-2 rounded-full bg-black/20 hover:bg-black/40 text-white transition-colors"
