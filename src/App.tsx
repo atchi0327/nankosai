@@ -1106,6 +1106,7 @@ export default function App() {
                           favorites={favorites}
                           onToggleFavorite={handleToggleFavorite}
                           themeColor={settings.themeColor}
+                          settings={settings}
                         />
                       )}
 
