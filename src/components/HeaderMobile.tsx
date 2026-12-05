@@ -74,8 +74,11 @@ export const HeaderMobile: React.FC<HeaderMobileProps> = ({
 
   return (
     <header
-      style={{ backgroundColor: themeHex }}
-      className="lg:hidden sticky top-0 z-20 text-white shadow-sm"
+      style={{ backgroundColor: themeHex, touchAction: 'manipulation' }}
+      onTouchMove={(e) => {
+        if (e.touches.length > 1) e.preventDefault();
+      }}
+      className="lg:hidden sticky top-0 z-20 text-white shadow-sm select-none"
     >
       <div className="px-3 sm:px-4 h-14 flex items-center justify-between gap-2">
         {/* Left: Hamburger menu + Logo */}
