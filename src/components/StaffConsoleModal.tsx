@@ -1458,27 +1458,36 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     >
       <div className="bg-white rounded-3xl w-full max-w-6xl h-[90vh] sm:h-[88vh] flex flex-col shadow-2xl overflow-hidden text-slate-900">
         {/* Header */}
-        <div className="px-4 sm:px-6 py-3.5 bg-slate-900 text-white flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center text-theme">
+        <div className="px-4 sm:px-6 py-3.5 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center text-theme shrink-0">
               <ShieldCheck className="w-5 h-5" />
             </div>
-            <div>
-              <div className="text-xs sm:text-sm font-black flex items-center gap-2">
-                <span>関係者管理コンソール</span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white/15 text-slate-100">
+            <div className="min-w-0">
+              <div className="text-xs sm:text-sm font-black flex items-center gap-1.5 flex-wrap">
+                <span className="whitespace-nowrap">関係者管理コンソール</span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white/15 text-slate-100 whitespace-nowrap">
                   {currentUser.role === 'admin'
-                    ? '南高祭運営委員会（全権限）'
+                    ? '南高祭運営委員会'
                     : currentUser.role === 'stage_staff'
                     ? '公演・ステージ担当'
                     : 'ブース担当'}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-300 font-medium">
+              <p className="text-[11px] text-slate-300 font-medium truncate">
                 ログイン中: {currentUser.displayName}
               </p>
             </div>
           </div>
+
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 transition-colors shrink-0 cursor-pointer"
+            aria-label="閉じる"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
 
           <button
             onClick={onClose}
@@ -4338,41 +4347,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                   <span>{moderationSuccess}</span>
                 </div>
               )}
-
-              <div className="p-4 bg-purple-50/70 rounded-2xl space-y-3">
-                <div className="font-black text-purple-950 text-xs sm:text-sm flex items-center gap-1.5">
-                  <Ban className="w-4 h-4 text-purple-600" />
-                  <span>投稿制限・モデレーション状況の確認・設定</span>
-                </div>
-                <p className="text-[11px] text-purple-800 font-medium">
-                  制限されたユーザーやブースは、掲示板への新規投稿がブロックされます。現在の制限ステータスを一覧で確認し、ワンクリックで制限・解除が可能です。
-                </p>
-
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (!newBanAuthor.trim() || !onToggleBanAuthor) return;
-                    onToggleBanAuthor(newBanAuthor.trim());
-                    setNewBanAuthor('');
-                    setModerationSuccess(`「${newBanAuthor.trim()}」の投稿制限状態を更新しました`);
-                    setTimeout(() => setModerationSuccess(''), 2500);
-                  }}
-                  className="flex gap-2 pt-1"
-                >
-                  <input
-                    placeholder="制限したい投稿者名・団体名を入力（例: 悪質投稿者）"
-                    value={newBanAuthor}
-                    onChange={(e) => setNewBanAuthor(e.target.value)}
-                    className="flex-1 p-2.5 bg-white rounded-xl font-bold"
-                  />
-                  <button
-                    type="submit"
-                    className="px-4 py-2 bg-purple-700 hover:bg-purple-800 text-white font-black rounded-xl cursor-pointer"
-                  >
-                    制限リストに追加 / 解除
-                  </button>
-                </form>
-              </div>
 
               {(() => {
                 const rawBanned = settings?.moderation?.bannedAuthors;
