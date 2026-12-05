@@ -7,24 +7,31 @@ import {
   Clock,
   CheckCircle2,
   AlertCircle,
-  ShieldCheck,
   Building,
-  Filter,
   X,
   Lock,
-  Tag,
-  HelpCircle,
-  Sparkles,
-  Store,
-  ChevronDown
+  Umbrella,
+  Smartphone,
+  CreditCard,
+  Key,
+  Shirt,
+  BookOpen,
+  Package
 } from 'lucide-react';
-import { LostItem, LostItemCategory, LostItemStatus, UserSession } from '../types';
-import { getThemePalette } from '../utils/themeColors';
+import {
+  LostItem,
+  LostItemCategory,
+  LostItemStatus,
+  UserSession,
+  FestivalSettings
+} from '../types';
+import { getThemePalette, decorEmoji } from '../utils/themeColors';
 
 interface LostAndFoundProps {
   lostItems: LostItem[];
   currentUser: UserSession | null;
   themeColor?: string;
+  settings?: FestivalSettings;
   onOpenLogin: () => void;
   onAddLostItem: (item: Omit<LostItem, 'id' | 'registeredAt'>) => void;
   onUpdateStatus: (itemId: string, status: LostItemStatus) => void;
@@ -41,16 +48,38 @@ const CATEGORY_MAP: Record<LostItemCategory, { label: string; icon: string }> = 
   other: { label: 'その他', icon: '📦' }
 };
 
+const renderCategoryLucideIcon = (category: LostItemCategory) => {
+  const iconClass = 'w-4 h-4 text-slate-600';
+  switch (category) {
+    case 'umbrella':
+      return <Umbrella className={iconClass} />;
+    case 'electronics':
+      return <Smartphone className={iconClass} />;
+    case 'wallet_card':
+      return <CreditCard className={iconClass} />;
+    case 'keys_accessory':
+      return <Key className={iconClass} />;
+    case 'clothing':
+      return <Shirt className={iconClass} />;
+    case 'stationery':
+      return <BookOpen className={iconClass} />;
+    default:
+      return <Package className={iconClass} />;
+  }
+};
+
 export const LostAndFound: React.FC<LostAndFoundProps> = ({
   lostItems,
   currentUser,
   themeColor,
+  settings,
   onOpenLogin,
   onAddLostItem,
-  onUpdateStatus,
-  onViewLocationOnMap
+  onUpdateStatus
 }) => {
   const theme = getThemePalette(themeColor);
+  const showEmoji = Boolean(settings?.showDecorativeEmojis);
+
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<LostItemCategory | 'all'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'stored' | 'returned'>('stored');
@@ -69,7 +98,6 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({
 
   const filteredItems = useMemo(() => {
     return lostItems.filter((item) => {
-      // Search term filter
       if (searchTerm.trim()) {
         const query = searchTerm.toLowerCase();
         const matchesQuery =
@@ -81,12 +109,10 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({
         if (!matchesQuery) return false;
       }
 
-      // Category filter
       if (selectedCategory !== 'all' && item.category !== selectedCategory) {
         return false;
       }
 
-      // Status filter
       if (statusFilter !== 'all' && item.status !== statusFilter) {
         return false;
       }
@@ -129,7 +155,6 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({
       photoEmoji: photoEmoji || CATEGORY_MAP[category].icon
     });
 
-    // Reset form
     setTitle('');
     setDescription('');
     setFoundLocation('');
@@ -141,13 +166,13 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({
   return (
     <div id="lost-and-found-section" className="space-y-4 sm:space-y-5">
       {/* Header Card */}
-      <div className="bg-white rounded-3xl p-4 sm:p-6 border-2 border-slate-200 shadow-sm space-y-4">
+      <div className="bg-white rounded-3xl p-4 sm:p-6 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1">
-            <h2 className="text-base sm:text-lg font-black text-[#2F2F2F] flex items-center gap-2">
+            <h2 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2 flex-wrap">
               <PackageSearch className="w-6 h-6 text-theme" />
               <span>忘れ物・落とし物センター</span>
-              <span className="text-xs font-black bg-[#FFF0F0] text-theme px-3 py-1 rounded-full border border-[#FF6B6B]/30">
+              <span className="text-xs font-black bg-theme-soft text-theme px-3 py-0.5 rounded-full">
                 保管中: {storedCount}件
               </span>
             </h2>
@@ -156,12 +181,11 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({
             </p>
           </div>
 
-          {/* Registration button shown ONLY when staff is logged in */}
           {currentUser && (
             <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
               <button
                 onClick={handleOpenRegisterModal}
-                className={`px-4 py-2.5 ${theme.primaryBg} ${theme.primaryHoverBg} text-white rounded-2xl text-xs sm:text-sm font-black shadow-sm flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer`}
+                className={`px-4 py-2.5 ${theme.primaryBg} ${theme.primaryHoverBg} text-white rounded-2xl text-xs sm:text-sm font-black shadow-xs flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer`}
               >
                 <Plus className="w-4 h-4" />
                 <span>拾得物を登録する</span>
@@ -171,14 +195,14 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({
         </div>
 
         {/* Info Callout */}
-        <div className="p-3.5 bg-[#F7FFF7] rounded-2xl border-2 border-[#4ECDC4]/40 flex items-start gap-2.5 text-xs text-[#2F2F2F]">
-          <Building className="w-4 h-4 text-[#4ECDC4] shrink-0 mt-0.5" />
+        <div className="p-3.5 bg-slate-50 rounded-2xl flex items-start gap-2.5 text-xs text-slate-700">
+          <Building className="w-4 h-4 text-theme shrink-0 mt-0.5" />
           <div className="leading-relaxed">
-            <strong className="text-[#00796B]">受取窓口:</strong> 本館1F 正面エントランス『本部総合案内所』にて受け付けています（身元確認のため、学生証や本人確認書類をお持ちください）。
+            <strong className="text-slate-900">受取窓口:</strong> 本館1F 正面エントランス『本部総合案内所』にて受け付けています（身元確認のため、学生証や本人確認書類をお持ちください）。
           </div>
         </div>
 
-        {/* Search & Filter Controls (Pull-down & inputs for clean mobile experience) */}
+        {/* Search & Filter Controls */}
         <div className="space-y-3 pt-1">
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
             {/* Search Input */}
@@ -189,13 +213,13 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="忘れ物を検索（例: 傘, バッテリー, スヌーピー, 鍵...）"
-                className="w-full pl-10 pr-9 py-2.5 bg-[#F7FFF7] border-2 border-[#4ECDC4]/40 rounded-xl text-xs sm:text-sm placeholder:text-slate-400 focus:bg-white focus:border-[#4ECDC4] focus:outline-none transition-all font-medium"
+                placeholder="忘れ物を検索（例: 傘, バッテリー, 鍵...）"
+                className="w-full pl-10 pr-9 py-2.5 bg-slate-100/80 rounded-xl text-xs sm:text-sm placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-theme focus:outline-hidden transition-all font-medium"
               />
               {searchTerm && (
                 <button
                   onClick={() => setSearchTerm('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -207,12 +231,15 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({
               <select
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value as any)}
-                className="w-full px-3 py-2.5 bg-[#F7FFF7] border-2 border-[#4ECDC4]/40 rounded-xl text-xs sm:text-sm font-bold text-[#2F2F2F] focus:outline-none focus:border-[#4ECDC4]"
+                className="w-full px-3 py-2.5 bg-slate-100/80 rounded-xl text-xs sm:text-sm font-bold text-slate-800 focus:bg-white focus:ring-2 focus:ring-theme focus:outline-hidden transition-colors"
               >
-                <option value="all">📦 全カテゴリー ({lostItems.length})</option>
+                <option value="all">
+                  {decorEmoji('📦', showEmoji)}全カテゴリー ({lostItems.length})
+                </option>
                 {(Object.keys(CATEGORY_MAP) as LostItemCategory[]).map((cat) => (
                   <option key={cat} value={cat}>
-                    {CATEGORY_MAP[cat].icon} {CATEGORY_MAP[cat].label}
+                    {decorEmoji(CATEGORY_MAP[cat].icon, showEmoji)}
+                    {CATEGORY_MAP[cat].label}
                   </option>
                 ))}
               </select>
@@ -223,11 +250,17 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as any)}
-                className="w-full px-3 py-2.5 bg-[#F7FFF7] border-2 border-[#4ECDC4]/40 rounded-xl text-xs sm:text-sm font-bold text-[#2F2F2F] focus:outline-none focus:border-[#4ECDC4]"
+                className="w-full px-3 py-2.5 bg-slate-100/80 rounded-xl text-xs sm:text-sm font-bold text-slate-800 focus:bg-white focus:ring-2 focus:ring-theme focus:outline-hidden transition-colors"
               >
-                <option value="stored">🟢 本部保管中のみ ({storedCount})</option>
-                <option value="all">📁 すべて表示（返却済み含む: {lostItems.length}）</option>
-                <option value="returned">✅ 返却済みのみ ({returnedCount})</option>
+                <option value="stored">
+                  {decorEmoji('🟢', showEmoji)}本部保管中のみ ({storedCount})
+                </option>
+                <option value="all">
+                  {decorEmoji('📁', showEmoji)}すべて表示（返却済み含む: {lostItems.length}）
+                </option>
+                <option value="returned">
+                  {decorEmoji('✅', showEmoji)}返却済みのみ ({returnedCount})
+                </option>
               </select>
             </div>
           </div>
@@ -236,9 +269,9 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({
 
       {/* Lost Items Grid */}
       {filteredItems.length === 0 ? (
-        <div className="bg-white rounded-3xl p-10 text-center border-2 border-slate-200 space-y-2">
+        <div className="bg-white rounded-3xl p-10 text-center shadow-xs space-y-2">
           <PackageSearch className="w-10 h-10 text-slate-300 mx-auto" />
-          <h4 className="font-bold text-[#2F2F2F] text-base">該当する落とし物・忘れ物は見つかりませんでした</h4>
+          <h4 className="font-bold text-slate-800 text-base">該当する落とし物・忘れ物は見つかりませんでした</h4>
           <p className="text-xs text-slate-500 max-w-md mx-auto">
             お探しの物品が未届出の場合もあります。お気軽に『本部総合案内所』へ直接お問い合わせください。
           </p>
@@ -253,27 +286,33 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({
               <div
                 key={item.id}
                 id={`lost-item-card-${item.id}`}
-                className={`bg-white rounded-3xl p-4 sm:p-5 border-2 transition-all flex flex-col justify-between space-y-3.5 shadow-xs ${
+                className={`rounded-3xl p-4 sm:p-5 transition-all flex flex-col justify-between space-y-3.5 ${
                   isStored
-                    ? 'border-slate-200 hover:border-[#4ECDC4]'
-                    : 'border-slate-200 bg-slate-50/70 opacity-80'
+                    ? 'bg-white shadow-xs hover:shadow-md'
+                    : 'bg-slate-50/80 opacity-75 shadow-2xs'
                 }`}
               >
-                <div className="space-y-2.5">
+                <div className="space-y-3">
                   {/* Card Top: Status badge, Category, Found Time */}
-                  <div className="flex items-center justify-between gap-2 flex-wrap pb-2 border-b border-slate-100">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex items-center gap-2">
-                      <span className="text-2xl">{item.photoEmoji || catInfo.icon}</span>
+                      {showEmoji ? (
+                        <span className="text-2xl">{item.photoEmoji || catInfo.icon}</span>
+                      ) : (
+                        <span className="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center shrink-0">
+                          {renderCategoryLucideIcon(item.category)}
+                        </span>
+                      )}
                       <span
                         className={`text-xs font-black px-2.5 py-1 rounded-full flex items-center gap-1.5 ${
                           isStored
-                            ? 'bg-[#E8F8F5] text-[#00796B] border border-[#4ECDC4]'
-                            : 'bg-slate-200 text-slate-600'
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-slate-200/80 text-slate-600'
                         }`}
                       >
                         {isStored ? (
                           <>
-                            <span className="w-2 h-2 rounded-full bg-[#4ECDC4] animate-pulse"></span>
+                            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                             本部にて保管中
                           </>
                         ) : (
@@ -293,7 +332,7 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({
 
                   {/* Title & Description */}
                   <div>
-                    <h3 className="font-black text-sm sm:text-base text-[#2F2F2F]">
+                    <h3 className="font-black text-sm sm:text-base text-slate-900">
                       {item.title}
                     </h3>
                     <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
@@ -302,24 +341,24 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({
                   </div>
 
                   {/* Location Details */}
-                  <div className="space-y-1.5 bg-[#F7FFF7] p-3 rounded-2xl border border-[#4ECDC4]/30 text-xs">
+                  <div className="space-y-1.5 bg-slate-50 p-3 rounded-2xl text-xs">
                     <div className="flex items-center gap-2 text-slate-700">
                       <MapPin className="w-3.5 h-3.5 text-theme shrink-0" />
                       <span>
-                        <strong className="text-[#2F2F2F]">拾得場所:</strong> {item.foundLocation}
+                        <strong className="text-slate-900">拾得場所:</strong> {item.foundLocation}
                       </span>
                     </div>
                     <div className="flex items-center gap-2 text-slate-700">
-                      <Building className="w-3.5 h-3.5 text-[#4ECDC4] shrink-0" />
+                      <Building className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                       <span>
-                        <strong className="text-[#2F2F2F]">保管場所:</strong> {item.storageLocation}
+                        <strong className="text-slate-900">保管場所:</strong> {item.storageLocation}
                       </span>
                     </div>
                   </div>
                 </div>
 
                 {/* Footer Action */}
-                <div className="pt-2 flex items-center justify-between border-t border-slate-100 text-xs">
+                <div className="pt-1 flex items-center justify-between text-xs">
                   <span className="text-slate-400 text-[11px]">届出: {item.reportedBy}</span>
                   {isStored && (
                     <button
@@ -330,7 +369,7 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({
                         }
                         onUpdateStatus(item.id, 'returned');
                       }}
-                      className="px-2.5 py-1 bg-slate-100 hover:bg-[#FFE66D] text-slate-700 hover:text-[#2F2F2F] rounded-lg font-bold text-xs transition-colors flex items-center gap-1"
+                      className="px-3 py-1.5 bg-slate-100 hover:bg-theme-soft text-slate-700 hover:text-theme rounded-xl font-bold text-xs transition-colors flex items-center gap-1 cursor-pointer"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                       <span>返却済みにする</span>
@@ -346,20 +385,20 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({
       {/* Staff Registration Modal */}
       {isRegisterModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl w-full max-w-lg shadow-2xl border-4 border-[#4ECDC4] overflow-hidden flex flex-col max-h-[92vh] animate-in zoom-in-95">
-            <div className="p-4 sm:p-5 bg-gradient-to-r from-[#2F2F2F] to-[#454545] text-white flex items-center justify-between shrink-0 border-b-4 border-[#4ECDC4]">
+          <div className="bg-white rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[92vh] animate-in zoom-in-95">
+            <div className="p-4 sm:p-5 bg-slate-900 text-white flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center">
-                  <Lock className="w-5 h-5 text-[#FFE66D]" />
+                <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
+                  <Lock className="w-5 h-5 text-theme" />
                 </div>
                 <div>
                   <h3 className="font-black text-sm sm:text-base">【関係者専用】拾得物の届出・登録</h3>
-                  <p className="text-xs text-white/80">登録者: {currentUser?.displayName || '関係者'}</p>
+                  <p className="text-xs text-white/75">登録者: {currentUser?.displayName || '関係者'}</p>
                 </div>
               </div>
               <button
                 onClick={() => setIsRegisterModalOpen(false)}
-                className="p-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white transition-colors"
+                className="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -367,14 +406,14 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({
 
             <form onSubmit={handleSubmitRegistration} className="p-4 sm:p-6 overflow-y-auto space-y-4">
               {formError && (
-                <div className="p-3 bg-red-50 text-red-700 rounded-xl border border-red-200 text-xs font-bold flex items-center gap-2">
+                <div className="p-3 bg-red-50 text-red-700 rounded-xl text-xs font-bold flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 text-red-500 shrink-0" />
                   <span>{formError}</span>
                 </div>
               )}
 
               {/* Category & Emoji */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className={showEmoji ? 'grid grid-cols-2 gap-3' : 'space-y-1.5'}>
                 <div className="space-y-1.5">
                   <label className="block text-xs font-bold text-slate-700">カテゴリー</label>
                   <select
@@ -384,25 +423,28 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({
                       setCategory(newCat);
                       setPhotoEmoji(CATEGORY_MAP[newCat].icon);
                     }}
-                    className="w-full px-3 py-2.5 bg-[#F7FFF7] border-2 border-[#4ECDC4]/50 rounded-xl text-xs sm:text-sm font-bold text-[#2F2F2F] focus:outline-none focus:border-[#4ECDC4]"
+                    className="w-full px-3 py-2.5 bg-slate-100/80 rounded-xl text-xs sm:text-sm font-bold text-slate-800 focus:bg-white focus:ring-2 focus:ring-theme focus:outline-hidden"
                   >
                     {(Object.keys(CATEGORY_MAP) as LostItemCategory[]).map((catKey) => (
                       <option key={catKey} value={catKey}>
-                        {CATEGORY_MAP[catKey].icon} {CATEGORY_MAP[catKey].label}
+                        {decorEmoji(CATEGORY_MAP[catKey].icon, showEmoji)}
+                        {CATEGORY_MAP[catKey].label}
                       </option>
                     ))}
                   </select>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-slate-700">アイコン絵文字</label>
-                  <input
-                    type="text"
-                    value={photoEmoji}
-                    onChange={(e) => setPhotoEmoji(e.target.value)}
-                    className="w-full px-3 py-2.5 bg-[#F7FFF7] border-2 border-[#4ECDC4]/50 rounded-xl text-center text-lg focus:outline-none focus:border-[#4ECDC4]"
-                  />
-                </div>
+                {showEmoji && (
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-bold text-slate-700">アイコン絵文字</label>
+                    <input
+                      type="text"
+                      value={photoEmoji}
+                      onChange={(e) => setPhotoEmoji(e.target.value)}
+                      className="w-full px-3 py-2.5 bg-slate-100/80 rounded-xl text-center text-lg focus:bg-white focus:ring-2 focus:ring-theme focus:outline-hidden"
+                    />
+                  </div>
+                )}
               </div>
 
               {/* Title */}
@@ -414,7 +456,7 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="例: 紺色の折りたたみ傘（ワンタッチ式）"
                   required
-                  className="w-full px-3.5 py-2.5 bg-[#F7FFF7] border-2 border-[#4ECDC4]/50 rounded-xl text-xs sm:text-sm font-bold text-[#2F2F2F] focus:outline-none focus:border-[#4ECDC4]"
+                  className="w-full px-3.5 py-2.5 bg-slate-100/80 rounded-xl text-xs sm:text-sm font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-theme focus:outline-hidden"
                 />
               </div>
 
@@ -428,7 +470,7 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({
                     onChange={(e) => setFoundLocation(e.target.value)}
                     placeholder="例: 本館1F 傘立て付近"
                     required
-                    className="w-full px-3.5 py-2.5 bg-[#F7FFF7] border-2 border-[#4ECDC4]/50 rounded-xl text-xs sm:text-sm font-bold text-[#2F2F2F] focus:outline-none focus:border-[#4ECDC4]"
+                    className="w-full px-3.5 py-2.5 bg-slate-100/80 rounded-xl text-xs sm:text-sm font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-theme focus:outline-hidden"
                   />
                 </div>
 
@@ -439,7 +481,7 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({
                     value={foundTime}
                     onChange={(e) => setFoundTime(e.target.value)}
                     placeholder="例: 14:30頃"
-                    className="w-full px-3.5 py-2.5 bg-[#F7FFF7] border-2 border-[#4ECDC4]/50 rounded-xl text-xs sm:text-sm font-bold text-[#2F2F2F] focus:outline-none focus:border-[#4ECDC4]"
+                    className="w-full px-3.5 py-2.5 bg-slate-100/80 rounded-xl text-xs sm:text-sm font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-theme focus:outline-hidden"
                   />
                 </div>
               </div>
@@ -452,7 +494,7 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({
                   onChange={(e) => setDescription(e.target.value)}
                   rows={2}
                   placeholder="例: 持ち手に星のチャームが付いています。ケース付き。"
-                  className="w-full px-3.5 py-2 bg-[#F7FFF7] border-2 border-[#4ECDC4]/50 rounded-xl text-xs sm:text-sm font-medium text-[#2F2F2F] focus:outline-none focus:border-[#4ECDC4]"
+                  className="w-full px-3.5 py-2 bg-slate-100/80 rounded-xl text-xs sm:text-sm font-medium text-slate-800 focus:bg-white focus:ring-2 focus:ring-theme focus:outline-hidden"
                 />
               </div>
 
@@ -464,7 +506,7 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({
                   value={storageLocation}
                   onChange={(e) => setStorageLocation(e.target.value)}
                   placeholder="本部総合案内所（本館1Fエントランス）"
-                  className="w-full px-3.5 py-2 bg-[#F7FFF7] border-2 border-[#4ECDC4]/50 rounded-xl text-xs font-bold text-[#2F2F2F] focus:outline-none focus:border-[#4ECDC4]"
+                  className="w-full px-3.5 py-2 bg-slate-100/80 rounded-xl text-xs font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-theme focus:outline-hidden"
                 />
               </div>
 
@@ -473,13 +515,13 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsRegisterModalOpen(false)}
-                  className="w-1/3 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs"
+                  className="w-1/3 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs cursor-pointer"
                 >
                   キャンセル
                 </button>
                 <button
                   type="submit"
-                  className="w-2/3 py-2.5 bg-theme hover:bg-[#ff5252] text-white font-black rounded-xl text-xs shadow-md transition-all active:scale-98"
+                  className="w-2/3 py-2.5 bg-theme hover:bg-theme-dark text-white font-black rounded-xl text-xs shadow-xs transition-all active:scale-98 cursor-pointer"
                 >
                   拾得物を登録する
                 </button>
