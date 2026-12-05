@@ -374,23 +374,120 @@ export default function App() {
     const activeThemeHex = resolveThemeHex(settings.themeColor);
     document.documentElement.style.setProperty('--theme-color', activeThemeHex);
 
-    const updateFavicon = (href: string) => {
-      let link = document.querySelector("link[rel*='icon']") as HTMLLinkElement | null;
+    const setHeadLink = (rel: string, href: string, extraAttrs?: Record<string, string>) => {
+      const selector = extraAttrs?.sizes
+        ? `link[rel='${rel}'][sizes='${extraAttrs.sizes}']`
+        : `link[rel='${rel}']`;
+      let link = document.querySelector(selector) as HTMLLinkElement | null;
       if (!link) {
         link = document.createElement('link');
-        link.rel = 'icon';
+        link.rel = rel;
+        if (extraAttrs) {
+          Object.entries(extraAttrs).forEach(([k, v]) => link!.setAttribute(k, v));
+        }
         document.head.appendChild(link);
       }
       link.href = href;
     };
 
+    const setHeadMeta = (name: string, content: string) => {
+      let meta = document.querySelector(`meta[name='${name}']`) as HTMLMetaElement | null;
+      if (!meta) {
+        meta = document.createElement('meta');
+        meta.name = name;
+        document.head.appendChild(meta);
+      }
+      meta.content = content;
+    };
+
+    // 1. ブラウザタブ用ファビコン（SVG / 設定画像）
+    const logoText = (settings.logoText || '祭').slice(0, 2);
     if (settings.logoUrl) {
-      updateFavicon(settings.logoUrl);
+      setHeadLink('icon', settings.logoUrl);
     } else {
-      const text = (settings.logoText || '祭').slice(0, 2);
-      const fontSize = text.length > 1 ? 28 : 38;
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="${activeThemeHex}"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="900" font-size="${fontSize}">${text}</text></svg>`;
-      updateFavicon(`data:image/svg+xml,${encodeURIComponent(svg)}`);
+      const fontSize = logoText.length > 1 ? 28 : 38;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="${activeThemeHex}"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="900" font-size="${fontSize}">${logoText}</text></svg>`;
+      setHeadLink('icon', `data:image/svg+xml,${encodeURIComponent(svg)}`);
+    }
+
+    // 2. ホーム画面追加用 PNG アイコン & マニフェストを全体設定から生成
+    const appTitle = settings.siteTitle || '文化祭アプリ';
+    setHeadMeta('apple-mobile-web-app-title', appTitle);
+    setHeadMeta('apple-mobile-web-app-capable', 'yes');
+    setHeadMeta('apple-mobile-web-app-status-bar-style', 'default');
+    setHeadMeta('theme-color', activeThemeHex);
+
+    const applyHomeScreenIcons = (icon180: string, icon512: string) => {
+      setHeadLink('apple-touch-icon', icon180, { sizes: '180x180' });
+
+      const manifest = {
+        name: appTitle,
+        short_name: appTitle.slice(0, 12),
+        start_url: window.location.origin + '/',
+        display: 'standalone',
+        background_color: '#ffffff',
+        theme_color: activeThemeHex,
+        icons: [
+          { src: icon180, sizes: '180x180', type: 'image/png', purpose: 'any' },
+          { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+        ]
+      };
+      const manifestUrl = `data:application/manifest+json;charset=utf-8,${encodeURIComponent(
+        JSON.stringify(manifest)
+      )}`;
+      setHeadLink('manifest', manifestUrl);
+    };
+
+    const renderTextIconPng = (size: number): string => {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return '';
+      ctx.fillStyle = activeThemeHex;
+      ctx.fillRect(0, 0, size, size);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `900 ${Math.round(size * (logoText.length > 1 ? 0.42 : 0.56))}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(logoText, size / 2, size * 0.53);
+      return canvas.toDataURL('image/png');
+    };
+
+    if (settings.logoUrl) {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        try {
+          const drawLogoPng = (size: number) => {
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return settings.logoUrl!;
+            // iOSで透過部分が黒くなるのを防ぐため白背景を敷く
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, size, size);
+            const pad = Math.round(size * 0.1);
+            const maxDim = size - pad * 2;
+            const scale = Math.min(maxDim / img.width, maxDim / img.height);
+            const w = img.width * scale;
+            const h = img.height * scale;
+            ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+            return canvas.toDataURL('image/png');
+          };
+          applyHomeScreenIcons(drawLogoPng(180), drawLogoPng(512));
+        } catch {
+          // 外部URLでCanvas書き出し制限がかかった場合は元のURLをそのまま適用
+          applyHomeScreenIcons(settings.logoUrl!, settings.logoUrl!);
+        }
+      };
+      img.onerror = () => {
+        applyHomeScreenIcons(renderTextIconPng(180), renderTextIconPng(512));
+      };
+      img.src = settings.logoUrl;
+    } else {
+      applyHomeScreenIcons(renderTextIconPng(180), renderTextIconPng(512));
     }
   }, [settings]);
 
