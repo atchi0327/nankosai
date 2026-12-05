@@ -4402,46 +4402,59 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
 
               {(() => {
                 const rawBanned = settings?.moderation?.bannedAuthors;
-                const bannedList: string[] = !rawBanned
+                const entries: { key: string; bannedUntil: number | null }[] = !rawBanned
                   ? []
                   : Array.isArray(rawBanned)
-                  ? rawBanned
-                  : Object.keys(rawBanned);
+                  ? rawBanned.map((name) => ({ key: name, bannedUntil: null }))
+                  : Object.entries(rawBanned).map(([k, rec]) => ({
+                      key: k,
+                      bannedUntil: (rec as { bannedUntil?: number | null } | undefined)?.bannedUntil ?? null
+                    }));
+
+                const resolveLabel = (k: string) => {
+                  const b = booths.find((item) => item.id === k || item.organization === k || item.name === k);
+                  if (b) return `${b.name}（${b.organization}）`;
+                  const s = timeline.find((item) => item.id === k || item.performer === k);
+                  if (s) return `${s.performer}「${s.title}」`;
+                  return k;
+                };
 
                 return (
                   <div className="space-y-2">
                     <h4 className="font-black text-slate-800 flex items-center justify-between">
-                      <span>現在制限中の投稿者一覧（{bannedList.length}件）</span>
+                      <span>現在制限中の投稿者一覧（{entries.length}件）</span>
                     </h4>
 
-                    {bannedList.length === 0 ? (
+                    {entries.length === 0 ? (
                       <div className="p-6 bg-slate-50 rounded-xl text-center text-slate-400 font-bold">
                         現在、投稿制限を受けているユーザー・団体はいません（健全に運営中）
                       </div>
                     ) : (
                       <div className="space-y-1.5">
-                        {bannedList.map((name) => (
+                        {entries.map(({ key, bannedUntil }) => (
                           <div
-                            key={name}
+                            key={key}
                             className="p-3 bg-red-50 rounded-xl flex items-center justify-between gap-2"
                           >
-                            <div className="flex items-center gap-2">
-                              <span className="w-2 h-2 rounded-full bg-red-500" />
-                              <span className="font-black text-red-950">{name}</span>
-                              <span className="text-[10px] px-2 py-0.5 rounded bg-red-200 text-red-800 font-black">
-                                投稿制限中{decorEmoji(' 🚫', showEmoji)}
+                            <div className="flex items-center gap-2 flex-wrap min-w-0">
+                              <span className="w-2 h-2 rounded-full bg-red-500 shrink-0" />
+                              <span className="font-black text-red-950 truncate">{resolveLabel(key)}</span>
+                              <span className="text-[10px] px-2 py-0.5 rounded bg-red-200 text-red-800 font-black whitespace-nowrap">
+                                {bannedUntil === null ? '無期限の制限中' : '一時制限中'}
+                                {decorEmoji(' 🚫', showEmoji)}
                               </span>
                             </div>
                             <button
                               type="button"
                               onClick={() => {
                                 if (onToggleBanAuthor) {
-                                  onToggleBanAuthor(name);
-                                  setModerationSuccess(`「${name}」の制限を解除しました`);
+                                  const label = resolveLabel(key);
+                                  onToggleBanAuthor(key);
+                                  setModerationSuccess(`「${label}」の制限を解除しました`);
                                   setTimeout(() => setModerationSuccess(''), 2500);
                                 }
                               }}
-                              className="px-3 py-1 bg-white hover:bg-slate-100 text-red-700 font-black rounded-lg cursor-pointer text-[11px]"
+                              className="px-3 py-1 bg-white hover:bg-slate-100 text-red-700 font-black rounded-lg whitespace-nowrap shrink-0 cursor-pointer text-[11px]"
                             >
                               制限を解除する
                             </button>
