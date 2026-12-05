@@ -1018,3 +1018,8 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
               </button>
             </div>
           </div>
+        </div>
+      )}
+    </div>
+  );
+};
