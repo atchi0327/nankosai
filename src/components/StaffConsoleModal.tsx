@@ -456,35 +456,9 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   
   // モーダルが開かれるたびに、呼び出し元の指定タブ・対象団体へ切り替える
   useEffect(() => {
-    if (!isOpen) return;
-  
-    if (initialTab) {
-      setActiveTab(initialTab);
-    }
-  
-    if (initialTab === 'booth' && initialBoothId) {
-      setSelectedBoothId(initialBoothId); // ※ブース選択用のstate名に合わせてください
-      // ダイレクト編集で開いた場合は、詳細編集パネルも自動で開く
-      if (isDirectBoothEdit) {
-        setIsEditingBoothDetail(true); // ※詳細編集開閉用のstate名に合わせてください
-      }
-    }
-  
-    if (initialTab === 'schedule' && initialStageEventId) {
-      setEditingStageId(initialStageEventId);
-      const targetEv = timeline.find((ev) => ev.id === initialStageEventId);
-      if (targetEv) {
-        setStageOpsDayFilter(targetEv.day);
-        handleStartEditStageDetail(targetEv);
-      }
-    }
-  }, [isOpen, initialTab, initialBoothId, initialStageEventId, isDirectBoothEdit]);
-  
-  // モーダルが開かれたとき・対象IDが変わったときにタブと該当団体の編集欄を自動で開く
-  useEffect(() => {
     if (!isOpen || !currentUser) return;
 
-    // 1. 権限に応じたタブ切り替え（前回開いていたタブの持ち越しを防止）
+    // 1. 権限に応じた固定タブ（ブース担当・ステージ担当）
     if (currentUser.role === 'booth_staff') {
       setActiveTab('booth');
       setIsCreatingBooth(false);
@@ -521,7 +495,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
       return;
     }
 
-    // 2. 運営（admin）の場合：呼び出し元の指定タブ・対象団体へ即座に切り替え
+    // 2. 運営（admin）の場合：指定タブへ切り替えて該当団体・公演を開く
     if (currentUser.role === 'admin') {
       const nextTab: StaffConsoleTab =
         initialTab ||
@@ -569,12 +543,12 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     initialTab,
     initialSelectedBoothId,
     initialSelectedStageEventId,
-    isDirectBoothEdit,
     currentUser?.role,
     currentUser?.assignedBoothId,
     currentUser?.assignedStageEventId
   ]);
-
+  
+  
   // Map Pin Picker states
   const [pinFloor, setPinFloor] = useState<number>(currentBooth?.floor || 1);
   const [pinCoords, setPinCoords] = useState<{ x: number; y: number } | undefined>(
