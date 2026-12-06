@@ -273,8 +273,12 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   const [newStageDay, setNewStageDay] = useState<1 | 2>(1);
   const [newStageStartTime, setNewStageStartTime] = useState('14:00');
   const [newStageEndTime, setNewStageEndTime] = useState('14:40');
-  const [newStageCategory] = useState<string>('吹奏楽');
-  const [newStageDesc, setNewStageDesc] = useState('');
+  const [newStageCategory, setNewStageCategory] = useState<string>('吹奏楽');
+  const [newStageDesc, setNewStageDesc] = useState<string>('');
+  const [newStageHighlights, setNewStageHighlights] = useState<string>('');
+  const [newStageInstagram, setNewStageInstagram] = useState<string>('');
+  const [newStageTwitter, setNewStageTwitter] = useState<string>('');
+  const [newStageStatusMessage, setNewStageStatusMessage] = useState<string>('');
 
   // Stamp Rally Tab State
   const [isCreatingStampSpot, setIsCreatingStampSpot] = useState(false);
@@ -1198,16 +1202,32 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
       stageLocation: venueInfo.label,
       category: newStageCategory as any,
       description: newStageDesc.trim(),
-      highlights: [],
+      highlights: newStageHighlights
+        .split(/[,、]/)
+        .map((s) => s.trim())
+        .filter(Boolean),
+      sns:
+        newStageInstagram.trim() || newStageTwitter.trim()
+          ? {
+              instagram: newStageInstagram.trim() || undefined,
+              twitter: newStageTwitter.trim() || undefined
+            }
+          : undefined,
       status: 'preparing',
-      delayMinutes: 0
+      delayMinutes: 0,
+      statusMessage: newStageStatusMessage.trim() || undefined
     };
 
     onAddNewStageEvent(newEv);
     setIsCreatingStageEvent(false);
     setNewStageTitle('');
     setNewStagePerformer('');
+    setNewStageCategory('吹奏楽');
     setNewStageDesc('');
+    setNewStageHighlights('');
+    setNewStageInstagram('');
+    setNewStageTwitter('');
+    setNewStageStatusMessage('');
     setStageSaveSuccess(`新規公演「${newEv.title}」を登録しました！`);
     setTimeout(() => setStageSaveSuccess(''), 3000);
     soundManager.playSuccess();
