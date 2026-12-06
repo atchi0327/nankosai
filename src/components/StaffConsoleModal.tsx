@@ -2700,83 +2700,198 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
               )}
 
               {/* Admin New Stage Form */}
-              {isCreatingStageEvent && currentUser.role === 'admin' && (
-                <form onSubmit={handleCreateStageEvent} className="p-4 bg-slate-50 rounded-2xl space-y-3 animate-in fade-in">
-                  <div className="font-black text-xs sm:text-sm text-slate-900 flex items-center gap-1.5">
-                    <Plus className="w-4 h-4 text-theme" />
-                    <span>新規ステージ公演登録</span>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                    <input
-                      required
-                      placeholder="演目・公演名"
-                      value={newStageTitle}
-                      onChange={(e) => setNewStageTitle(e.target.value)}
-                      className="p-2.5 bg-white rounded-xl font-bold"
-                    />
-                    <input
-                      required
-                      placeholder="出演団体（クラス・部活名等）"
-                      value={newStagePerformer}
-                      onChange={(e) => setNewStagePerformer(e.target.value)}
-                      className="p-2.5 bg-white rounded-xl font-bold"
-                    />
-                    <select
-                      value={newStageDay}
-                      onChange={(e) => setNewStageDay(Number(e.target.value) as 1 | 2)}
-                      className="p-2.5 bg-white rounded-xl font-bold"
-                    >
-                      <option value={1}>Day 1 (7/11 土)</option>
-                      <option value={2}>Day 2 (7/12 日)</option>
-                    </select>
-                    <div className="flex gap-2">
-                      <input
-                        type="time"
-                        value={newStageStartTime}
-                        onChange={(e) => setNewStageStartTime(e.target.value)}
-                        className="w-1/2 p-2.5 bg-white rounded-xl font-bold font-mono"
-                      />
-                      <input
-                        type="time"
-                        value={newStageEndTime}
-                        onChange={(e) => setNewStageEndTime(e.target.value)}
-                        className="w-1/2 p-2.5 bg-white rounded-xl font-bold font-mono"
-                      />
+              {isCreatingStageEvent && currentUser.role === 'admin' && (() => {
+                const parseD = (v?: string) => {
+                  if (!v) return null;
+                  const m = v.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+                  if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+                  const d = new Date(v);
+                  return isNaN(d.getTime()) ? null : d;
+                };
+                const fmtD = (d: Date) => {
+                  const w = ['日', '月', '火', '水', '木', '金', '土'];
+                  return `${d.getMonth() + 1}/${d.getDate()} ${w[d.getDay()]}`;
+                };
+                const cdList =
+                  settings?.countdowns && settings.countdowns.length > 0
+                    ? settings.countdowns
+                    : settings?.countdownTargetDate
+                    ? [{ id: 'default-cd', targetTime: settings.countdownTargetDate }]
+                    : [];
+                const activeCd =
+                  cdList.find((c: any) => c.id === settings?.activeCountdownId) || cdList[0];
+                const cdDate = parseD(activeCd?.targetTime);
+                const d1 = parseD((settings as any)?.scheduleDay1Date) || cdDate;
+                const d2 =
+                  parseD((settings as any)?.scheduleDay2Date) ||
+                  (d1 ? new Date(d1.getFullYear(), d1.getMonth(), d1.getDate() + 1) : null);
+
+                return (
+                  <form onSubmit={handleCreateStageEvent} className="p-4 bg-slate-50 rounded-2xl space-y-3 animate-in fade-in">
+                    <div className="font-black text-xs sm:text-sm text-slate-900 flex items-center gap-1.5">
+                      <Plus className="w-4 h-4 text-theme" />
+                      <span>新規ステージ公演登録（詳細情報もまとめて設定可能）</span>
                     </div>
-                    <select
-                      value={newStageId === 'hall' ? 'hall' : 'gym1'}
-                      onChange={(e) => {
-                        const id = e.target.value as 'gym1' | 'hall';
-                        setNewStageId(id);
-                        setNewStageLocation(
-                          id === 'gym1'
-                            ? settings?.gymCustomName || '第1体育館'
-                            : settings?.hallCustomName || '1Fホール（ストリートパフォーマンス）'
-                        );
-                      }}
-                      className="p-2.5 bg-white rounded-xl font-bold"
-                    >
-                      <option value="gym1">{decorEmoji('🏟️', showEmoji)}{settings?.gymCustomName || '第1体育館'}</option>
-                      <option value="hall">{decorEmoji('🎤', showEmoji)}{settings?.hallCustomName || '1Fホール（ストリートパフォーマンス）'}</option>
-                    </select>
-                  </div>
-                  <div className="flex justify-end gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => setIsCreatingStageEvent(false)}
-                      className="px-3 py-1.5 bg-slate-200 text-slate-700 text-xs font-bold rounded-lg cursor-pointer"
-                    >
-                      キャンセル
-                    </button>
-                    <button
-                      type="submit"
-                      className="px-4 py-1.5 bg-theme hover:bg-theme-dark text-white text-xs font-black rounded-lg cursor-pointer"
-                    >
-                      公演を登録
-                    </button>
-                  </div>
-                </form>
-              )}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                      <div>
+                        <label className="font-bold text-slate-700 text-[11px]">演目・タイトル *</label>
+                        <input
+                          required
+                          placeholder="例: 吹奏楽部スペシャルステージ"
+                          value={newStageTitle}
+                          onChange={(e) => setNewStageTitle(e.target.value)}
+                          className="w-full p-2.5 bg-white rounded-xl font-bold mt-0.5"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="font-bold text-slate-700 text-[11px]">出演団体名 *</label>
+                        <input
+                          required
+                          placeholder="例: 吹奏楽局 / 3年A組有志"
+                          value={newStagePerformer}
+                          onChange={(e) => setNewStagePerformer(e.target.value)}
+                          className="w-full p-2.5 bg-white rounded-xl font-bold mt-0.5"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="font-bold text-slate-700 text-[11px]">日程・会場</label>
+                        <div className="grid grid-cols-2 gap-1.5 mt-0.5">
+                          <select
+                            value={newStageDay}
+                            onChange={(e) => setNewStageDay(Number(e.target.value) as 1 | 2)}
+                            className="p-2.5 bg-white rounded-xl font-bold"
+                          >
+                            <option value={1}>1日目{d1 ? ` (${fmtD(d1)})` : ''}</option>
+                            <option value={2}>2日目{d2 ? ` (${fmtD(d2)})` : ''}</option>
+                          </select>
+
+                          <select
+                            value={newStageId === 'hall' ? 'hall' : 'gym1'}
+                            onChange={(e) => {
+                              const id = e.target.value as 'gym1' | 'hall';
+                              setNewStageId(id);
+                              setNewStageLocation(
+                                id === 'gym1'
+                                  ? settings?.gymCustomName || '第1体育館'
+                                  : settings?.hallCustomName || '1Fホール（ストリートパフォーマンス）'
+                              );
+                            }}
+                            className="p-2.5 bg-white rounded-xl font-bold"
+                          >
+                            <option value="gym1">{decorEmoji('🏟️', showEmoji)}{settings?.gymCustomName || '第1体育館'}</option>
+                            <option value="hall">{decorEmoji('🎤', showEmoji)}{settings?.hallCustomName || '1Fホール（ストリートパフォーマンス）'}</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="font-bold text-slate-700 text-[11px]">時間・ジャンル</label>
+                        <div className="flex items-center gap-1.5 mt-0.5">
+                          <input
+                            type="time"
+                            value={newStageStartTime}
+                            onChange={(e) => setNewStageStartTime(e.target.value)}
+                            className="p-2.5 bg-white rounded-xl font-bold font-mono"
+                          />
+                          <span>〜</span>
+                          <input
+                            type="time"
+                            value={newStageEndTime}
+                            onChange={(e) => setNewStageEndTime(e.target.value)}
+                            className="p-2.5 bg-white rounded-xl font-bold font-mono"
+                          />
+                          <select
+                            value={newStageCategory}
+                            onChange={(e) => setNewStageCategory(e.target.value)}
+                            className="flex-1 p-2.5 bg-white rounded-xl font-bold"
+                          >
+                            <option value="吹奏楽">吹奏楽</option>
+                            <option value="バンド">バンド</option>
+                            <option value="ダンス">ダンス</option>
+                            <option value="ダンスと歌">ダンスと歌</option>
+                            <option value="ボイパ">ボイパ</option>
+                            <option value="漫才">漫才</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="sm:col-span-2">
+                        <label className="font-bold text-slate-700 text-[11px]">公演紹介文（PRメッセージ・任意）</label>
+                        <textarea
+                          rows={2}
+                          placeholder="公演の見どころや来場者へのメッセージを入力"
+                          value={newStageDesc}
+                          onChange={(e) => setNewStageDesc(e.target.value)}
+                          className="w-full p-2.5 bg-white rounded-xl font-medium mt-0.5"
+                        />
+                      </div>
+
+                      <div className="sm:col-span-2">
+                        <label className="font-bold text-slate-700 text-[11px]">
+                          演奏曲目・見どころタグ（カンマ「,」区切りで複数入力・任意）
+                        </label>
+                        <input
+                          placeholder="例: 宝島, 学園天国, アンコールあり"
+                          value={newStageHighlights}
+                          onChange={(e) => setNewStageHighlights(e.target.value)}
+                          className="w-full p-2.5 bg-white rounded-xl font-bold mt-0.5"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="font-bold text-slate-700 text-[11px]">Instagram URL（任意）</label>
+                        <input
+                          type="url"
+                          placeholder="https://instagram.com/..."
+                          value={newStageInstagram}
+                          onChange={(e) => setNewStageInstagram(e.target.value)}
+                          className="w-full p-2.5 bg-white rounded-xl font-medium mt-0.5"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="font-bold text-slate-700 text-[11px]">X（旧Twitter）URL（任意）</label>
+                        <input
+                          type="url"
+                          placeholder="https://x.com/..."
+                          value={newStageTwitter}
+                          onChange={(e) => setNewStageTwitter(e.target.value)}
+                          className="w-full p-2.5 bg-white rounded-xl font-medium mt-0.5"
+                        />
+                      </div>
+
+                      <div className="sm:col-span-2">
+                        <label className="font-bold text-slate-700 text-[11px]">初期アナウンス・案内メッセージ（任意）</label>
+                        <input
+                          placeholder="例: 開演5分前までにご着席ください"
+                          value={newStageStatusMessage}
+                          onChange={(e) => setNewStageStatusMessage(e.target.value)}
+                          className="w-full p-2.5 bg-white rounded-xl font-medium mt-0.5"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setIsCreatingStageEvent(false)}
+                        className="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold rounded-lg cursor-pointer"
+                      >
+                        キャンセル
+                      </button>
+                      <button
+                        type="submit"
+                        className="px-4 py-1.5 bg-theme hover:bg-theme-dark text-white text-xs font-black rounded-lg cursor-pointer shadow-xs"
+                      >
+                        公演を登録
+                      </button>
+                    </div>
+                  </form>
+                );
+              })()}
 
               {/* Performances List with One-Touch Operation Buttons */}
               <div className="space-y-3">
