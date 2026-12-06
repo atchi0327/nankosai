@@ -766,29 +766,48 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {(settings.greetings || []).map((greet) => (
-            <div
-              key={greet.id}
-              className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2"
-            >
-              <div className="flex items-center gap-3">
-                <span className="text-2xl p-2 bg-white rounded-xl shadow-xs border border-slate-200">
-                  {greet.avatarIcon || '🎓'}
-                </span>
-                <div>
-                  <div className="text-xs font-bold text-indigo-600">
-                    {greet.roleTitle}
-                  </div>
-                  <div className="text-sm font-extrabold text-slate-900">
-                    {greet.authorName}
+          {(settings.greetings || []).map((greet) => {
+            const g = greet as any;
+            const roleLabel = g.roleTitle || g.authorRole || '';
+            const isTeacherRole = /校長|教頭|先生|教諭|教員|顧問|事務/.test(roleLabel);
+            const resolvedIcon =
+              g.avatarIcon === 'none'
+                ? null
+                : g.avatarIcon || (roleLabel ? (isTeacherRole ? '👨‍🏫' : '🧑‍🎓') : '🎓');
+
+            return (
+              <div
+                key={greet.id}
+                className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2"
+              >
+                <div className="flex items-center gap-3">
+                  {resolvedIcon && (
+                    <span className="text-2xl p-2 bg-white rounded-xl shadow-xs border border-slate-200 shrink-0">
+                      {resolvedIcon}
+                    </span>
+                  )}
+                  <div className="min-w-0">
+                    {roleLabel && (
+                      <div className="text-xs font-bold text-indigo-600">
+                        {roleLabel}
+                      </div>
+                    )}
+                    <div className="text-sm font-extrabold text-slate-900">
+                      {greet.authorName}
+                    </div>
                   </div>
                 </div>
+                {g.title && (
+                  <div className="text-xs font-extrabold text-slate-800 pt-0.5">
+                    {g.title}
+                  </div>
+                )}
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed pt-0.5">
+                  {greet.message}
+                </p>
               </div>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed pt-1">
-                {greet.message}
-              </p>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </div>
