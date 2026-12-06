@@ -399,6 +399,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   const [newGreetingRole, setNewGreetingRole] = useState('');
   const [newGreetingName, setNewGreetingName] = useState('');
   const [newGreetingMessage, setNewGreetingMessage] = useState('');
+  const [newGreetingIcon, setNewGreetingIcon] = useState<string>('auto');
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -4567,11 +4568,23 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     onSubmit={(e) => {
                       e.preventDefault();
                       if (!newGreetingTitle.trim() || !onUpdateSettings || !settings) return;
-                      const newGreeting = {
+
+                      const roleText = newGreetingRole.trim();
+                      const isTeacher = /校長|教頭|先生|教諭|教員|顧問|事務/.test(roleText);
+                      const resolvedAvatarIcon =
+                        newGreetingIcon === 'auto'
+                          ? isTeacher
+                            ? '👨‍🏫'
+                            : '🧑‍🎓'
+                          : newGreetingIcon;
+
+                      const newGreeting: any = {
                         id: `greeting-${Date.now()}`,
                         title: newGreetingTitle.trim(),
-                        authorRole: newGreetingRole.trim() || '役職',
+                        roleTitle: roleText || '役職',
+                        authorRole: roleText || '役職',
                         authorName: newGreetingName.trim() || '氏名',
+                        avatarIcon: resolvedAvatarIcon,
                         message: newGreetingMessage.trim() || '皆様のご来場を心よりお待ちしております。'
                       };
                       onUpdateSettings({
@@ -4581,30 +4594,45 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                       setNewGreetingTitle('');
                       setNewGreetingRole('');
                       setNewGreetingName('');
+                      setNewGreetingIcon('auto');
                       setNewGreetingMessage('');
                     }}
                     className="p-3 bg-white rounded-xl space-y-2 animate-in fade-in"
                   >
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <input
                         required
                         placeholder="タイトル（例: 開催にあたって）"
                         value={newGreetingTitle}
                         onChange={(e) => setNewGreetingTitle(e.target.value)}
-                        className="p-2 bg-slate-100 rounded-lg font-bold"
+                        className="p-2 bg-slate-100 rounded-lg font-bold text-xs"
                       />
                       <input
+                        required
                         placeholder="役職（例: 校長 / 実行委員長）"
                         value={newGreetingRole}
                         onChange={(e) => setNewGreetingRole(e.target.value)}
-                        className="p-2 bg-slate-100 rounded-lg font-bold"
+                        className="p-2 bg-slate-100 rounded-lg font-bold text-xs"
                       />
                       <input
+                        required
                         placeholder="氏名（例: 南高 太郎）"
                         value={newGreetingName}
                         onChange={(e) => setNewGreetingName(e.target.value)}
-                        className="p-2 bg-slate-100 rounded-lg font-bold"
+                        className="p-2 bg-slate-100 rounded-lg font-bold text-xs"
                       />
+                      <select
+                        value={newGreetingIcon}
+                        onChange={(e) => setNewGreetingIcon(e.target.value)}
+                        className="p-2 bg-slate-100 rounded-lg font-bold text-xs text-slate-800"
+                      >
+                        <option value="auto">アイコン：自動判別（先生👨‍🏫 / 生徒🧑‍🎓）</option>
+                        <option value="👨‍🏫">👨‍🏫 先生・教職員</option>
+                        <option value="🧑‍🎓">🧑‍🎓 生徒・実行委員</option>
+                        <option value="🎤">🎤 ステージ・放送</option>
+                        <option value="🎪">🎪 企画・装飾</option>
+                        <option value="none">アイコンなし（文字のみ表示）</option>
+                      </select>
                     </div>
                     <textarea
                       required
@@ -4633,60 +4661,70 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                 )}
 
                 <div className="space-y-2">
-                  {(settings?.greetings || []).map((g) => (
-                    <div key={g.id} className="p-3 bg-white rounded-xl flex items-start justify-between gap-3">
-                      <div className="min-w-0 space-y-1">
-                        <div className="font-black text-slate-800 flex items-center gap-2">
-                          <span>{g.title}</span>
-                          <span className="text-[10px] px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold">
-                            {g.authorRole} {g.authorName}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-slate-600 font-medium line-clamp-2">{g.message}</p>
-                      </div>
+                  {(settings?.greetings || []).map((g) => {
+                    const item = g as any;
+                    const roleText = item.roleTitle || item.authorRole || '';
+                    const isTeacher = /校長|教頭|先生|教諭|教員|顧問|事務/.test(roleText);
+                    const previewIcon =
+                      item.avatarIcon === 'none'
+                        ? ''
+                        : item.avatarIcon || (roleText ? (isTeacher ? '👨‍🏫' : '🧑‍🎓') : '🎓');
 
-                      {onUpdateSettings && (
-                        <div className="shrink-0">
-                          {confirmingDeleteGreetingId === g.id ? (
-                            <div className="flex items-center gap-1 bg-red-50 rounded p-1">
-                              <span className="text-[10px] text-red-700 font-bold">削除？</span>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  onUpdateSettings({
-                                    greetings: (settings.greetings || []).filter((item) => item.id !== g.id)
-                                  });
-                                  setConfirmingDeleteGreetingId(null);
-                                }}
-                                className="px-2 py-0.5 bg-red-600 hover:bg-red-700 text-white rounded text-[10px] font-black cursor-pointer"
-                              >
-                                はい
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmingDeleteGreetingId(null)}
-                                className="px-1.5 py-0.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded text-[10px] font-bold cursor-pointer"
-                              >
-                                ✕
-                              </button>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => setConfirmingDeleteGreetingId(g.id)}
-                              className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded cursor-pointer"
-                              title="挨拶文を削除"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          )}
+                    return (
+                      <div key={g.id} className="p-3 bg-white rounded-xl flex items-start justify-between gap-3">
+                        <div className="min-w-0 space-y-1">
+                          <div className="font-black text-slate-800 flex items-center gap-2 flex-wrap">
+                            {previewIcon && <span>{previewIcon}</span>}
+                            <span>{g.title}</span>
+                            <span className="text-[10px] px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold">
+                              {roleText} {g.authorName}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-slate-600 font-medium line-clamp-2">{g.message}</p>
                         </div>
-                      )}
-                    </div>
-                  ))}
+
+                        {onUpdateSettings && (
+                          <div className="shrink-0">
+                            {confirmingDeleteGreetingId === g.id ? (
+                              <div className="flex items-center gap-1 bg-red-50 rounded p-1">
+                                <span className="text-[10px] text-red-700 font-bold">削除？</span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    onUpdateSettings({
+                                      greetings: (settings.greetings || []).filter((item) => item.id !== g.id)
+                                    });
+                                    setConfirmingDeleteGreetingId(null);
+                                  }}
+                                  className="px-2 py-0.5 bg-red-600 hover:bg-red-700 text-white rounded text-[10px] font-black cursor-pointer"
+                                >
+                                  はい
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmingDeleteGreetingId(null)}
+                                  className="px-1.5 py-0.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded text-[10px] font-bold cursor-pointer"
+                                >
+                                  ✕
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmingDeleteGreetingId(g.id)}
+                                className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded cursor-pointer"
+                                title="挨拶文を削除"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
-            </div>
           )}
 
           {/* ================= TAB: MODERATION ================= */}
