@@ -453,7 +453,33 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     currentUser?.role === 'stage_staff'
       ? timeline.find((t) => t.id === (currentUser.assignedStageEventId || selectedStageEventId))
       : timeline.find((t) => t.id === selectedStageEventId) || timeline[0];
-
+  
+  // モーダルが開かれるたびに、呼び出し元の指定タブ・対象団体へ切り替える
+  useEffect(() => {
+    if (!isOpen) return;
+  
+    if (initialTab) {
+      setActiveTab(initialTab);
+    }
+  
+    if (initialTab === 'booth' && initialBoothId) {
+      setSelectedBoothId(initialBoothId); // ※ブース選択用のstate名に合わせてください
+      // ダイレクト編集で開いた場合は、詳細編集パネルも自動で開く
+      if (isDirectBoothEdit) {
+        setIsEditingBoothDetail(true); // ※詳細編集開閉用のstate名に合わせてください
+      }
+    }
+  
+    if (initialTab === 'schedule' && initialStageEventId) {
+      setEditingStageId(initialStageEventId);
+      const targetEv = timeline.find((ev) => ev.id === initialStageEventId);
+      if (targetEv) {
+        setStageOpsDayFilter(targetEv.day);
+        handleStartEditStageDetail(targetEv);
+      }
+    }
+  }, [isOpen, initialTab, initialBoothId, initialStageEventId, isDirectBoothEdit]);
+  
   // モーダルが開いたとき・対象IDが変わったときに初期ブース・タブをセット
   useEffect(() => {
     if (!isOpen || !currentUser) return;
