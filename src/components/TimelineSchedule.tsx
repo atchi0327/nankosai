@@ -17,14 +17,34 @@ import {
 import { getThemePalette, decorEmoji } from '../utils/themeColors';
 import { FESTIVAL_OFFICIAL_GUIDE } from '../data/initialData';
 
+type ExtendedFestivalSettings = FestivalSettings & {
+  scheduleDay1Date?: string;
+  scheduleDay2Date?: string;
+};
+
 interface TimelineScheduleProps {
   timeline: TimelineEvent[];
   myScheduleIds: string[];
   onToggleMySchedule: (eventId: string) => void;
-  settings?: FestivalSettings;
+  settings?: ExtendedFestivalSettings;
   currentUser?: { role: string; assignedStageEventId?: string; displayName?: string } | null;
   onEditStageEvent?: (eventId: string, subId?: string) => void;
 }
+
+const parseDateValue = (value?: string): Date | null => {
+  if (!value) return null;
+  const ymdMatch = value.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (ymdMatch) {
+    return new Date(Number(ymdMatch[1]), Number(ymdMatch[2]) - 1, Number(ymdMatch[3]));
+  }
+  const parsed = new Date(value);
+  return isNaN(parsed.getTime()) ? null : parsed;
+};
+
+const formatMonthDayWithWeekday = (date: Date): string => {
+  const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
+  return `${date.getMonth() + 1}/${date.getDate()} ${weekdays[date.getDay()]}`;
+};
 
 export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
   timeline,
@@ -45,6 +65,45 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
   const theme = getThemePalette(settings?.themeColor);
 
   const activeEventRef = useRef<HTMLDivElement | null>(null);
+
+  // カウントダウン設定または個別指定日から1日目・2日目の日付ラベルを算出
+  const { day1DateText, day2DateText } = useMemo(() => {
+    const countdownList =
+      settings?.countdowns && settings.countdowns.length > 0
+        ? settings.countdowns
+        : settings?.countdownTargetDate
+        ? [
+            {
+              id: 'default-cd',
+              title: settings.countdownLabel || '',
+              targetTime: settings.countdownTargetDate
+            }
+          ]
+        : [];
+
+    const activeCountdown =
+      countdownList.find((c) => c.id === settings?.activeCountdownId) || countdownList[0];
+
+    const countdownDate = parseDateValue(activeCountdown?.targetTime);
+    const customDay1 = parseDateValue(settings?.scheduleDay1Date);
+    const customDay2 = parseDateValue(settings?.scheduleDay2Date);
+
+    const resolvedDay1 = customDay1 || countdownDate;
+    const resolvedDay2 =
+      customDay2 ||
+      (resolvedDay1
+        ? new Date(resolvedDay1.getFullYear(), resolvedDay1.getMonth(), resolvedDay1.getDate() + 1)
+        : null);
+
+    return {
+      day1DateText: resolvedDay1
+        ? formatMonthDayWithWeekday(resolvedDay1)
+        : settings?.scheduleDay1Date || '9/5 土',
+      day2DateText: resolvedDay2
+        ? formatMonthDayWithWeekday(resolvedDay2)
+        : settings?.scheduleDay2Date || '9/6 日'
+    };
+  }, [settings]);
 
   const categories: { id: string; label: string; emoji?: string }[] = [
     { id: 'all', label: '全ジャンル' },
@@ -111,7 +170,7 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
                 : 'text-slate-700 hover:text-slate-900'
             }`}
           >
-            1日目（9/5 土）
+            1日目（{day1DateText}）
           </button>
           <button
             onClick={() => setSelectedDay(2)}
@@ -121,7 +180,7 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
                 : 'text-slate-700 hover:text-slate-900'
             }`}
           >
-            2日目（9/6 日）
+            2日目（{day2DateText}）
           </button>
         </div>
 
