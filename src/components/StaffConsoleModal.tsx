@@ -2387,6 +2387,61 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
 
           {/* ================= TAB: STAGE MANAGEMENT & OPERATIONS DASHBOARD ================= */}
           {activeTab === 'schedule' && (currentUser.role === 'admin' || currentUser.role === 'stage_staff') && (
+            {currentUser.role === 'admin' && onUpdateSettings && (
+              <div className="p-3.5 bg-slate-50 rounded-2xl space-y-2.5">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <span className="text-xs font-black text-slate-800">
+                    ステージスケジュール開催日設定（未設定時はカウントダウン日に自動連動）
+                  </span>
+                  {((settings as any)?.scheduleDay1Date || (settings as any)?.scheduleDay2Date) && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onUpdateSettings({
+                          scheduleDay1Date: '',
+                          scheduleDay2Date: ''
+                        } as any)
+                      }
+                      className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                    >
+                      カウントダウン日に戻す
+                    </button>
+                  )}
+                </div>
+            
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">1日目の日付</label>
+                    <input
+                      type="date"
+                      value={(settings as any)?.scheduleDay1Date || ''}
+                      onChange={(e) =>
+                        onUpdateSettings({
+                          scheduleDay1Date: e.target.value
+                        } as any)
+                      }
+                      className="w-full px-3 py-2 rounded-xl bg-white text-xs font-bold text-slate-800 shadow-2xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      2日目の日付（空欄なら1日目の翌日）
+                    </label>
+                    <input
+                      type="date"
+                      value={(settings as any)?.scheduleDay2Date || ''}
+                      onChange={(e) =>
+                        onUpdateSettings({
+                          scheduleDay2Date: e.target.value
+                        } as any)
+                      }
+                      className="w-full px-3 py-2 rounded-xl bg-white text-xs font-bold text-slate-800 shadow-2xs"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+          
             <div className="space-y-4">
               {stageSaveSuccess && (
                 <div className="p-3 bg-emerald-50 rounded-xl text-xs font-black text-emerald-800 flex items-center gap-2 animate-in fade-in">
