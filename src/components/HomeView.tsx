@@ -204,7 +204,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
           {/* 上部メタラベル */}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs sm:text-sm">
             <span className="inline-flex items-center gap-2 font-mono font-bold tracking-widest uppercase text-indigo-600">
-              <span className="w-2 h-2 rounded-full bg-cyan-500 animate-ping" />
               <span>
                 第{settings.editionNumber}回 / {settings.academicYear}
               </span>
