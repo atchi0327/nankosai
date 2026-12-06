@@ -1,0 +1,1777 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="_csrf" content="0559dffc-814b-49ec-81bc-48e9020e0b2c"/>
+<meta name="_csrf_header" content="X-XSRF-TOKEN"/>
+
+
+
+
+
+
+
+
+
+<link rel="stylesheet" href="https://www.yozemi.ac.jp/resources/css/all_pc.css">
+<link rel="stylesheet" href="https://www.yozemi.ac.jp/resources/css/style_sp.css">
+<script src="https://www.yozemi.ac.jp/resources/js/jquery.min.js"></script>
+<script type="text/javascript" src="https://www.yozemi.ac.jp/resources/js/modal.js"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+<title>代々木ゼミナール（予備校） | カート確認</title>
+</head>
+
+<body>
+	<!-- Google Tag Manager -->
+<noscript><iframe src="//www.googletagmanager.com/ns.html?id=GTM-PH4WC2" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start': new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0], j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='//www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f); })(window,document,'script','dataLayer','GTM-PH4WC2');</script>
+<!-- End Google Tag Manager -->
+	<script type="text/javascript" src="https://ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.min.js"></script>
+<script src="/common/js/header.js?20260819172218"></script>
+<link rel="stylesheet" href="/common/css/common.css?20260819172218">
+<link rel="stylesheet" href="/common/css/header.css?20260819172218">
+<script>
+  // 校舎アイコン切替フラグ取得
+  function getKosyaIconChangeFlag() {
+    let curPath = window.location.pathname;
+    if (curPath.endsWith("/")) {
+      curPath += "index.html";
+    }
+    const HONBU_PATH = "/honbu/index.html";
+    const FUKUOKA_PATH = "/fukuoka/index.html";
+    const NAGOYA_PATH = "/nagoya/index.html";
+    const NIIGATA_PATH = "/niigata/index.html";
+    const OSAKA_PATH = "/osaka/index.html";
+    const SAPPORO_PATH = "/sapporo/index.html";
+    const kosyaPathList = [HONBU_PATH, SAPPORO_PATH, NIIGATA_PATH, NAGOYA_PATH, OSAKA_PATH, FUKUOKA_PATH];
+    let kosyaIconChangeFlag = "";
+    if (kosyaPathList.includes(curPath)) {
+      if (curPath === HONBU_PATH) {
+        kosyaIconChangeFlag = "01";
+      } else if (curPath === SAPPORO_PATH) {
+        kosyaIconChangeFlag = "05";
+      } else if (curPath === NIIGATA_PATH) {
+        kosyaIconChangeFlag = "10";
+      } else if (curPath === NAGOYA_PATH) {
+        kosyaIconChangeFlag = "04";
+      } else if (curPath === OSAKA_PATH) {
+        kosyaIconChangeFlag = "23";
+      } else if (curPath === FUKUOKA_PATH) {
+        kosyaIconChangeFlag = "11";
+      }
+    }
+    return kosyaIconChangeFlag;
+  }
+
+  // 校舎アイコン切り替え
+  function kosyaIconChange(schoolCode) {
+    if (schoolCode) {
+      // ロゴ切り替え（共通処理）
+      $('#logo').hide();
+      $('#schoollogo').show();
+
+      // 校舎コードと対応する要素IDのマッピング
+      const schoolMap = {
+        "01": { icon: "#schoolIcon01", access: "#schoolAccess01" }, // 本部校
+        "05": { icon: "#schoolIcon05", access: "#schoolAccess05" }, // 札幌校
+        "10": { icon: "#schoolIcon10", access: "#schoolAccess10" }, // 新潟校
+        "04": { icon: "#schoolIcon04", access: "#schoolAccess04" }, // 名古屋校
+        "23": { icon: "#schoolIcon23", access: "#schoolAccess23" }, // 大阪校
+        "11": { icon: "#schoolIcon11", access: "#schoolAccess11" }  // 福岡校
+      };
+
+      // マッピングに存在すれば対象を表示
+      if (schoolMap[schoolCode]) {
+        $(schoolMap[schoolCode].icon).show();
+        $(schoolMap[schoolCode].access).show();
+      }
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", async () => {
+    try {
+      const res = await fetch("/yozemi/isLogin", { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTPエラー: " + res.status);
+      const data = await res.json();
+      const kosyaIconChangeFlag = getKosyaIconChangeFlag();
+      if (data[0]) {
+        //ログイン済み
+        if (data[2] == "1" && data[4] == "1") {
+          //保護者アカウント
+          $('#acountChange').show();
+        }
+        const schoolCode = (!kosyaIconChangeFlag && data[3]) ? data[3] : kosyaIconChangeFlag;
+        kosyaIconChange(schoolCode);
+        $('#beforeLogin').hide();
+        $('#afterLogin').show();
+        $('#mypageUserNameText').text(data[0] + 'さん');
+      } else {
+        kosyaIconChange(kosyaIconChangeFlag);
+      }
+      $('#cartCounter').text(data[1]);
+    } catch (error) {
+      console.error("Error initializing side menu:", error);
+    }
+  });
+</script>
+
+<script src="/resources/js/techtouch.js"></script>
+<header class="cmn_header">
+    <div class="header_flex">
+        <div id="logo" class="logo">
+            <a href="/" id="schoolMainLogo">
+                <img src="/common/img/logo.svg" width="231" height="69" alt="代々木ゼミナール">
+            </a>
+        </div>
+        <div class="schoollogo" id="schoollogo" style="display:none">
+            <a href="/" class="schoollogo__school">
+                <img src="/common/img/logo_school.svg" width="139" height="41" alt="代々木ゼミナール">
+            </a>
+            <div class="schoollogo__name">
+                <!-- 本部校 -->
+                <a href="/honbu/index.html" id="schoolIcon01" style="display:none">
+                    <img src="/common/img/logo_name_honbu.png" width="157" height="26" alt="代々木ゼミナール 本部校" class="school_logo">
+                </a>
+
+                <!-- 札幌校 -->
+                <a href="/sapporo/index.html" id="schoolIcon05" style="display:none">
+                    <img src="/common/img/logo_name_sapporo.png" width="60" height="26" alt="代々木ゼミナール 札幌校" class="school_logo">
+                </a>
+
+                <!-- 新潟校 -->
+                <a href="/niigata/index.html" id="schoolIcon10" style="display:none">
+                    <img src="/common/img/logo_name_niigata.png" width="60" height="26" alt="代々木ゼミナール 新潟校" class="school_logo">
+                </a>
+
+                <!-- 名古屋校 -->
+                <a href="/nagoya/index.html" id="schoolIcon04" style="display:none">
+                    <img src="/common/img/logo_name_nagoya.png" width="76" height="26" alt="代々木ゼミナール 名古屋校" class="school_logo">
+                </a>
+
+                <!-- 大阪校 -->
+                <a href="/osaka/index.html" id="schoolIcon23" style="display:none">
+                    <img src="/common/img/logo_name_osaka.png" width="60" height="26" alt="代々木ゼミナール 大阪校" class="school_logo">
+                </a>
+
+                <!-- 福岡校 -->
+                <a href="/fukuoka/index.html" id="schoolIcon11" style="display:none">
+                    <img src="/common/img/logo_name_fukuoka.png" width="76" height="26" alt="代々木ゼミナール 福岡校" class="school_logo">
+                </a>
+            </div>
+        </div>
+                <div class="logo70th">
+            <a href="https://www.i-note.jp/yozemi/70th/index.html" target="_blank"><img src="/common/img/logo70th.svg" width="60" height="70" alt="70周年"></a>
+        </div>
+        <div class="header_content">
+            <div class="header_content_upper">
+                <nav class="submenu" data-nosnippet>
+                    <ul>
+                        <!-- 校舎へのアクセス -->
+                        <!-- 本部校 -->
+                        <li class="school_access" style="display:none" id="schoolAccess01"><a href="/honbu/index.html#schoolDesc"><span>校舎へのアクセス</span></a></li>
+
+                        <!-- 札幌校 -->
+                        <li class="school_access" style="display:none" id="schoolAccess05"><a href="/sapporo/index.html#schoolDesc"><span>校舎へのアクセス</span></a></li>
+
+                        <!-- 新潟校 -->
+                        <li class="school_access" style="display:none" id="schoolAccess10"><a href="/niigata/index.html#schoolDesc"><span>校舎へのアクセス</span></a></li>
+
+                        <!-- 名古屋校 -->
+                        <li class="school_access" style="display:none" id="schoolAccess04"><a href="/nagoya/index.html#schoolDesc"><span>校舎へのアクセス</span></a></li>
+
+                        <!-- 大阪校 -->
+                        <li class="school_access" style="display:none" id="schoolAccess23"><a href="/osaka/index.html#schoolDesc"><span>校舎へのアクセス</span></a></li>
+
+                        <!-- 福岡校 -->
+                        <li class="school_access" style="display:none" id="schoolAccess11"><a href="/fukuoka/index.html#schoolDesc"><span>校舎へのアクセス</span></a></li>
+                        <li><a href="/request/" class="doc"><span>資料請求</span></a></li>
+                        <li class="course sp"><a href="/yozemi/general"><span>講座検索・申込</span></a></li>
+                        <li><a href="/yozemi/toiawaseForm/init" class="contact"><span>お問い合わせ</span></a></li>
+                    </ul>
+                </nav>
+                <!--↓google検索-->
+                <script>
+                    (function () {
+                        var cx = '008738588316661898099:aqczi0jl6ug';
+                        var gcse = document.createElement('script');
+                        gcse.type = 'text/javascript';
+                        gcse.async = true;
+                        gcse.src = 'https://cse.google.com/cse.js?cx=' + cx;
+                        var s = document.getElementsByTagName('script')[0];
+                        s.parentNode.insertBefore(gcse, s);
+                    })();
+                </script>
+                <gcse:search></gcse:search>
+                <!--↑google検索-->
+            </div>
+            <nav class="mainmenu" data-nosnippet>
+                <ul>
+                    <li>
+                        <div class="parent">
+                            <a href="/course/"><span>コース案内</span></a>
+                            <button class="child_toggle"></button>
+                        </div>
+                        <ul class="child">
+                            <li><a href="/course/">受講案内トップ</a></li>
+                            <li><a href="/course/high3.html">高校3年生</a></li>
+                            <li><a href="/course/high2.html">高校2年生</a></li>
+                            <li><a href="/course/high1.html">高校1年生</a></li>
+                            <li><a href="/course/daigaku.html">大学受験科</a></li>
+                            <li><a href="/course/online/">オンラインコース</a></li>
+                            <li><a href="/course/kobetsu/">個別指導スクール</a></li>
+                        </ul>
+                    </li>
+                    <li>
+                        <div class="parent">
+                            <a href="/kosha_ryo/"><span>校舎案内</span></a>
+                            <button class="child_toggle"></button>
+                        </div>
+                        <ul class="child">
+                            <li><a href="/honbu/index.html">本部校</a></li>
+                            <li><a href="/sapporo/index.html">札幌校</a></li>
+                            <li><a href="/niigata/index.html">新潟校</a></li>
+                            <li><a href="/nagoya/index.html">名古屋校</a></li>
+                            <li><a href="/osaka/index.html">大阪南校</a></li>
+                            <li><a href="/fukuoka/index.html">福岡校</a></li>
+                        </ul>
+                    </li>
+                    <li>
+                        <div class="parent">
+                            <a href="/seminar_event/"><span>セミナー・イベント</span></a>
+                        </div>
+                    </li>
+                    <li>
+                        <div class="parent">
+                            <a href="/moshi/"><span>模試</span></a>
+                        </div>
+                    </li>
+                    <li>
+                        <div class="parent">
+                            <a href="/koushi/"><span>講師紹介</span></a>
+                            <button class="child_toggle"></button>
+                        </div>
+                        <ul class="child">
+                            <li><a href="/koushi/#course_english">英语</a></li>
+							<li><a href="/koushi/#course_math">数学</a></li>
+							<li><a href="/koushi/#course_national">国語</a></li>
+							<li><a href="/koushi/#course_physics">物理</a></li>
+							<li><a href="/koushi/#course_science">化学</a></li>
+							<li><a href="/koushi/#course_living">生物</a></li>
+							<li><a href="/koushi/#course_geology">地学</a></li>
+							<li><a href="/koushi/#course_japanese_history">日本史</a></li>
+							<li><a href="/koushi/#course_world_history">世界史</a></li>
+							<li><a href="/koushi/#course_geography">地理</a></li>
+							<li><a href="/koushi/#course_citizens">公民</a></li>
+							<li><a href="/koushi/#course_information">情報</a></li>
+                        </ul>
+                    </li>
+                    <li>
+                        <div class="parent">
+                            <a href="/nyushi/"><span>入試情報</span></a>
+                            <button class="child_toggle"></button>
+                        </div>
+                        <ul class="child">
+                            <li><a href="/nyushi_menu/kokkouritsu/">国公立大学入試情報</a></li>
+                            <li><a href="/nyushi_menu/shiritsu/">私立・準大学入試情報</a></li>
+                            <li><a href="/nyushi/data/index.html">主要大学入試データ</a></li>
+                            <li><a href="/nyushi/kisochishiki/index.html">大学入試の基礎知識</a></li>
+                            <li><a href="/nyushi/daigaku_list.html">大学一覧</a></li>
+                        </ul>
+                    </li>
+                    <li>
+                        <div class="parent">
+                            <a href="/books/"><span>書籍案内</span></a>
+                        </div>
+                    </li>
+                    <li>
+                        <div class="parent">
+                            <a href="/liberalarts/"><span>教養・実学</span></a>
+                            <button class="child_toggle"></button>
+                        </div>
+                        <ul class="child">
+                            <li><a href="/liberalarts/">教養・実学講座一覧</a></li>
+                            <li><a href="/kentei/">各種テスト・検定</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+        <a href="/yozemi/general" class="course btn pc_tab"><span class="btn_text">講座検索</span></a>
+        <a href="/yozemi/cart" class="cart btn"><span class="btn_text">カート</span><span class="counter" id="cartCounter">0</span></a>
+
+        <!-- アカウント切り替え -->
+        <a href="/yozemi/mypage/parents/change" class="acount_change" style="display:none" id="acountChange"><span>アカウント<br>切り替え</span></a>
+
+        <!-- マイページ ログイン前 -->
+        <div class="mypage" id="beforeLogin">
+            <div class="mypage_inner">
+                <span class="mypage_title"><span class="pc_tab_inline">代ゼミ</span>マイページ</span>
+                <button class="mypage_login">ログイン</button>
+            </div>
+        </div>
+
+        <!-- マイページ ログイン後 -->
+        <div class="mypage login" style="display:none" id="afterLogin">
+            <div class="mypage_inner">
+                <span class="mypage_title"><span class="pc_tab_inline">代ゼミ</span>マイページ</span>
+                <span class="mypage_text" id="mypageUserNameText"></span>
+            </div>
+        </div>
+
+        <button class="menu_btn"><span class="menu_btn_text">MENU</span></button>
+    </div>
+</header>
+
+<script>
+$(document).ready(function() {
+    // ヘッダーメニューの学科リンククリックイベント
+    $('header').on('click', 'a[href*="#course_"]', function(e) {
+        // デフォルトのアンカー遷移を防止
+        e.preventDefault();
+        
+        const href = $(this).attr('href');
+        const hash = this.hash; // 例: "#course_english"
+        const anchorId = hash.substring(1); // 例: "course_english"
+        const listPageUrl = href.split('#')[0]; // リストページベースURL
+        
+        // 現在ページが講師リストページか判定
+        const isListPage = window.location.pathname.includes('/koushi/') && 
+                          ($('.teacherBox').length > 0 || $('.searchBox__taxonomy').length > 0);
+        
+        if (isListPage) {
+            // 1. リストページ内：カスタムナビゲーション
+            // 古いsessionStorageをクリア
+            sessionStorage.clear();
+            
+            // 新しいteacherStateを設定
+            const newState = {
+                tab: 'course',
+                anchor: anchorId
+            };
+            sessionStorage.setItem('teacherState', JSON.stringify(newState));
+            
+            // メニューからのナビゲーションをマーキング
+            sessionStorage.setItem('menuNavigation', 'true');
+            sessionStorage.setItem('menuNavigationAnchor', anchorId);
+            sessionStorage.setItem('menuNavigationTime', Date.now().toString());
+            
+            // リストページ内での処理
+            const $activeTabButton = $('.searchBox__taxonomy button.is-active');
+            const currentTab = $activeTabButton.length ? $activeTabButton.data('taxonomy') : null;
+            
+			closeMobileMenu();
+			
+            if (currentTab === 'course') {
+                // 学科分類ですでに表示中の場合は直接スクロール
+                scrollToAnchor(hash);
+            } else {
+                // 学科分類に切り替えてからスクロール
+                $('.searchBox__taxonomy button[data-taxonomy="course"]').trigger('click');
+                setTimeout(() => {
+                    scrollToAnchor(hash);
+                }, 500);
+            }
+        } else {
+            // 2. 詳細ページなど他ページからはリストページへ遷移
+            // 古いsessionStorageをクリア
+            sessionStorage.clear();
+            
+            // 新しいteacherStateを設定
+            const newState = {
+                tab: 'course',
+                anchor: anchorId
+            };
+            sessionStorage.setItem('teacherState', JSON.stringify(newState));
+            
+            // メニューからのナビゲーションをマーキング
+            sessionStorage.setItem('menuNavigation', 'true');
+            sessionStorage.setItem('menuNavigationAnchor', anchorId);
+            sessionStorage.setItem('menuNavigationTime', Date.now().toString());
+            
+            window.location.href = listPageUrl + hash;
+        }
+    });
+    
+    // アンカーへのスムーススクロール関数
+    function scrollToAnchor(hash) {
+        const $target = $(hash);
+        if ($target.length) {
+            const headerHeight = $('.cmn_header').outerHeight() || 0;
+            const scrollTop = $target.offset().top - headerHeight - 20;
+            $('html, body').animate({ scrollTop: scrollTop }, 600);
+        }
+    }
+    
+    // モバイルメニューを閉じる関数
+    function closeMobileMenu() {
+        // メニューボタンを探してクリックイベントを発火
+        const $menuButton = $('.menu_btn');
+        if ($menuButton.length) {
+            // メニューが開いているかどうかをチェック
+            // メニューが開いている場合、ボタンをクリックして閉じる
+            // 実際の実装はサイトのメニュー構造に依存します
+            
+            // 方法1: メニューボタンを直接クリック
+            $menuButton.trigger('click');
+            
+            // 方法2: メニューの開閉状態を制御するクラスを削除
+            // 例: $('body').removeClass('menu-open');
+            // 例: $('.cmn_header').removeClass('menu-open');
+            // 実際の実装に合わせて調整してください
+        }
+    }
+    
+    // リストページロード完了後の特別処理
+    if (window.location.pathname.includes('/koushi/') && 
+        ($('.teacherBox').length > 0 || $('.searchBox__taxonomy').length > 0)) {
+        
+        const menuNavTime = sessionStorage.getItem('menuNavigationTime');
+        const now = Date.now();
+        
+        // 最近（5秒以内）のメニューナビゲーションをチェック
+        if (menuNavTime && (now - parseInt(menuNavTime) < 5000)) {
+            const menuNavAnchor = sessionStorage.getItem('menuNavigationAnchor');
+            
+            if (menuNavAnchor) {
+                // ページ完全ロードを待って処理
+                setTimeout(() => {
+                    const $activeTabButton = $('.searchBox__taxonomy button.is-active');
+                    const currentTab = $activeTabButton.length ? $activeTabButton.data('taxonomy') : null;
+                    
+                    if (currentTab !== 'course') {
+                        // 学科分類に自動切り替え
+                        $('.searchBox__taxonomy button[data-taxonomy="course"]').trigger('click');
+                        
+                        setTimeout(() => {
+                            // 指定アンカーへ自動スクロール
+                            scrollToAnchor('#' + menuNavAnchor);
+                            
+                            // メニューナビゲーションマーカーを削除
+                            sessionStorage.removeItem('menuNavigation');
+                            sessionStorage.removeItem('menuNavigationAnchor');
+                            sessionStorage.removeItem('menuNavigationTime');
+                        }, 800);
+                    } else {
+                        // すでに学科分類の場合は直接スクロール
+                        scrollToAnchor('#' + menuNavAnchor);
+                        
+                        // メニューナビゲーションマーカーを削除
+                        sessionStorage.removeItem('menuNavigation');
+                        sessionStorage.removeItem('menuNavigationAnchor');
+                        sessionStorage.removeItem('menuNavigationTime');
+                    }
+                }, 300);
+            }
+        }
+    }
+});
+</script>
+<script>
+  window.addEventListener('DOMContentLoaded', function () {
+    if (!document.querySelector('link[rel="canonical"]')) {
+
+      var url = location.origin + location.pathname;
+
+      // index.html を削除（存在する場合
+      url = url.replace(/index\.html$/, '');
+
+      var link = document.createElement('link');
+      link.rel = 'canonical';
+      link.href = url;
+
+      document.getElementsByTagName('head')[0].appendChild(link);
+    }
+  });
+</script>
+</body>
+
+</html>
+
+
+
+
+<!DOCTYPE html>
+<html lang="ja">
+<!-- InstanceBegin template="/Templates/default.dwt" codeOutsideHTMLIsLocked="false" -->
+<head>
+<meta charset="UTF-8">
+<meta name="format-detection" content="telephone=no">
+<!-- InstanceBeginEditable name="pageInfo" -->
+<meta name="description" content="代々木ゼミナール">
+<!-- InstanceEndEditable -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- InstanceBeginEditable name="head" -->
+<link rel="stylesheet" href="https://www.yozemi.ac.jp/resources/css/parts.css">
+<link rel="stylesheet" href="https://www.yozemi.ac.jp/resources/css/cart/common/css/cart.css">
+<!-- InstanceEndEditable -->
+<script src="https://www.yozemi.ac.jp/resources/js/vendor/libs.js"></script>
+<script src="https://www.yozemi.ac.jp/resources/js/all.min.js"></script>
+<script src="https://www.yozemi.ac.jp/resources/js/vendor/jquery.bxslider.min.js"></script>
+<script src="https://www.yozemi.ac.jp/resources/sp/common/js/smartphone.js"></script>
+<script src="https://www.yozemi.ac.jp/resources/js/blurCommon.js"></script>
+<!-- InstanceBeginEditable name="script" -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Swiper/3.4.2/js/swiper.min.js"></script>
+<script type="text/javascript" src="https://ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.min.js"></script>
+<script src="https://www.yozemi.ac.jp/resources/js/common.js"></script>
+<script>
+  var mySwiper = new Swiper ('.swiper-container', {
+      effect: 'slide',
+      direction: 'horizontal',
+      loop: true,
+      pagination: '.swiper-pagination',
+      paginationClickable: true,
+      nextButton: '.swiper-button-next',
+      prevButton: '.swiper-button-prev',
+    autoplay: 4000,
+    speed: 1000,
+    autoplayDisableOnInteraction: false,
+  })
+</script>
+ <script type="text/javascript">
+$(function(){
+    $('a[href^=#]').click(function(){
+        var speed = 600;
+        var href= $(this).attr("href");
+        var target = $(href == "#" || href == "" ? 'html' : href);
+        var position = target.offset().top;
+        $("html, body").animate({scrollTop:position}, speed, "swing");
+        return false;
+    });
+});
+</script>
+<script type="text/javascript">
+$(document).ready(function() {
+    $(".enrldNoConfirmBtn").click(function () {
+         $("#confirmForm").attr("action","/yozemi/mypage/cart/confirm/enrldNo_confirm")
+         $("#confirmForm").submit();
+    });
+});
+function clearBtn(idx){
+	if($("#code"+idx).val()){
+		$("#currentCodeIndex").val(idx);
+	    $("#confirmForm").attr("action","/yozemi/mypage/cart/focusClear")
+	    $("#confirmForm").submit();
+	}
+}
+function codeOnBlur(idx){
+    if($("#code"+idx).val()){
+        $("#currentCodeIndex").val(idx);
+        $("#confirmForm").attr("action","/yozemi/mypage/cart/focus")
+        $("#confirmForm").submit();
+    }
+}
+function confirmBtn(){
+    if($("#read").is(':checked') && submitButton()){
+        $("#confirmForm").attr("action","/yozemi/mypage/cart/confirmming")
+        $("#confirmForm").submit();
+    }
+}
+function goBack(){
+    $("#confirmForm").attr("action","/yozemi/cart")
+    $("#confirmForm").submit();
+}
+function depstOnBlur(){
+    var depst = $("#depst").val();
+    if(!(new RegExp(/^[0-9]+$/).test(depst))){
+    	$("#depst").val(0);
+    }
+    $("#confirmForm").attr("action","/yozemi/mypage/cart/depstOnBlur");
+    $("#confirmForm").submit();
+}
+function checkedChange(){
+    if($("#read").is(':checked') && $('input[name="payWay"]').is(':checked')){
+        $(".js-confirm-btn").removeClass("button-gray");
+        $(".js-confirm-btn").addClass("button-red");
+    }else{
+        $(".js-confirm-btn").removeClass("button-red");
+        $(".js-confirm-btn").addClass("button-gray");
+    }
+}
+function disply(){
+    document.getElementById("pop").style.display = "none"
+    document.body.parentNode.style.overflowY = "auto";
+    $("body").parent().css("overflow-y","auto");
+}
+function textDisply(){
+    document.getElementById("textPop").style.display = "none"
+    document.body.parentNode.style.overflowY = "auto";
+    $("body").parent().css("overflow-y","auto");
+}
+function showPop(){
+    if($("#read").is(':checked') && $('input[name="textDesired"]:checked').val() == '1'){
+	  document.getElementById("textPop").style.display = "block"
+	  document.body.parentNode.style.overflowY = "hidden";
+	  $("body").parent().css("overflow-y","hidden");
+	} else if($("#read").is(':checked') && ($('input[name="payWay"]:checked').val() == '41' || $('input[name="payWay"]:checked').val() == '43')){
+      document.getElementById("pop").style.display = "block"
+      document.body.parentNode.style.overflowY = "hidden";
+      $("body").parent().css("overflow-y","hidden");
+	} else {
+      confirmBtn();
+    } 
+}
+function payShowPop(){
+	if($("#read").is(':checked') && ($('input[name="payWay"]:checked').val() == '41' || $('input[name="payWay"]:checked').val() == '43')){
+	  document.getElementById("textPop").style.display = "none"
+      document.body.parentNode.style.overflowY = "auto";
+      $("body").parent().css("overflow-y","auto");
+	  document.getElementById("pop").style.display = "block"
+	  document.body.parentNode.style.overflowY = "hidden";
+	  $("body").parent().css("overflow-y","hidden");
+    } else {
+      confirmBtn();
+    } 
+}
+</script>
+    
+<script type="text/javascript">
+	//テキスト配送を選択した場合
+	function textSelect(kubun) {
+		var depst = $("#depst").val();
+	    if(!(new RegExp(/^[0-9]+$/).test(depst))){
+	    	depst = 0;
+	    }
+	    var total = 0;
+		if (kubun == 0) {
+	    	//テキスト配送を希望する
+	    	$(".deliveryText").show();
+	    	$("#textDelivery").show();
+	    	if ($("#principal").prop("checked")) {
+	            $("#person").show();
+	            $("#other").hide();
+	        } else {
+	            $("#person").hide();
+	            $("#other").show();
+	        }
+	    	var totalStr = '￥';
+	    	totalStr += $("#textSend-fmtedTotalPrice").val() != "" ? $("#textSend-fmtedTotalPrice").val() : '0';
+	        $(".total").text(totalStr);
+		    $("#motoTotalPrice").val($("#textSend-totalPrice").val());
+			$("#totalPrice").val($("#textSend-totalPrice").val());
+			$("#fmtedTotalPrice").val($("#textSend-fmtedTotalPrice").val());
+			
+			total = $("#textSend-totalPrice").val();
+	    } else {
+	        //校舎受取の場合
+	        $(".deliveryText").hide();
+	        $("#textDelivery").hide();
+	        $("#person").hide();
+	        $("#other").hide();
+	        var totalStr = '￥';
+	        totalStr += $("#schoolReceipt-fmtedTotalPrice").val() != "" ? $("#schoolReceipt-fmtedTotalPrice").val() : '0';
+	        $(".total").text(totalStr);
+		    $("#motoTotalPrice").val($("#schoolReceipt-totalPrice").val());
+			$("#totalPrice").val($("#schoolReceipt-totalPrice").val());
+			$("#fmtedTotalPrice").val($("#schoolReceipt-fmtedTotalPrice").val());
+			
+			total = $("#schoolReceipt-totalPrice").val();
+	    }
+		total = total - depst;
+		if(total > 0){
+			$(".paymentTrue").show();
+			$(".paymentFalse").hide();
+		} else{
+			$(".paymentTrue").hide();
+			$(".paymentFalse").show();
+		}
+	}
+
+	//テキスト配送先を選択した場合
+    function textSendSelect(kubun) {
+        if (kubun == 1) {
+        	//本人
+            $("#person").show();
+            $("#other").hide();
+        } else {
+        	//その他
+            $("#person").hide();
+            $("#other").show();
+        }
+    }
+</script>
+<style>
+.thwidth {
+   width: 330.422px;
+}
+
+.form-textfield-item {
+  height: 40px;
+  padding: 0 1px;
+  background-color: #ffefef;
+  border: 1px solid #c9c9c9;
+  border-radius: 5px;
+  line-height: 40px;
+  transition: all .2s ease-out 0s;
+  width: 100%;
+}
+
+.form-textfield-item::-webkit-input-placeholder {
+  color: #888;
+}
+
+.form-textfield-item:-ms-input-placeholder {
+  color: #888;
+}
+
+.form-textfield-item::-moz-placeholder {
+    color: #888;
+    opacity: 1;
+}
+
+.form-textfield-item::placeholder {
+   color: #888;
+}
+
+.textflag {
+   font-size: x-small;
+}
+
+.deliverySelect {
+   font-size: 1.4em;
+}
+
+.infolesson {
+   width: 50%;
+}
+
+.allWith {
+   width: 400px;
+}
+
+    @media print, screen and (min-width: 641px) {
+        .text-pop {
+            height: 50rem;
+        }
+    }
+
+    @media screen and (max-width: 640px) {
+        .text-pop {
+            height: 55rem;
+        }
+    }
+
+</style>
+<!-- InstanceEndEditable -->
+</head>
+<body id="page-top" class="single-column">
+<!--#include virtual="/includes/google_tag_manager.html" -->
+<div class="page-container category-course">
+
+<!--▽ヘッダーエリアここから▽-->
+<!--#include virtual="/includes/header_normal-head_apply_honbu01.html" -->
+<!--△ヘッダーエリアここまで△-->
+
+    <nav class="none breadcrumbs">
+      <p>
+        <a href="/">トップ</a> <span class="arrow">&rsaquo;</span>
+        <a class="current">カート</a>
+      </p>
+    </nav>
+  <div class="content">
+    <main role="main" class="main-content"> <!-- InstanceBeginEditable name="mainContent" -->
+      <header class="page-title">
+        <h1>カート</h1>
+      </header>
+      <form id="confirmForm" action="/yozemi/mypage/cart/confirm" method="POST">
+         <input type="hidden" name="_csrf" value="0559dffc-814b-49ec-81bc-48e9020e0b2c" />
+      <p style="color:red;font-weight: bold !important;">
+        
+        
+      </p>
+
+      <section>
+        <p class="size-xxlarge weight-bold">以下の内容でよろしいでしょうか。</p>
+        <div class="section-title">
+          <h2>お客様情報</h2>
+        </div>
+        <table border="1" cellpadding="0" cellspacing="0" class="mod-table_cart_01">
+          <tbody>
+            <tr>
+              <th scope="row">氏名</th>
+              <td scope="row" class="info">渋谷　篤紀</td>
+            </tr>
+            <tr>
+              <th scope="row">メールアドレス</th>
+              <td scope="row" class="info">atchi0327@gmail.com</td>
+            </tr>
+            <tr>
+              <th scope="row">電話番号</th>
+              <td scope="row" class="info">0115128445</td>
+            </tr>
+            <tr>
+              <th scope="row">郵便番号</th>
+              <td scope="row" class="info">0640804</td>
+            </tr>
+            <tr>
+              <th scope="row">住所</th>
+              <td scope="row" class="info">北海道札幌市中央区南四条西１８丁目２－１</td>
+            </tr>
+            <tr>
+              <th scope="row">マンション・アパート名/部屋番号</th>
+              <td scope="row" class="info">ブランズ円山南４１０号室</td>
+            </tr>
+          </tbody>
+        </table>
+        
+	        <div class="section-title">
+	          <h2>過去に在籍されていた方</h2>
+	        </div>
+	        <p>過去に在籍されていた方は、在籍年度を選び、在籍番号を入力してください。</p>
+	        <div class="js-enrollment-error" style="color:red;font-weight: bold !important;font-size: 1.3em;"></div>
+	        <div class="enrollmentNumberDiv">
+	          <table border="1" cellpadding="0" cellspacing="0" class="mod-table_cart_01">
+	            <tbody>
+	              <tr>
+	                <th scope="row">年度</th>
+	                <td scope="row" class="info"><div class="form-select-item js-checkSelect is-error">
+	                    <select id="enrollmentYear" name="enrollmentYear">
+	                      <option value="">選択してください</option>
+	                      
+	                      
+	                      <option value="2026" >2026</option>
+	                      
+	                      
+	                      <option value="2025" >2025</option>
+	                      
+	                      
+	                      <option value="2024" >2024</option>
+	                      
+	                    </select>
+	                    <!--/form-select-item--></div></td>
+	              </tr>
+	              <tr>
+	                <th scope="row">在籍番号</th>
+	                <td scope="row" class="info"><input name="enrollmentNumber" type="text" class="enrollmentNumber" id="enrollmentNumber" value="">
+	                  <p>本科生の方は学籍番号（7桁）、メイト生の方はメイト番号（8桁）を入力してください。</p></td>
+	              </tr>
+	            </tbody>
+	          </table>
+	          <input type="button" value="確認" class="search-button enrldNoConfirmBtn" >
+	        </div>
+        
+        <div class="section-title">
+          <h2>カート情報</h2>
+        </div>
+        <input type="hidden" id="currentCodeIndex" name="currentCodeIndex" value=""/>
+        <table cellpadding="0" cellspacing="0" class="mod-table_cart_01">
+          <tbody>
+            <tr>
+              <td colspan="3" scope="col" class="table_td"><!-- 優待コードが見つかった場合 -->
+                <input type="hidden" name="codeFlg1" value="">
+                <input type="hidden" name="codeFlg2" value="">
+                <input type="hidden" name="codeFlg3" value="">
+                <div class='search-codeDiv '>
+                  <div class="code">
+                    <label>優待コード1:
+                      <input id="code1" name="code1" class="sp_input" type="text" value="" maxlength="256" style="width:auto;"/>
+                    </label>
+                  </div>
+                  <input type="button" value="適用" class="clear-button" onClick="codeOnBlur('1');" style="background-color: #ed0600; color: #fff;">
+                  <input type="button" value="クリア" class="clear-button" onClick="clearBtn('1');">
+                  
+                </div>
+                <div class='search-codeDiv '>
+                  <div class="code">
+                    <label>優待コード2:
+                      <input id="code2" name="code2" class="sp_input" type="text" value="" maxlength="256" style="width:auto;"/>
+                    </label>
+                  </div>
+                  <input type="button" value="適用" class="clear-button" onClick="codeOnBlur('2');" style="background-color: #ed0600; color: #fff;">
+                  <input type="button" value="クリア" class="clear-button" onClick="clearBtn('2');">
+                  
+                </div>
+
+                <div class='search-codeDiv '>
+                  <div class="code">
+                    <label>優待コード3:
+                      <input id="code3" name="code3" class="sp_input" type="text" value="" maxlength="256" style="width:auto;"/>
+                    </label>
+                  </div>
+                  <input type="button" value="適用" class="clear-button" onClick="codeOnBlur('3');" style="background-color: #ed0600; color: #fff;">
+                  <input type="button" value="クリア" class="clear-button" onClick="clearBtn('3');">
+                  
+                </div>
+
+               </td>
+            </tr>
+            <tr>
+              <td colspan="3" scope="col" class="table_td"><dl class="list_form-deposit">
+                  <dt>預り金：</dt>
+                  <dd>¥ 0 利用可能</dd>
+                  <dt>預り金使用：</dt>
+                  <dd>
+                    <label>¥
+                      <input type="text" id="depst" name ="depst" value="">
+                      <input type="hidden" id="ttlTrnsfrDepst" name ="ttlTrnsfrDepst" value="0" >
+                      <input type="button" value="適用" class="clear-button" onClick="depstOnBlur();" style="background-color: #ed0600; color: #fff;">
+                    </label>
+                  </dd>
+                </dl>
+              </td>
+            </tr>
+            
+            
+	            
+		            <tr>
+		            	<th colspan="4" scope="col">高１チャレンジ（後）会員</th>
+		            </tr>
+		            <tr class='cart-tr-details'>
+		              <td class="details">
+		                <p>校舎：札幌校</p>
+		                
+		                <p>学期区分：その他</p>
+		                
+		                
+		                
+		                  
+		                
+		                  
+		                
+		                  
+		                
+		                  
+		                
+		                
+		                
+		                
+		                
+		                
+		                
+		                
+		              </td>
+				      <td class="price">
+				      	
+				          
+				               
+				               
+				               
+				                   
+				                   ￥0
+				               
+				          
+			            
+				          
+				          	
+					        
+				          
+				      </td>
+		            </tr>
+	            
+	            <!-- 福利厚生優待講座用 -->
+	            
+	            <!-- テキスト配送料講座用 -->
+	            
+            
+	            
+		            <tr>
+		            	<th colspan="4" scope="col">数学Ⅰ・Ａ〈Ｃｌａｓｓ－Ｃ〉①　冬の数ⅠＡ分野攻略</th>
+		            </tr>
+		            <tr class='cart-tr-details'>
+		              <td class="details">
+		                <p>校舎：札幌校</p>
+		                <p>授業形式：フレックス・サテライン速習授業</p>
+		                <p>学期区分：冬期講習会</p>
+		                <p>科目：数学</p>
+		                
+		                
+		                  
+		                
+		                  
+		                
+		                  
+		                
+		                  
+		                
+		                
+		                  <p>
+		                  	講師：石川　航
+		                    
+		                    
+		                  </p>
+		                
+		                <p>レベル：C</p>
+		                
+		                
+		                
+		                
+		                
+		              </td>
+				      <td class="price">
+				      	
+				          
+				               
+				               
+				               
+				                   
+				                   ￥0
+				               
+				          
+			            
+				          
+				          	
+				          		<br><br>テキスト配送可能
+					          	
+					          		<br>2026/02/16～
+					          	
+					          	
+					          	
+				          	
+					        
+				          
+				      </td>
+		            </tr>
+	            
+	            <!-- 福利厚生優待講座用 -->
+	            
+	            <!-- テキスト配送料講座用 -->
+	            
+            
+	            
+		            <tr>
+		            	<th colspan="4" scope="col">数学Ⅰ・Ａ〈Ｃｌａｓｓ－Ｃ〉②　整数</th>
+		            </tr>
+		            <tr class='cart-tr-details'>
+		              <td class="details">
+		                <p>校舎：札幌校</p>
+		                <p>授業形式：フレックス・サテライン速習授業</p>
+		                <p>学期区分：冬期講習会</p>
+		                <p>科目：数学</p>
+		                
+		                
+		                  
+		                
+		                  
+		                
+		                  
+		                
+		                  
+		                
+		                
+		                  <p>
+		                  	講師：石川　航
+		                    
+		                    
+		                  </p>
+		                
+		                <p>レベル：C</p>
+		                
+		                
+		                
+		                
+		                
+		              </td>
+				      <td class="price">
+				      	
+				          
+				               
+				               
+				               
+				                   
+				                   ￥0
+				               
+				          
+			            
+				          
+				          	
+				          		<br><br>テキスト配送可能
+					          	
+					          		<br>2026/02/16～
+					          	
+					          	
+					          	
+				          	
+					        
+				          
+				      </td>
+		            </tr>
+	            
+	            <!-- 福利厚生優待講座用 -->
+	            
+	            <!-- テキスト配送料講座用 -->
+	            
+            
+	            
+	            <!-- 福利厚生優待講座用 -->
+	            
+	            <!-- テキスト配送料講座用 -->
+	            
+		            <tr class="deliveryText">
+		            	<th colspan="4" scope="col">テキスト配送料</th>
+		            </tr>
+		            <tr class="cart-tr-details deliveryText">
+		            	<td class="details"></td>
+				      	<td class="price">
+				      		
+					      	
+				                ￥1,100
+			                
+			                
+			                
+						</td>
+		            </tr>
+	            
+            
+          </tbody>
+        </table>
+        
+        
+        
+        
+        
+        <ul class="mod-ul-notes">
+          <li class="color-strong"><span>※</span>カートの中身を変更・削除される場合は、画面下部の「戻る」ボタンでカート一覧にお戻りください。</li>
+          
+          
+        </ul>
+        
+        <table border="1" class="mod-table_cart_01">
+          <tbody>
+            <tr>
+              <th scope="row">合計</th>
+            </tr>
+            <tr>
+              <td scope="row" class="price">
+              	
+              		
+              			<p class="total">￥1,100</p>
+              			<input type="hidden" id="motoTotalPrice" value="1100">
+		                <input type="hidden" id="totalPrice" name ="totalPrice" value="1100">
+		                <input type="hidden" id="fmtedTotalPrice" name ="fmtedTotalPrice" value="1,100">
+              		
+              		
+              	
+                
+				<input type="hidden" id="textSend-totalPrice" name="textSendTotalPrice" value="1100">
+				<input type="hidden" id="textSend-fmtedTotalPrice" name="textSendFmtedTotalPrice" value="1,100">
+				<input type="hidden" id="schoolReceipt-totalPrice" name="schoolReceiptTotalPrice" value="0">
+				<input type="hidden" id="schoolReceipt-fmtedTotalPrice" name="schoolReceiptFmtedTotalPrice" value="0">
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <ul class="mod-ul-notes">
+          <li class="color-strong"><span>※</span>表示金額はすべて税込みです（非課税のものを除く）。</li>
+        </ul>
+        
+        
+	        <ul class="mod-ul-notes">
+	          <li class="color-strong">
+	          	<span>※</span>テキストの配送は、授業料と配送手数料のご入金確認後<b><u>１週間程度お時間がかかります</u></b>。<br>
+（テキスト交付日（配送開始日）前の申込の場合は交付日以降に順次発送いたします）
+
+	          </li>
+	        </ul>
+        
+        
+        <table border="1" cellpadding="0" cellspacing="0" class="mod-table_cart_01">
+          <tbody>
+            
+             <tr>
+              <th scope="row" class="thwidth"><div class="table_th type-required">テキスト配送</div></th>
+              <td scope="row" class="table_td">
+              	<ul class="form-radio-item type-pc-col4 type-sp-col2 js-checkRadio">
+              		
+	                  <li>
+	                  	<label class="radio_label">
+		                    <input id="textDeliveryDesired" name="textDesired" class="radio_input" type="radio" value="1"
+		                    onclick="textSelect(0)" checked/>
+		                    <span class="label_inner"><span class="radio_text">テキスト配送を希望</span></span>
+	                    </label>
+	                    <input type="hidden" name="textDesiredFlag" value="true"/>
+	                  </li>
+                  	
+                  <li>
+	                  <label class="radio_label">
+		                  <input id="textDeliveryDesired1" name="textDesired" class="radio_input" type="radio" value="2"
+		                  onclick="textSelect(1)" />
+		                  <span class="label_inner"><span class="radio_text">校舎受取</span></span>
+	                  </label>
+	                  <input type="hidden" name="textSendToDipFlg" value="true"/>
+                  </li>
+                 </ul>
+              </td>
+             </tr>
+            
+           </tbody>
+          </table>
+          
+			<div id="textDelivery" >
+				<table border="1" cellpadding="0" cellspacing="0" class="mod-table_cart_01">
+					<tbody>
+						<tr>
+							<th scope="row" class="thwidth"><div class="table_th type-required">テキスト配送先</div></th>
+							<td scope="row" class="table_td">
+								<ul class="form-radio-item type-pc-col4 type-sp-col2 js-checkRadio">
+									<li>
+										<label class="radio_label">
+											<input id="principal" name="textSendTo" class="radio_input" type="radio" value="0"
+											onclick="textSendSelect(1)" checked/>
+											<span class="label_inner"><span class="radio_text">本人</span></span>
+										</label>
+									</li>
+									<li>
+										<label class="radio_label">
+											<input id="principal1" name="textSendTo" class="radio_input" type="radio" value="3"
+											onclick="textSendSelect(2)" />
+											<span class="label_inner"><span class="radio_text">その他</span></span>
+										</label>
+									</li>
+								</ul>
+							</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+         
+			<div id="person" >
+				<table border="1" cellpadding="0" cellspacing="0" class="mod-table_cart_01">
+					<tbody>
+						<tr>
+							<th scope="row" class="thwidth">送り先名</th>
+							<td scope="row" class="info">渋谷　篤紀</td>
+						</tr>
+						<tr>
+							<th scope="row" class="thwidth">郵便番号</th>
+							<td scope="row" class="info">0640804</td>
+						</tr>
+						<tr>
+							<th scope="row" class="thwidth">住所</th>
+							<td scope="row" class="info">北海道札幌市中央区南四条西１８丁目２－１</td>
+						</tr>
+						<tr>
+							<th scope="row" class="thwidth">マンション・アパート名/部屋番号</th>
+							<td scope="row" class="info">ブランズ円山南４１０号室</td>
+						</tr>
+						<tr>
+							<th scope="row" class="thwidth">電話番号</th>
+							<td scope="row" class="info">0115128445</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+           
+            <div id="other" style="display: none;">
+                 <ul class="mod-ul-notes">
+                    <table border=" 1" cellpadding="0" cellspacing="0" class="mod-table_gray mt60">
+                        <tbody>
+                           <tr>
+                               <th width="10%" nowrap="nowrap" class="align-center" scope="col">選択</th>
+                               <th scope="col">住所</th>
+                           </tr>
+                           
+		                       
+                           
+	               		 	<tr>
+                 				<td class="align-center">
+			                       	<label>
+			                       		<input type="radio" name="shpFutrNo" class="radio" value="0"
+			                       			onchange="checkedChange()" >
+			                       		<span class="radio-parts"></span>
+			                       	</label>
+			                    </td>
+	                       		<td>
+		                 			<p><b>新規送付先を追加</b></p>
+		                 			<p>送り先名：</p>
+		                 			<input id="newShpFutrFlnm" name="newShpFutrFlnm" placeholder="代々木　太郎" type="text"
+		                 				class="form-textfield-item form-width-460px js-checkTextfield" value="" maxlength="10" onblur="formatSpace(this, ['left', 'toFull', 'oneSpace'])">
+				                    <p>郵便番号：</p>
+				                    <input id="newShpFutrPstcd" name="newShpFutrPstcd" placeholder="1518559" type="text"
+				                    	class="form-textfield-item form-width-460px js-checkTextfield" value=""maxlength="7">
+				                    <p>都道府県・市区町村：</p>
+				                    <input oninput="addressCount()" id="newShpFutrAdrs" name="newShpFutrAdrs" placeholder="東京都渋谷区代々木" type="text"
+				                    	class="form-textfield-item form-width-460px js-checkTextfield" value="" maxlength="25" onblur="formatSpace(this, ['left', 'toFull', 'oneSpace'])">
+				                    <p>番地：</p>
+				                    <input oninput="addressCount()" id="newShpFutrStAdrs" name="newShpFutrStAdrs" placeholder="２ー２５ー７" type="text"
+				                        class="form-textfield-item form-width-460px js-checkTextfield" value="" maxlength="25" onblur="formatSpace(this, ['left', 'toFull', 'oneSpace'])">
+				                    <p>マンション・アパート名/部屋番号：</p>
+				                    <input id="newShpFutrMnsnAprtNm" name="newShpFutrMnsnAprtNm" placeholder="○○マンション １０１号室" type="text"
+				                        class="form-textfield-item form-width-460px js-checkTextfield" value="" maxlength="25" onblur="formatSpace(this, ['left', 'toFull', 'oneSpace'])">
+				                    <p>電話番号：</p>
+				                    <input id="newShpFutrPhnNo" name="newShpFutrPhnNo" placeholder="0120403894" type="tel"
+				                    	class="form-textfield-item form-width-460px js-checkTextfield" type="text" value="" maxlength="15">
+			              		</td>
+	             		 	</tr>
+                        </tbody>
+                     </table>
+	               </ul>
+	          </div>
+          
+          
+                                    
+         
+          <table border="1" cellpadding="0" cellspacing="0" class="mod-table_cart_01">
+           <tbody>
+            
+            <tr>
+              <th scope="row" class="thwidth"><div class="table_th type-required">請求書送付先</div></th>
+              <td scope="row" class="table_td"><ul class="form-radio-item type-pc-col4 type-sp-col2 js-checkRadio">
+                  <li>
+                    <label class="radio_label">
+                      <input id="applySendTo1" name="applySendTo" class="radio_input" type="radio" value="0" checked/>
+                      <span class="label_inner"><span class="radio_text">本人</span></span></label>
+                  </li>
+				  <li>
+				  	<label class="radio_label">
+				   	  <input id="applySendTo2" name="applySendTo" class="radio_input" type="radio" value="1" 
+				   	   />
+					  <span class="label_inner"><span class="radio_text">保護者</span></span></label>
+				  </li>
+				</ul></td>
+            </tr>
+            
+          </tbody>
+        </table>
+        
+        <input id="mlAdrsProab" name="mlAdrsProab" type="hidden" value="true"/>
+
+        
+        
+        
+
+        <table border="1" cellpadding="0" cellspacing="0" class="mod-table_gray mt60">
+          <tbody>
+            <tr>
+              <th width="10%" nowrap="nowrap" class="align-center" scope="col">選択</th>
+              <th scope="col">お支払方法</th>
+            </tr>
+            
+	            <tr class="paymentTrue">
+	              <td class="align-center">
+	                  <label><input id="internet" type="radio" name="payWay" class="radio" value="43" onchange="checkedChange()" ><span class="radio-parts"></span></label>
+	                  </td>
+	              <td><p class="weight-bold">インターネットの決済サイトでお支払いを選択する</p>
+	                <ul class="mod-ul-notes">
+	                  <li><span>※</span>お支払いは、コンビニ・銀行振込・ペイジー・クレジットカード（VISA、Master、JCB、AMEX、Diners）からお選びいただけます。</li>
+	                  <li><span>※</span>銀行振込の場合、振込手数料はお客様のご負担となります。振込先はお申込みごとに毎回異なります。</li>
+	                  <li><span>※</span>クレジットカード決済時の本人認証として「３Ｄセキュア２.０」に対応しています。<br>決済時にワンタイムパスワード等による認証が必要となる場合があります。</li>
+	                  <li><span>※</span>SMBC GMO PAYMENT株式会社が提供する"SMBCマルチペイメントサービス"を利用しています。</li>
+	                  <li class="color-strong"><span>◎ </span>お支払期日は3日後です。</li>
+	                </ul></td>
+	            </tr>
+	         
+	         
+	            <tr class="paymentTrue">
+	              <td class="align-center">
+	                  <label><input id="haraikomihyo" type="radio" name="payWay" class="radio" value="01" onchange="checkedChange()" ><span class="radio-parts"></span></label>
+	             </td>
+	              <td><p class="weight-bold">後日郵送される払込票で支払う</p>
+	                <ul class="mod-ul-notes">
+	                  <li><span>※</span>後日、SMBCファイナンスサービスから払込票が郵送されます。コンビニ、銀行振込、ペイジー（ゆうちょATM/窓口含む）でのお支払いが可能です。</li>
+	                  <li><span>※</span>銀行振込の場合、手数料はお客様のご負担となります。振込先はお申込みごとに毎回異なります。</li>
+	                  <li class="color-strong"><span>◎ </span>お支払期日は10日後です。</li>
+	                </ul></td>
+	            </tr>
+	         
+	         
+	            <tr class="paymentTrue">
+	              <td class="align-center">
+	                  <label><input id="kosha" type="radio" name="payWay" class="radio" value="42" onchange="checkedChange()" ><span class="radio-parts"></span></label>
+	                 </td>
+	              <td><p class="weight-bold">代ゼミ校舎にてお支払い</p>
+	                <ul class="mod-ul-notes">
+	                  <li><span>※</span>代々木ゼミナールの以下の校舎窓口にてお支払いください。<br>
+	                    お支払い可能な校舎：代々木ゼミナール本部校・札幌校・新潟校・名古屋校・大阪南校・福岡校<br>
+	                    窓口受付時間：月～土曜　10：00～18：00、日曜・祝日　8：30～17：00</li>
+	                  <li><span>※</span>お支払いは、クレジットカード・二次元コード決済等からお選びいただけます。</li>
+	                  <li><span>※</span>仙台教育センター、Y-SAPIX各校舎、代ゼミサテライン予備校、代々木ゼミナール校舎以外の会場（大学会場等）ではお支払いいただけませんので予めご了承ください（造形学校では、造形学校実施の講座のみお支払い可能です）。</li>
+	                  <li class="color-strong"><span>◎ </span>お支払期日は3日後です。</li>
+	                </ul></td>
+	            </tr>
+            
+            
+            
+	            <tr class="paymentFalse" style="display: none;">
+	              <td class="align-center">
+	                  <label>
+	                    <input id="noPay" type="radio" name="payWay" class="radio" value="80" onchange="checkedChange()" >
+	                    <span class="radio-parts"></span>
+	                  </label>
+	                 </td>
+	              <td><p class="weight-bold">お支払いは不要です</p></td>
+	            </tr>
+            
+          </tbody>
+        </table>
+        <ul class="mod-ul-notes">
+            <li class="color-strong"><span>※</span>一度選択したお支払方法を変更することはできません。</li>
+        </ul>
+        
+        <section>
+          <h3 class="form_heading_2"><span class="heading_title">下記内容をご確認ください</span></h3>
+          <div class="form_scroll">
+  <div class="scroll_outer">
+    <div class="scroll_inner">
+      
+      	<p>お申し込み前に下記の注意事項をもう一度ご確認ください。</p><section> 
+<h4 class="form_heading_3">■大学受験科</h4> 
+<ol class="list-order-v2">
+<li>1 入学対象者<br />
+２０２６年３月高校卒業予定者、２０２５年３月以前の既卒生および高卒認定者（２０２６年取得予定者を含む）のうち、２０２７年度大学入試での合格を志す生徒を入学対象とします。</li>
+<li>2 大学受験科開講日<br />
+【第１学期】２０２６年４月１６日（木）</li>
+<li>3 インターネット申込期限（大学受験科）<br />
+ 【年間申込】２０２６年３月３１日（火）<br />
+※これ以降は入学希望校舎に直接お問い合わせください。</li>
+<li>4 大学合格、入学辞退による学費返金制度<br /> 大学受験科入学規程の「大学合格、入学辞退による学費返金制度」をご確認ください。</li>
+<li>5 入学手続きの際は、氏名・年齢等を正しくお申し出ください。氏名・年齢等を偽って手続きすることは出来ません。偽ってお申し込みしたことが判明した場合は、申し込み手続き完了後であっても入学をお断りすることがあります。</li>
+</ol></section><section> 
+<h4 class="form_heading_3">■単科ゼミ【学期の講座】</h4> 
+<ol class="list-order-v2">
+<li>1 学期の講座（一部の講座を除く）を申し込まれる方は「代ゼミメイト会員」への入会が必要です。<br />
+ 【代ゼミ高卒メイト】<br />
+ 学期の講座（一部の講座を除く）を申し込まれる高卒生（大学受験科生以外）が対象となります。<br />
+ 【代ゼミ高校メイト】<br />
+ 学期の講座（一部の講座を除く）を申し込まれる高校生が対象となります。<br /> それぞれの入会金・会員特典・サポート内容については、各ページのご案内をご確認ください。</li>
+<li>2 申込が完了した講座の授業料の返金・取消については、各案内書記載の授業料返金規定をご確認ください。</li>
+<li>3 講座および入会申し込みの際は、氏名・年齢等を正しくお申し出ください。氏名・年齢等を偽って手続きすることは出来ません。偽ってお申し込みしたことが判明した場合は、申し込み手続き完了後であっても、受講および入会をお断りすることがあります。</li>
+<li>4 代ゼミメイトカード、受講証、テキストは、原則として再発行しません。また、代ゼミメイトカード、受講証、テキストを本人以外の名義で取得したり、他人に譲渡・売買・貸与することは出来ません。また、改ざん、不正使用など当学園が不当と認めた場合はこれを無効として没収します。</li>
+</ol></section><section> 
+<h4 class="form_heading_3">講習会【春期講習会・夏期講習会・冬期講習会】</h4> 
+<ol class="list-order-v2">
+<li>1 講習会のみをお申し込みの場合は、代ゼミメイト会員に入会することは出来ません。</li>
+<li>2 申込が完了した講座の授業料の返金・取消については、各案内書記載の授業料返金規定をご覧ください。</li>
+</ol></section><section> 
+<h4 class="form_heading_3">フレックス・サテライン</h4> 
+<ol class="list-order-v2">
+<li>1 学期の講座（一部の講座を除く）をお申し込みになる方は、授業料の他に入会金が必要になります（大学受験科生を除く）。<br />
+お申し込み後は、「代ゼミメイト会員」として登録されます。詳しくは、入会規定をご覧ください。</li>
+<li>2 フレックス・サテライン講座の申し込み手続き完了後の授業料の返金取消については、「受講辞退による入会金・授業料返金規定」をご確認ください。</li>
+<li>3 モバサテでの受講について<br />
+・モバサテ受講は国内のみ可能となり、海外からのご利用はできません。<br />
+・モバサテのコンテンツ（以下、「本コンテンツ」と略します）を受講できるのは当該講座を申し込まれたご本人のみとなります。有償無償を問わず、申込者以外の第三者に本コンテンツを視聴させることはできません。<br />
+ ・本コンテンツは、代々木ゼミナールの事前の書面による同意のないダウンロード、録画、複製、動画共有サイトへのアップロード、送信可能化、放送、配布を禁止します。<br />
+・本コンテンツの中に含まれる著作権や肖像権などの権利は、代々木ゼミナールにその全てが帰属します。本コンテンツご利用に際しては、当該権利を侵害することのないようご注意願います。<br />
+・モバサテは推奨再生環境を確認のうえでご利用ください。なお、推奨再生環境の機器であっても、個々の仕様もしくは将来における仕様変更などにより、代々木ゼミナールの帰責事由によらない不具合、再生不良等が発生した場合、代々木ゼミナールはその責任を負いません。<br />
+・初回受講の際に、本コンテンツの受講に関する利用規約が表示されます。こちらにご同意いただけない場合は受講に進むことができません。ご同意いただけない場合、もしくはご不明点がございましたら、代々木ゼミナール担当（sateline-support@yozemi.ac.jp）までお問い合わせください。</li>
+</ol></section><section> 
+<h4 class="form_heading_3">模擬試験</h4> 
+<ol class="list-order-v2">
+<li>1 会場により実施日・時間割が異なる場合があります。申込後の模試・回次・受験型・受験会場の変更は出来ません。お申込み前に案内画面で、模試・回次・受験型・会場を必ずご確認ください。</li>
+<li>2 会場・受験型が定員に達した場合は、申込受付を締め切りとさせていただきます。</li>
+<li>3 自然災害・その他不可抗力による特別措置を行った場合の交通費等の補償は出来ません。</li>
+<li>4 やむを得ない事情により時間割の一部を変更する場合もあります。</li>
+<li>5 受験票を他人に有償・無償を問わず譲渡や貸与などは出来ません。不正使用の場合は受験をお断りさせていただきます。</li>
+</ol></section><section> 
+<h4 class="form_heading_3">RST</h4> 
+<ol class="list-order-v2">
+<li>1 お申込み後の会場・回次・種別・受検型の変更は出来ません。</li>
+<li>2 定員に達した時点で申込受付を締め切りとさせていただきます。</li>
+<li>3 受検料納入後のキャンセル・返金・別回次への振替は致しかねます。また、自然災害・その他不可抗力による特別措置を行った場合の交通費等の補償は出来ません。</li>
+<li>4&nbsp;やむを得ない事情により時間割の一部を変更する場合があります。</li>
+<li>5 有償・無償を問わず、他人への受検票の譲渡や貸与は出来ません。</li>
+<li>6 以下の「リーディングスキルテスト受検規約」をご確認のうえ、同意いただける場合のみお申込みにお進みください。<br />
+ <br />
+ 【受検規約】<br />
+リーディングスキルテストPコースは、（一社）教育のための科学研究所（以下、「研究所」と略します）が提供する「リーディングスキルテスト」を用いて実施します。<br />
+・研究所は、RSTの受検情報を以下の目的で利用します。&#9312;「読解力」の定義確立、問題開発、試験の実施、データ収集、他テストとの関連性分析。&#9313;「読解力」の意義普及、試験の普及促進、社会的有用性の確立、講演開示、広報活動。&#9314;「読解力判定」サービスの提供、読解力向上指導についての情報提供。&#9315;その他、研究所の目的を達成するために必要な事業。<br />
+・研究所は、次の目的で、RSTの受検情報を受検者および受検機関が特定されないように加工したうえで、第三者に提供することがあります。第三者に提供する場合は、利用目的を審査し、内容の妥当性を判断したうえで行います。&#9312;学術研究機関または企業研究機関における読解力または教育の向上などの公共的または公益的な研究への情報提供。&#9313;研究所が公共目的と判断する活動。<br />
+・申込者は、RSTの受検情報の利用について、全ての受検者本人および未成年者の場合は保護者の同意を取得しているものとします。</li>
+</ol> </section>
+      
+    </div>
+  </div>
+</div>
+          <div class="form_checkbox js-checkCheckbox">
+            <label class="checkbox_label">
+              <input type="checkbox" id="read" class="checkbox_input" onchange="checkedChange()" >
+              <span class="checkbox_text"><span>確認しました</span></span></label>
+          </div>
+        </section>
+        <div class="mod-box-button_nomal">
+          <p class="button-gray"> <a href="javascript:void(0)" onClick="goBack();"><i class="fas fa-arrow-left"></i>戻る</a> </p>
+          <p  class="button-gray js-confirm-btn" > <a href="javascript:void(0)" onClick="showPop();" ><i class="far fa-edit"></i>確定</a> </p>
+        </div>
+      </section>
+      <div>
+<input type="hidden" name="_csrf" value="0559dffc-814b-49ec-81bc-48e9020e0b2c" />
+</div></form>
+      <!-- InstanceEndEditable -->
+      <!-- /.main-content -->
+    </main>
+
+    <!-- /.content -->
+  </div>
+
+  <!--▽フッターエリアここから▽-->
+  <footer role="contentinfo" class="page-footer">
+    <div class="none">
+      
+<div class="footer-lower">
+	<p class="return-top">
+		<a href="#page-top"><img
+			src="https://www.yozemi.ac.jp/resources/img/layout/footer_return-top_img01.png"
+			alt="ページの上部に戻る" width="52" height="35"></a>
+	</p>
+	<div class="inner">
+		<nav class="footer-nav">
+			<ul>
+				<li><a href="https://www.yozemi.ac.jp/course/">受講案内</a></li>
+				<li><a href="https://www.yozemi.ac.jp/moshi/">SAPIX YOZEMI GROUP模試</a></li>
+				<li><a href="https://www.yozemi.ac.jp/nyushi/">入試情報</a></li>
+				<li><a href="https://www.yozemi.ac.jp/kosha_ryo/">校舎・寮案内</a></li>
+				<li><a href="/yozemi/seminarEvent/initList">セミナー・イベント</a></li>
+				<li><a href="https://www.yozemi.ac.jp/books/">書籍案内</a></li>
+				<li><a href="/request">資料請求</a></li>
+			</ul>
+			<ul>
+				<li><a href="https://www.yozemi.ac.jp/sitemap/">サイトマップ</a></li>
+				<li><a href="https://www.yozemi.ac.jp/privacy/">プライバシー・ポリシー</a></li>
+				<li><a href="https://www.yozemi.ac.jp/studentnotebook/">学生心得</a></li>
+				<li><a href="https://www.yozemi.ac.jp/law/">特定商取引法に基づく表示</a></li>
+				<li><a href="https://www.yozemi.ac.jp/harassment/">ハラスメント防止について</a></li>
+				<li><a href="https://www.yozemi.ac.jp/jinzai/index.html">人材募集</a></li>
+			</ul>
+			<ul>
+				<li><a href="/yozemi/toiawaseForm/init" target="_blank">お問い合わせ</a><span class="mod-icon-window">別ウィンドウで開く</span></li>
+			</ul>
+		</nav>
+		<p class="footer-group-mark">
+			<a href="http://sapix-yozemi.com/" target="_blank">
+				<img src="/common/img/footlogo_group.png" alt="SAPIX YOZEMI GROUP　代々木ゼミナール">
+			</a>
+		</p>
+	</div>
+</div>
+<p class="copyright">
+	<small>Copyright 代々木ゼミナール</small><small>掲載内容の無断転載を禁じます</small>
+</p>
+
+
+    </div>
+    <div class="sp_on">
+      	
+	<p class="return-top">
+		<a href="#page-top"><img
+			src="https://www.yozemi.ac.jp/resources/sp/common/img/layout/footer_return-top_img01.png" alt="ページの先頭へ"
+			width="106" height="13"></a>
+	</p>
+
+	<section class="mod-frame opt-bg-gray footer-conversion">
+		<ul class="mod-button-link-list opt-horizontal">
+			<li class="has-important"><a href="/request"
+				class="js-equal-heights">資料請求</a></li>
+		</ul>
+	</section>
+
+	<nav class="footer-nav">
+		<ul>
+			<li class="has-icon-pc"><a href="https://www.yozemi.ac.jp/sitemap/">サイトマップ</a></li>
+			<li class="has-icon-pc"><a href="https://www.yozemi.ac.jp/privacy/">プライバシー・ポリシー</a></li>
+			<li class="has-icon-pc"><a href="https://www.yozemi.ac.jp/studentnotebook/">学生心得</a></li>
+			<li class="has-icon-pc"><a href="https://www.yozemi.ac.jp/law/">特定商取引法に基づく表示</a></li>
+			<li class="has-icon-pc"><a href="https://www.yozemi.ac.jp/harassment/">ハラスメント防止について</a></li>
+			<li class="has-icon-pc"><a href="https://www.yozemi.ac.jp/jinzai/index.html">人材募集</a></li>
+			<li class="has-icon-window"><a href="http://sapix-yozemi.com/"
+				target="_blank">SAPIX YOZEMI GROUP</a></li>
+		</ul>
+	</nav>
+
+	<!--	<div class="footer-pc-link">
+		<p><a href="/index.html" id="anchorToPcInSp">PCサイトを表示する</a></p>
+	</div>  -->
+
+	<div class="footer-group-link">
+		<p>
+			<a href="http://sapix-yozemi.com/" target="_blank">
+				<img src="/common/img/footlogo_group.png" alt="SAPIX YOZEMI GROUP　代々木ゼミナール" width="187" height="35">
+			</a>
+		</p>
+	</div>
+	<p class="copyright">Copyright 代々木ゼミナール 掲載内容の無断転載を禁じます。</p>
+
+    </div>
+    <!-- /.page-footer -->
+  </footer>
+  <!--△フッターエリアここまで△-->
+
+<!--▽pop/alert-boxの内容-->
+<div id="pop" class="popbigdiv">
+    <div class="divs" style="height: 40rem">
+    <div style="width: 90% ;padding: 4rem 0 0; margin: auto;
+    margin: auto;">
+      <!--<hr style="border: 3px solid #f6b3b8;">-->
+    </div>
+        <div class="poptext-wrap ultop">
+            <p class="size-xxlarge weight-bold">確定後、申込完了画面にある赤いボタンから決済サイトにアクセスしていただき、手続きを完了してください。</p>
+            <p class="size-xxlarge weight-bold">※決済サイトへのアクセスは本日中に限り有効です。</p>
+        </div>
+        <div class="mod-box-button_nomal">
+            <input type="hidden" id="formId" value="">
+            <div class="button-gray alert_botton-gray"><a href="javascript:void(0)" onclick="disply()" style="display: block;  text-decoration: none;  width: 100%;  padding: 20px 0;"><i class="fas fa-arrow-left"></i>キャンセル</a></div>
+            <div class="button-red alert_botton-red"><a href="javascript:void(0)" onclick="confirmBtn()" style="display: block;  text-decoration: none;  width: 100%;  padding: 20px 0;"><i class="fas fa-check"></i>OK</a></div>
+        </div>
+    </div>
+</div>
+<!--popbigdiv-->
+
+<!--▽textPop/alert-boxの内容-->
+<div id="textPop" class="popbigdiv">
+    <div class="divs text-pop">
+    <div style="width: 90% ;padding: 4rem 0 0; margin: auto;
+    margin: auto;">
+      <!--<hr style="border: 3px solid #f6b3b8;">-->
+    </div>
+        <div class="poptext-wrap ultop" style="margin:auto 5%;">
+			<p class="size-xxlarge weight-bold">注意</p>
+            <p class="size-xxlarge weight-bold" style="text-align:left">「テキスト配送を希望」となっておりますがお間違いありませんでしょうか？</p>
+			<p class="size-xxlarge weight-bold" style="text-align:left">所定の配送料が追加されております。</p>
+			<p class="size-xxlarge weight-bold" style="text-align:left"><br>お近くの代々木ゼミナール各校舎（本部校代ゼミタワー・札幌校・新潟校・名古屋校・大阪南校・福岡校）で</p>
+			<p class="size-xxlarge weight-bold" style="text-align:left">テキストのお受け取りをご希望の方は、</p>
+			<p class="size-xxlarge weight-bold" style="text-align:left">「キャンセル」ボタンを押してテキスト配送欄を「校舎受取」に変更してください。</p>
+        </div>
+        <div class="mod-box-button_nomal">
+            <input type="hidden" id="textFormId" value="">
+            <div class="button-gray alert_botton-gray"><a href="javascript:void(0)" onclick="textDisply()" style="display: block;  text-decoration: none;  width: 100%;  padding: 20px 0;"><i class="fas fa-arrow-left"></i>キャンセル</a></div>
+            <div class="button-red alert_botton-red"><a href="javascript:void(0)" onclick="payShowPop()" style="display: block;  text-decoration: none;  width: 100%;  padding: 20px 0;"><i class="fas fa-check"></i>確定</a></div>
+        </div>
+    </div>
+</div>
+<!--popbigdiv-->
+
+  <!-- /.page-container -->
+</div>
+    <script src="https://www.yozemi.ac.jp/resources/javascript/ajaxzip2.js" charset="UTF-8"></script>
+    <script>
+        //郵便番号自動入力
+        AjaxZip2.JSONDATA = "/yozemi/resources/data";
+    </script>
+    <script type="text/javascript" charset="UTF-8">
+        $(document).ready(function () {
+            $("#fowardToConfirmBtn").hide();
+
+            // データ訂正（半角から全角に変換）
+            // 都道府県・市区町村
+            if ($("#newShpFutrAdrs").val()) {
+                $("#newShpFutrAdrs").val($("#newShpFutrAdrs").val().toZenkanaCase().toZenkakuCase());
+            }
+         　 // 番地
+            if ($("#newShpFutrStAdrs").val()) {
+                $("#newShpFutrStAdrs").val($("#newShpFutrStAdrs").val().toZenkanaCase().toZenkakuCase());
+            }
+            // マンション・アパート名／部屋番号
+            if ($("#newShpFutrMnsnAprtNm").val()) {
+                $("#newShpFutrMnsnAprtNm").val($("#newShpFutrMnsnAprtNm").val().toZenkanaCase().toZenkakuCase());
+            }
+        });
+
+        /* 必須項目が入力されているか確認 */
+        function needToCheck() {
+            var needToCheck = true;
+            var tantaiCheck = true;
+            // 氏名［漢字］
+            if ($('#newShpFutrFlnm').val() == "") {
+                needToCheck = false;
+            }
+            // 郵便番号
+            if ($('#newShpFutrPstcd').val() == "") {
+                needToCheck = false;
+            }
+            // 都道府県・市区町村
+            if ($('#newShpFutrAdrs').val() == "") {
+                needToCheck = false;
+            }
+            // 番地
+            if ($('#newShpFutrStAdrs').val() == "") {
+                needToCheck = false;
+            }
+            // 固定電話、携帯電話
+            if ($('#newPhoneNumber').val() == "") {
+                needToCheck = false;
+            }
+
+            var pref = $('#fukenCd').val();
+            if (pref != '' && pref != null) {
+                $('#fukenCd').parent().removeClass("is-error");
+            }
+
+            if ($("#tantai").is(":checked")) {
+                tantaiCheck = true;
+            } else {
+                tantaiCheck = false;
+            }
+
+            if (needToCheck == true && tantaiCheck == true) {
+                $("#fowardToConfirmBtnNeedToCheck").hide();
+                $("#fowardToConfirmBtn").show();
+            } else {
+                $("#fowardToConfirmBtnNeedToCheck").show();
+                $("#fowardToConfirmBtn").hide();
+            }
+
+        }  
+    </script>
+
+    <script>
+        /* 必須入力チェック */
+        // 郵便番号
+        $("input[name='newShpFutrPstcd']").blur(function () {
+            $("#lastAddress").val('');
+            AjaxZip2.zip2addr(this, 'newShpFutrAdrs', 'newShpFutrAdrs');
+            AjaxZip2.zip2addr(this, 'lastAddress', 'lastAddress');
+            setTimeout(zipCodeBlur, 1000);
+        });
+        function zipCodeBlur() {
+            // 都道府県・市区町村
+            if ($('#newShpFutrAdrs').val() == '') {
+                $('#newShpFutrAdrs').addClass("js-checkTextfield");
+                $('#newShpFutrAdrs').addClass("is-error");
+            } else {
+                $('#newShpFutrAdrs').removeClass("js-checkTextfield");
+                $('#newShpFutrAdrs').removeClass("is-error");
+            }
+            resetAnotherInfoArea();
+            needToCheck();
+        }
+        // 都道府県・市区町村
+        $("input[name='newShpFutrAdrs']").blur(function () {
+            resetAnotherInfoArea();
+            needToCheck();
+        });
+     	// 番地
+        $("input[name='newShpFutrStAdrs']").blur(function () {
+            resetAnotherInfoArea();
+        });
+        // マンション・アパート名／部屋番号
+        $("input[name='newShpFutrMnsnAprtNm']").blur(function () {
+            resetAnotherInfoArea();
+        });
+
+      //住所の文字数制限           
+        function addressCount(){
+        	var  newShpFutrAdrs = document.getElementById('newShpFutrAdrs').value.length;
+            var newShpFutrStAdrs = document.getElementById('newShpFutrStAdrs').value.length;                	
+
+        	document.getElementById('newShpFutrAdrs').maxLength = 25 -newShpFutrStAdrs;
+        	document.getElementById('newShpFutrStAdrs').maxLength = 25 -newShpFutrAdrs;             	    
+         }
+    </script>
+</body>
+<!-- InstanceEnd -->
+</html>
