@@ -946,18 +946,27 @@ export default function App() {
     stageEventId?: string
   ) => {
     setSelectedBoothForDetail(null);
-    if (tab) setStaffConsoleInitialTab(tab);
-    if (boothId) {
+
+    if (tab === 'booth' || boothId) {
+      setStaffConsoleInitialTab('booth');
       setStaffConsoleInitialBoothId(boothId);
-      setIsDirectBoothEdit(true);
-    } else {
+      setIsDirectBoothEdit(Boolean(boothId));
+    } else if (tab === 'schedule' || stageEventId) {
+      setStaffConsoleInitialTab('schedule');
+      setStaffConsoleInitialBoothId(undefined);
+      setIsDirectBoothEdit(false);
+      if (stageEventId) {
+        setStaffConsoleInitialStageEventId(stageEventId);
+      }
+    } else if (tab) {
+      setStaffConsoleInitialTab(tab);
       setStaffConsoleInitialBoothId(undefined);
       setIsDirectBoothEdit(false);
     }
-    if (stageEventId) setStaffConsoleInitialStageEventId(stageEventId);
+
     setIsStaffConsoleOpen(true);
   };
-
+  
   // タブごとの独立スクロール＆状態保持用
   const [visitedTabs, setVisitedTabs] = useState<Set<NavTabId>>(() => new Set([activeTab]));
   const scrollContainerRefs = useRef<Partial<Record<NavTabId, HTMLDivElement | null>>>({});
@@ -1236,9 +1245,10 @@ export default function App() {
                           myScheduleIds={myScheduleIds}
                           currentUser={currentUser}
                           settings={settings}
-                          onEditStageEvent={(eventId) =>
-                            handleOpenStaffConsole('schedule', undefined, eventId)
-                          }
+                          onEditStageEvent={(arg1, arg2) => {
+                            const targetEventId = arg2 || arg1;
+                            handleOpenStaffConsole('schedule', undefined, targetEventId);
+                          }}
                           onToggleMySchedule={handleToggleMySchedule}
                           onOpenStaffConsole={(tab, targetId) =>
                             handleOpenStaffConsole(tab as StaffConsoleTab, undefined, targetId)
