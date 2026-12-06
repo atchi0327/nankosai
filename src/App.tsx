@@ -436,9 +436,12 @@ export default function App() {
     // 2. ホーム画面追加用 PNG アイコン & マニフェストを全体設定から生成
     const appTitle = settings.siteTitle || '文化祭アプリ';
     setHeadMeta('apple-mobile-web-app-title', appTitle);
-    setHeadMeta('apple-mobile-web-app-capable', 'yes');
+    setHeadMeta('mobile-web-app-capable', 'yes');
     setHeadMeta('apple-mobile-web-app-status-bar-style', 'default');
     setHeadMeta('theme-color', activeThemeHex);
+
+    // 既存の deprecated な meta タグが残っていれば除去
+    document.querySelector("meta[name='apple-mobile-web-app-capable']")?.remove();
 
     const applyHomeScreenIcons = (icon180: string, icon512: string) => {
       setHeadLink('apple-touch-icon', icon180, { sizes: '180x180' });
