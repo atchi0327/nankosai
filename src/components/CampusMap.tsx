@@ -721,9 +721,6 @@ export const CampusMap: React.FC<CampusMapProps> = ({
             <text x="46" y="64" fill="#0F172A" fontSize="32" fontWeight="900">
               {selectedFloor}F
             </text>
-            <text x="102" y="61" fill="#475569" fontSize="13" fontWeight="800">
-              北海道札幌南高等学校 校舎案内図（薄黄色＝廊下・連絡通路）
-            </text>
 
             {/* Legend Strip */}
             {showFacilities && (
