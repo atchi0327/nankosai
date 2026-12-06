@@ -4725,6 +4725,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                   })}
                 </div>
               </div>
+            </div>
           )}
 
           {/* ================= TAB: MODERATION ================= */}
