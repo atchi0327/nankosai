@@ -480,12 +480,14 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     }
   }, [isOpen, initialTab, initialBoothId, initialStageEventId, isDirectBoothEdit]);
   
-  // モーダルが開いたとき・対象IDが変わったときに初期ブース・タブをセット
+  // モーダルが開かれたとき・対象IDが変わったときにタブと該当団体の編集欄を自動で開く
   useEffect(() => {
     if (!isOpen || !currentUser) return;
 
+    // 1. 権限に応じたタブ切り替え（前回開いていたタブの持ち越しを防止）
     if (currentUser.role === 'booth_staff') {
       setActiveTab('booth');
+      setIsCreatingBooth(false);
       if (currentUser.assignedBoothId) {
         setSelectedBoothId(currentUser.assignedBoothId);
       }
@@ -494,21 +496,84 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
 
     if (currentUser.role === 'stage_staff') {
       setActiveTab('schedule');
-      if (currentUser.assignedStageEventId) {
-        setSelectedStageEventId(currentUser.assignedStageEventId);
+      setIsCreatingStageEvent(false);
+      const targetStageId = initialSelectedStageEventId || currentUser.assignedStageEventId;
+      if (targetStageId) {
+        setSelectedStageEventId(targetStageId);
+        const targetEv = timeline.find((ev) => ev.id === targetStageId);
+        if (targetEv) {
+          setStageOpsDayFilter(targetEv.day);
+          setStageOpsVenueFilter('all');
+          setEditingStageId(targetEv.id);
+          setEditStageTitle(targetEv.title);
+          setEditStagePerformer(targetEv.performer);
+          setEditStageDay(targetEv.day);
+          setEditStageStartTime(targetEv.startTime);
+          setEditStageEndTime(targetEv.endTime);
+          setEditStageVenueId(targetEv.stageId === 'hall' ? 'hall' : 'gym1');
+          setEditStageCategory(targetEv.category || '吹奏楽');
+          setEditStageDesc(targetEv.description || '');
+          setEditStageHighlights((targetEv.highlights || []).join(', '));
+          setEditStageInstagram(targetEv.sns?.instagram || '');
+          setEditStageTwitter(targetEv.sns?.twitter || '');
+        }
       }
       return;
     }
 
+    // 2. 運営（admin）の場合：呼び出し元の指定タブ・対象団体へ即座に切り替え
     if (currentUser.role === 'admin') {
-      if (initialSelectedBoothId) {
-        setActiveTab('booth');
-        setSelectedBoothId(initialSelectedBoothId);
-      } else if (!selectedBoothId && booths.length > 0) {
-        setSelectedBoothId(booths[0].id);
+      const nextTab: StaffConsoleTab =
+        initialTab ||
+        (initialSelectedBoothId
+          ? 'booth'
+          : initialSelectedStageEventId
+          ? 'schedule'
+          : 'booth');
+
+      setActiveTab(nextTab);
+
+      if (nextTab === 'booth') {
+        setIsCreatingBooth(false);
+        if (initialSelectedBoothId) {
+          setSelectedBoothId(initialSelectedBoothId);
+        } else if (!selectedBoothId && booths.length > 0) {
+          setSelectedBoothId(booths[0].id);
+        }
+      }
+
+      if (nextTab === 'schedule' && initialSelectedStageEventId) {
+        setIsCreatingStageEvent(false);
+        setSelectedStageEventId(initialSelectedStageEventId);
+        const targetEv = timeline.find((ev) => ev.id === initialSelectedStageEventId);
+        if (targetEv) {
+          setStageOpsDayFilter(targetEv.day);
+          setStageOpsVenueFilter('all');
+          setEditingStageId(targetEv.id);
+          setEditStageTitle(targetEv.title);
+          setEditStagePerformer(targetEv.performer);
+          setEditStageDay(targetEv.day);
+          setEditStageStartTime(targetEv.startTime);
+          setEditStageEndTime(targetEv.endTime);
+          setEditStageVenueId(targetEv.stageId === 'hall' ? 'hall' : 'gym1');
+          setEditStageCategory(targetEv.category || '吹奏楽');
+          setEditStageDesc(targetEv.description || '');
+          setEditStageHighlights((targetEv.highlights || []).join(', '));
+          setEditStageInstagram(targetEv.sns?.instagram || '');
+          setEditStageTwitter(targetEv.sns?.twitter || '');
+        }
       }
     }
-  }, [isOpen, initialSelectedBoothId, currentUser?.role, booths]);
+  }, [
+    isOpen,
+    initialTab,
+    initialSelectedBoothId,
+    initialSelectedStageEventId,
+    isDirectBoothEdit,
+    currentUser?.role,
+    currentUser?.assignedBoothId,
+    currentUser?.assignedStageEventId
+  ]);
 
   // Map Pin Picker states
   const [pinFloor, setPinFloor] = useState<number>(currentBooth?.floor || 1);
