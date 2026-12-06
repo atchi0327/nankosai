@@ -454,9 +454,18 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
       ? timeline.find((t) => t.id === (currentUser.assignedStageEventId || selectedStageEventId))
       : timeline.find((t) => t.id === selectedStageEventId) || timeline[0];
   
-  // モーダルが開かれるたびに、呼び出し元の指定タブ・対象団体へ切り替える
+  // モーダルが開かれるたびに、呼び出し元の指定タブ・対象団体へ切り替えて自動スクロール
   useEffect(() => {
     if (!isOpen || !currentUser) return;
+
+    const scrollToTarget = (elementId: string, block: ScrollLogicalPosition = 'center') => {
+      setTimeout(() => {
+        const el = document.getElementById(elementId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block });
+        }
+      }, 120);
+    };
 
     // 1. 権限に応じた固定タブ（ブース担当・ステージ担当）
     if (currentUser.role === 'booth_staff') {
@@ -464,6 +473,9 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
       setIsCreatingBooth(false);
       if (currentUser.assignedBoothId) {
         setSelectedBoothId(currentUser.assignedBoothId);
+      }
+      if (isDirectBoothEdit) {
+        scrollToTarget('staff-booth-editor', 'start');
       }
       return;
     }
@@ -490,12 +502,13 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
           setEditStageHighlights((targetEv.highlights || []).join(', '));
           setEditStageInstagram(targetEv.sns?.instagram || '');
           setEditStageTwitter(targetEv.sns?.twitter || '');
+          scrollToTarget(`staff-stage-card-${targetEv.id}`, 'center');
         }
       }
       return;
     }
 
-    // 2. 運営（admin）の場合：指定タブへ切り替えて該当団体・公演を開く
+    // 2. 運営（admin）の場合：指定タブへ切り替えて該当団体・公演へ自動スクロール
     if (currentUser.role === 'admin') {
       const nextTab: StaffConsoleTab =
         initialTab ||
@@ -511,6 +524,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
         setIsCreatingBooth(false);
         if (initialSelectedBoothId) {
           setSelectedBoothId(initialSelectedBoothId);
+          scrollToTarget('staff-booth-editor', 'start');
         } else if (!selectedBoothId && booths.length > 0) {
           setSelectedBoothId(booths[0].id);
         }
@@ -535,6 +549,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
           setEditStageHighlights((targetEv.highlights || []).join(', '));
           setEditStageInstagram(targetEv.sns?.instagram || '');
           setEditStageTwitter(targetEv.sns?.twitter || '');
+          scrollToTarget(`staff-stage-card-${targetEv.id}`, 'center');
         }
       }
     }
@@ -543,6 +558,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     initialTab,
     initialSelectedBoothId,
     initialSelectedStageEventId,
+    isDirectBoothEdit,
     currentUser?.role,
     currentUser?.assignedBoothId,
     currentUser?.assignedStageEventId
@@ -1825,7 +1841,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
               {/* New Booth Form for Admin */}
               {isCreatingBooth && currentUser.role === 'admin' && (
                 <form onSubmit={handleCreateBooth} className="p-4 bg-amber-50/70 rounded-2xl space-y-3 animate-in fade-in">
-                  <div className="font-black text-xs sm:text-sm text-amber-900 flex items-center gap-1.5">
+                  <div id="staff-booth-editor" className="font-black text-xs sm:text-sm text-amber-900 flex items-center gap-1.5">
                     <Plus className="w-4 h-4" />
                     <span>新規出展団体（ブース）登録</span>
                   </div>
@@ -2985,6 +3001,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     return (
                       <div
                         key={ev.id}
+                        id={`staff-stage-card-${ev.id}`}
                         className={`p-3.5 sm:p-4 rounded-2xl transition-all space-y-3 ${
                           isInProgress
                             ? 'bg-rose-50/90 shadow-md ring-2 ring-rose-400'
