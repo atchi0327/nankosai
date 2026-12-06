@@ -413,18 +413,6 @@ export const BoothList: React.FC<BoothListProps> = ({
               全カテゴリー
             </button>
 
-            <button
-              type="button"
-              onClick={toggleFoodCategories}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
-                isFoodQuickSelected
-                  ? 'bg-amber-500 text-white shadow-xs'
-                  : 'bg-amber-50 text-amber-800 hover:bg-amber-100'
-              }`}
-            >
-              {decorEmoji('🍽️', showEmoji)}食べ物（屋台・飲食店）
-            </button>
-
             {categories.map((cat) => {
               const isSelected = selectedCategories.includes(cat.id);
               return (
