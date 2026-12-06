@@ -510,6 +510,11 @@ function payShowPop(){
             $("#other").show();
         }
     }
+
+	// ページ読み込み時に「校舎受取（1）」の動作を最初から実行する
+	$(function() {
+		textSelect(1);
+	});
 </script>
 <style>
 .thwidth {
@@ -986,36 +991,32 @@ function payShowPop(){
         
         
         <table border="1" cellpadding="0" cellspacing="0" class="mod-table_cart_01">
-          <tbody>
-            
-             <tr>
-              <th scope="row" class="thwidth"><div class="table_th type-required">テキスト配送</div></th>
-              <td scope="row" class="table_td">
-              	<ul class="form-radio-item type-pc-col4 type-sp-col2 js-checkRadio">
-              		
-	                  <li>
-	                  	<label class="radio_label">
-		                    <input id="textDeliveryDesired" name="textDesired" class="radio_input" type="radio" value="2"
-		                    onclick="textSelect(1)"/>
-		                    <span class="label_inner"><span class="radio_text">テキスト配送を希望</span></span>
-	                    </label>
-	                    <input type="hidden" name="textDesiredFlag" value="true"/>
-	                  </li>
-                  	
-                  <li>
-	                  <label class="radio_label">
-		                  <input id="textDeliveryDesired1" name="textDesired" class="radio_input" type="radio" value="1"
-		                  onclick="textSelect(0)" checked/>
-		                  <span class="label_inner"><span class="radio_text">校舎受取</span></span>
-	                  </label>
-	                  <input type="hidden" name="textSendToDipFlg" value="true"/>
-                  </li>
-                 </ul>
-              </td>
-             </tr>
-            
-           </tbody>
-          </table>
+  <tbody>
+    <tr>
+      <th scope="row" class="thwidth"><div class="table_th type-required">テキスト配送</div></th>
+      <td scope="row" class="table_td">
+        <ul class="form-radio-item type-pc-col4 type-sp-col2 js-checkRadio">
+          <li>
+            <label class="radio_label">
+              <input id="textDeliveryDesired" name="textDesired" class="radio_input" type="radio" value="2"
+              onclick="textSelect(0)"/>
+              <span class="label_inner"><span class="radio_text">テキスト配送を希望</span></span>
+            </label>
+            <input type="hidden" name="textDesiredFlag" value="true"/>
+          </li>
+          <li>
+            <label class="radio_label">
+              <input id="textDeliveryDesired1" name="textDesired" class="radio_input" type="radio" value="1"
+              onclick="textSelect(1)" checked/>
+              <span class="label_inner"><span class="radio_text">校舎受取</span></span>
+            </label>
+            <input type="hidden" name="textSendToDipFlg" value="true"/>
+          </li>
+        </ul>
+      </td>
+    </tr>
+  </tbody>
+</table>
           
 			<div id="textDelivery" >
 				<table border="1" cellpadding="0" cellspacing="0" class="mod-table_cart_01">
