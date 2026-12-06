@@ -2387,62 +2387,62 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
 
           {/* ================= TAB: STAGE MANAGEMENT & OPERATIONS DASHBOARD ================= */}
           {activeTab === 'schedule' && (currentUser.role === 'admin' || currentUser.role === 'stage_staff') && (
-            {currentUser.role === 'admin' && onUpdateSettings && (
-              <div className="p-3.5 bg-slate-50 rounded-2xl space-y-2.5">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span className="text-xs font-black text-slate-800">
-                    ステージスケジュール開催日設定（未設定時はカウントダウン日に自動連動）
-                  </span>
-                  {((settings as any)?.scheduleDay1Date || (settings as any)?.scheduleDay2Date) && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onUpdateSettings({
-                          scheduleDay1Date: '',
-                          scheduleDay2Date: ''
-                        } as any)
-                      }
-                      className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
-                    >
-                      カウントダウン日に戻す
-                    </button>
-                  )}
-                </div>
-            
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">1日目の日付</label>
-                    <input
-                      type="date"
-                      value={(settings as any)?.scheduleDay1Date || ''}
-                      onChange={(e) =>
-                        onUpdateSettings({
-                          scheduleDay1Date: e.target.value
-                        } as any)
-                      }
-                      className="w-full px-3 py-2 rounded-xl bg-white text-xs font-bold text-slate-800 shadow-2xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                      2日目の日付（空欄なら1日目の翌日）
-                    </label>
-                    <input
-                      type="date"
-                      value={(settings as any)?.scheduleDay2Date || ''}
-                      onChange={(e) =>
-                        onUpdateSettings({
-                          scheduleDay2Date: e.target.value
-                        } as any)
-                      }
-                      className="w-full px-3 py-2 rounded-xl bg-white text-xs font-bold text-slate-800 shadow-2xs"
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-          
             <div className="space-y-4">
+              {currentUser.role === 'admin' && onUpdateSettings && (
+                <div className="p-3.5 bg-slate-50 rounded-2xl space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-xs font-black text-slate-800">
+                      ステージスケジュール開催日設定（未設定時はカウントダウン日に自動連動）
+                    </span>
+                    {((settings as any)?.scheduleDay1Date || (settings as any)?.scheduleDay2Date) && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateSettings({
+                            scheduleDay1Date: '',
+                            scheduleDay2Date: ''
+                          } as any)
+                        }
+                        className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                      >
+                        カウントダウン日に戻す
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">1日目の日付</label>
+                      <input
+                        type="date"
+                        value={(settings as any)?.scheduleDay1Date || ''}
+                        onChange={(e) =>
+                          onUpdateSettings({
+                            scheduleDay1Date: e.target.value
+                          } as any)
+                        }
+                        className="w-full px-3 py-2 rounded-xl bg-white text-xs font-bold text-slate-800 shadow-2xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        2日目の日付（空欄なら1日目の翌日）
+                      </label>
+                      <input
+                        type="date"
+                        value={(settings as any)?.scheduleDay2Date || ''}
+                        onChange={(e) =>
+                          onUpdateSettings({
+                            scheduleDay2Date: e.target.value
+                          } as any)
+                        }
+                        className="w-full px-3 py-2 rounded-xl bg-white text-xs font-bold text-slate-800 shadow-2xs"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {stageSaveSuccess && (
                 <div className="p-3 bg-emerald-50 rounded-xl text-xs font-black text-emerald-800 flex items-center gap-2 animate-in fade-in">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
@@ -2478,57 +2478,84 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                 </div>
 
                 {/* Day & Venue Filter Tabs */}
-                {currentUser.role === 'admin' && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs">
-                    {/* Day Filter */}
-                    <div className="flex items-center gap-1 bg-slate-800 p-1 rounded-xl">
-                      <button
-                        type="button"
-                        onClick={() => setStageOpsDayFilter(1)}
-                        className={`px-3 py-1.5 rounded-lg font-black transition-all cursor-pointer ${
-                          stageOpsDayFilter === 1
-                            ? 'bg-theme text-white shadow-xs'
-                            : 'text-slate-300 hover:text-white'
-                        }`}
-                      >
-                        Day 1 (7/11 土)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setStageOpsDayFilter(2)}
-                        className={`px-3 py-1.5 rounded-lg font-black transition-all cursor-pointer ${
-                          stageOpsDayFilter === 2
-                            ? 'bg-theme text-white shadow-xs'
-                            : 'text-slate-300 hover:text-white'
-                        }`}
-                      >
-                        Day 2 (7/12 日)
-                      </button>
-                    </div>
+                {currentUser.role === 'admin' && (() => {
+                  const parseD = (v?: string) => {
+                    if (!v) return null;
+                    const m = v.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+                    if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+                    const d = new Date(v);
+                    return isNaN(d.getTime()) ? null : d;
+                  };
+                  const fmtD = (d: Date) => {
+                    const w = ['日', '月', '火', '水', '木', '金', '土'];
+                    return `${d.getMonth() + 1}/${d.getDate()} ${w[d.getDay()]}`;
+                  };
+                  const cdList =
+                    settings?.countdowns && settings.countdowns.length > 0
+                      ? settings.countdowns
+                      : settings?.countdownTargetDate
+                      ? [{ id: 'default-cd', targetTime: settings.countdownTargetDate }]
+                      : [];
+                  const activeCd =
+                    cdList.find((c: any) => c.id === settings?.activeCountdownId) || cdList[0];
+                  const cdDate = parseD(activeCd?.targetTime);
+                  const d1 = parseD((settings as any)?.scheduleDay1Date) || cdDate;
+                  const d2 =
+                    parseD((settings as any)?.scheduleDay2Date) ||
+                    (d1 ? new Date(d1.getFullYear(), d1.getMonth(), d1.getDate() + 1) : null);
 
-                    {/* Venue Filter */}
-                    <div className="flex items-center gap-1 bg-slate-800 p-1 rounded-xl overflow-x-auto">
-                      {[
-                        { id: 'all', label: '全会場' },
-                        { id: 'gym1', label: `${decorEmoji('🏟️', showEmoji)}${settings?.gymCustomName || '第1体育館'}` },
-                        { id: 'hall', label: `${decorEmoji('🎤', showEmoji)}${settings?.hallCustomName || '1Fホール（ストリートパフォーマンス）'}` }
-                      ].map((v) => (
+                  return (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs">
+                      {/* Day Filter */}
+                      <div className="flex items-center gap-1 bg-slate-800 p-1 rounded-xl">
                         <button
-                          key={v.id}
                           type="button"
-                          onClick={() => setStageOpsVenueFilter(v.id as any)}
-                          className={`px-2.5 py-1.5 rounded-lg font-bold transition-all whitespace-nowrap cursor-pointer ${
-                            stageOpsVenueFilter === v.id
-                              ? 'bg-white text-slate-900 font-black shadow-xs'
+                          onClick={() => setStageOpsDayFilter(1)}
+                          className={`px-3 py-1.5 rounded-lg font-black transition-all cursor-pointer ${
+                            stageOpsDayFilter === 1
+                              ? 'bg-theme text-white shadow-xs'
                               : 'text-slate-300 hover:text-white'
                           }`}
                         >
-                          {v.label}
+                          Day 1{d1 ? ` (${fmtD(d1)})` : ''}
                         </button>
-                      ))}
+                        <button
+                          type="button"
+                          onClick={() => setStageOpsDayFilter(2)}
+                          className={`px-3 py-1.5 rounded-lg font-black transition-all cursor-pointer ${
+                            stageOpsDayFilter === 2
+                              ? 'bg-theme text-white shadow-xs'
+                              : 'text-slate-300 hover:text-white'
+                          }`}
+                        >
+                          Day 2{d2 ? ` (${fmtD(d2)})` : ''}
+                        </button>
+                      </div>
+
+                      {/* Venue Filter */}
+                      <div className="flex items-center gap-1 bg-slate-800 p-1 rounded-xl overflow-x-auto">
+                        {[
+                          { id: 'all', label: '全会場' },
+                          { id: 'gym1', label: `${decorEmoji('🏟️', showEmoji)}${settings?.gymCustomName || '第1体育館'}` },
+                          { id: 'hall', label: `${decorEmoji('🎤', showEmoji)}${settings?.hallCustomName || '1Fホール（ストリートパフォーマンス）'}` }
+                        ].map((v) => (
+                          <button
+                            key={v.id}
+                            type="button"
+                            onClick={() => setStageOpsVenueFilter(v.id as any)}
+                            className={`px-2.5 py-1.5 rounded-lg font-bold transition-all whitespace-nowrap cursor-pointer ${
+                              stageOpsVenueFilter === v.id
+                                ? 'bg-white text-slate-900 font-black shadow-xs'
+                                : 'text-slate-300 hover:text-white'
+                            }`}
+                          >
+                            {v.label}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
               </div>
 
               {/* Venue Operation Mode Control Cards - Admin Only */}
