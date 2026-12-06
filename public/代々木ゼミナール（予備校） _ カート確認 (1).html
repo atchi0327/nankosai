@@ -1,0 +1,732 @@
+    <nav class="none breadcrumbs">
+      <p>
+        <a href="/">トップ</a> <span class="arrow">&rsaquo;</span>
+        <a class="current">カート</a>
+      </p>
+    </nav>
+  <div class="content">
+    <main role="main" class="main-content"> <!-- InstanceBeginEditable name="mainContent" -->
+      <header class="page-title">
+        <h1>カート</h1>
+      </header>
+      <form id="confirmForm" action="/yozemi/mypage/cart/confirm" method="POST">
+         <input type="hidden" name="_csrf" value="0559dffc-814b-49ec-81bc-48e9020e0b2c" />
+      <p style="color:red;font-weight: bold !important;">
+        
+        
+      </p>
+
+      <section>
+        <p class="size-xxlarge weight-bold">以下の内容でよろしいでしょうか。</p>
+        <div class="section-title">
+          <h2>お客様情報</h2>
+        </div>
+        <table border="1" cellpadding="0" cellspacing="0" class="mod-table_cart_01">
+          <tbody>
+            <tr>
+              <th scope="row">氏名</th>
+              <td scope="row" class="info">渋谷　篤紀</td>
+            </tr>
+            <tr>
+              <th scope="row">メールアドレス</th>
+              <td scope="row" class="info">atchi0327@gmail.com</td>
+            </tr>
+            <tr>
+              <th scope="row">電話番号</th>
+              <td scope="row" class="info">0115128445</td>
+            </tr>
+            <tr>
+              <th scope="row">郵便番号</th>
+              <td scope="row" class="info">0640804</td>
+            </tr>
+            <tr>
+              <th scope="row">住所</th>
+              <td scope="row" class="info">北海道札幌市中央区南四条西１８丁目２－１</td>
+            </tr>
+            <tr>
+              <th scope="row">マンション・アパート名/部屋番号</th>
+              <td scope="row" class="info">ブランズ円山南４１０号室</td>
+            </tr>
+          </tbody>
+        </table>
+        
+	        <div class="section-title">
+	          <h2>過去に在籍されていた方</h2>
+	        </div>
+	        <p>過去に在籍されていた方は、在籍年度を選び、在籍番号を入力してください。</p>
+	        <div class="js-enrollment-error" style="color:red;font-weight: bold !important;font-size: 1.3em;"></div>
+	        <div class="enrollmentNumberDiv">
+	          <table border="1" cellpadding="0" cellspacing="0" class="mod-table_cart_01">
+	            <tbody>
+	              <tr>
+	                <th scope="row">年度</th>
+	                <td scope="row" class="info"><div class="form-select-item js-checkSelect is-error">
+	                    <select id="enrollmentYear" name="enrollmentYear">
+	                      <option value="">選択してください</option>
+	                      
+	                      
+	                      <option value="2026" >2026</option>
+	                      
+	                      
+	                      <option value="2025" >2025</option>
+	                      
+	                      
+	                      <option value="2024" >2024</option>
+	                      
+	                    </select>
+	                    <!--/form-select-item--></div></td>
+	              </tr>
+	              <tr>
+	                <th scope="row">在籍番号</th>
+	                <td scope="row" class="info"><input name="enrollmentNumber" type="text" class="enrollmentNumber" id="enrollmentNumber" value="">
+	                  <p>本科生の方は学籍番号（7桁）、メイト生の方はメイト番号（8桁）を入力してください。</p></td>
+	              </tr>
+	            </tbody>
+	          </table>
+	          <input type="button" value="確認" class="search-button enrldNoConfirmBtn" >
+	        </div>
+        
+        <div class="section-title">
+          <h2>カート情報</h2>
+        </div>
+        <input type="hidden" id="currentCodeIndex" name="currentCodeIndex" value=""/>
+        <table cellpadding="0" cellspacing="0" class="mod-table_cart_01">
+          <tbody>
+            <tr>
+              <td colspan="3" scope="col" class="table_td"><!-- 優待コードが見つかった場合 -->
+                <input type="hidden" name="codeFlg1" value="">
+                <input type="hidden" name="codeFlg2" value="">
+                <input type="hidden" name="codeFlg3" value="">
+                <div class='search-codeDiv '>
+                  <div class="code">
+                    <label>優待コード1:
+                      <input id="code1" name="code1" class="sp_input" type="text" value="" maxlength="256" style="width:auto;"/>
+                    </label>
+                  </div>
+                  <input type="button" value="適用" class="clear-button" onClick="codeOnBlur('1');" style="background-color: #ed0600; color: #fff;">
+                  <input type="button" value="クリア" class="clear-button" onClick="clearBtn('1');">
+                  
+                </div>
+                <div class='search-codeDiv '>
+                  <div class="code">
+                    <label>優待コード2:
+                      <input id="code2" name="code2" class="sp_input" type="text" value="" maxlength="256" style="width:auto;"/>
+                    </label>
+                  </div>
+                  <input type="button" value="適用" class="clear-button" onClick="codeOnBlur('2');" style="background-color: #ed0600; color: #fff;">
+                  <input type="button" value="クリア" class="clear-button" onClick="clearBtn('2');">
+                  
+                </div>
+
+                <div class='search-codeDiv '>
+                  <div class="code">
+                    <label>優待コード3:
+                      <input id="code3" name="code3" class="sp_input" type="text" value="" maxlength="256" style="width:auto;"/>
+                    </label>
+                  </div>
+                  <input type="button" value="適用" class="clear-button" onClick="codeOnBlur('3');" style="background-color: #ed0600; color: #fff;">
+                  <input type="button" value="クリア" class="clear-button" onClick="clearBtn('3');">
+                  
+                </div>
+
+               </td>
+            </tr>
+            <tr>
+              <td colspan="3" scope="col" class="table_td"><dl class="list_form-deposit">
+                  <dt>預り金：</dt>
+                  <dd>¥ 0 利用可能</dd>
+                  <dt>預り金使用：</dt>
+                  <dd>
+                    <label>¥
+                      <input type="text" id="depst" name ="depst" value="">
+                      <input type="hidden" id="ttlTrnsfrDepst" name ="ttlTrnsfrDepst" value="0" >
+                      <input type="button" value="適用" class="clear-button" onClick="depstOnBlur();" style="background-color: #ed0600; color: #fff;">
+                    </label>
+                  </dd>
+                </dl>
+              </td>
+            </tr>
+            
+            
+	            
+		            <tr>
+		            	<th colspan="4" scope="col">高１チャレンジ（後）会員</th>
+		            </tr>
+		            <tr class='cart-tr-details'>
+		              <td class="details">
+		                <p>校舎：札幌校</p>
+		                
+		                <p>学期区分：その他</p>
+		                
+		                
+		                
+		                  
+		                
+		                  
+		                
+		                  
+		                
+		                  
+		                
+		                
+		                
+		                
+		                
+		                
+		                
+		                
+		              </td>
+				      <td class="price">
+				      	
+				          
+				               
+				               
+				               
+				                   
+				                   ￥0
+				               
+				          
+			            
+				          
+				          	
+					        
+				          
+				      </td>
+		            </tr>
+	            
+	            <!-- 福利厚生優待講座用 -->
+	            
+	            <!-- テキスト配送料講座用 -->
+	            
+            
+	            
+		            <tr>
+		            	<th colspan="4" scope="col">数学Ⅰ・Ａ〈Ｃｌａｓｓ－Ｃ〉①　冬の数ⅠＡ分野攻略</th>
+		            </tr>
+		            <tr class='cart-tr-details'>
+		              <td class="details">
+		                <p>校舎：札幌校</p>
+		                <p>授業形式：フレックス・サテライン速習授業</p>
+		                <p>学期区分：冬期講習会</p>
+		                <p>科目：数学</p>
+		                
+		                
+		                  
+		                
+		                  
+		                
+		                  
+		                
+		                  
+		                
+		                
+		                  <p>
+		                  	講師：石川　航
+		                    
+		                    
+		                  </p>
+		                
+		                <p>レベル：C</p>
+		                
+		                
+		                
+		                
+		                
+		              </td>
+				      <td class="price">
+				      	
+				          
+				               
+				               
+				               
+				                   
+				                   ￥0
+				               
+				          
+			            
+				          
+				          	
+				          		<br><br>テキスト配送可能
+					          	
+					          		<br>2026/02/16～
+					          	
+					          	
+					          	
+				          	
+					        
+				          
+				      </td>
+		            </tr>
+	            
+	            <!-- 福利厚生優待講座用 -->
+	            
+	            <!-- テキスト配送料講座用 -->
+	            
+            
+	            
+		            <tr>
+		            	<th colspan="4" scope="col">数学Ⅰ・Ａ〈Ｃｌａｓｓ－Ｃ〉②　整数</th>
+		            </tr>
+		            <tr class='cart-tr-details'>
+		              <td class="details">
+		                <p>校舎：札幌校</p>
+		                <p>授業形式：フレックス・サテライン速習授業</p>
+		                <p>学期区分：冬期講習会</p>
+		                <p>科目：数学</p>
+		                
+		                
+		                  
+		                
+		                  
+		                
+		                  
+		                
+		                  
+		                
+		                
+		                  <p>
+		                  	講師：石川　航
+		                    
+		                    
+		                  </p>
+		                
+		                <p>レベル：C</p>
+		                
+		                
+		                
+		                
+		                
+		              </td>
+				      <td class="price">
+				      	
+				          
+				               
+				               
+				               
+				                   
+				                   ￥0
+				               
+				          
+			            
+				          
+				          	
+				          		<br><br>テキスト配送可能
+					          	
+					          		<br>2026/02/16～
+					          	
+					          	
+					          	
+				          	
+					        
+				          
+				      </td>
+		            </tr>
+	            
+	            <!-- 福利厚生優待講座用 -->
+	            
+	            <!-- テキスト配送料講座用 -->
+	            
+            
+	            
+	            <!-- 福利厚生優待講座用 -->
+	            
+	            <!-- テキスト配送料講座用 -->
+	            
+		            <tr class="deliveryText">
+		            	<th colspan="4" scope="col">テキスト配送料</th>
+		            </tr>
+		            <tr class="cart-tr-details deliveryText">
+		            	<td class="details"></td>
+				      	<td class="price">
+				      		
+					      	
+				                ￥1,100
+			                
+			                
+			                
+						</td>
+		            </tr>
+	            
+            
+          </tbody>
+        </table>
+        
+        
+        
+        
+        
+        <ul class="mod-ul-notes">
+          <li class="color-strong"><span>※</span>カートの中身を変更・削除される場合は、画面下部の「戻る」ボタンでカート一覧にお戻りください。</li>
+          
+          
+        </ul>
+        
+        <table border="1" class="mod-table_cart_01">
+          <tbody>
+            <tr>
+              <th scope="row">合計</th>
+            </tr>
+            <tr>
+              <td scope="row" class="price">
+              	
+              		
+              			<p class="total">￥1,100</p>
+              			<input type="hidden" id="motoTotalPrice" value="1100">
+		                <input type="hidden" id="totalPrice" name ="totalPrice" value="1100">
+		                <input type="hidden" id="fmtedTotalPrice" name ="fmtedTotalPrice" value="1,100">
+              		
+              		
+              	
+                
+				<input type="hidden" id="textSend-totalPrice" name="textSendTotalPrice" value="1100">
+				<input type="hidden" id="textSend-fmtedTotalPrice" name="textSendFmtedTotalPrice" value="1,100">
+				<input type="hidden" id="schoolReceipt-totalPrice" name="schoolReceiptTotalPrice" value="0">
+				<input type="hidden" id="schoolReceipt-fmtedTotalPrice" name="schoolReceiptFmtedTotalPrice" value="0">
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <ul class="mod-ul-notes">
+          <li class="color-strong"><span>※</span>表示金額はすべて税込みです（非課税のものを除く）。</li>
+        </ul>
+        
+        
+	        <ul class="mod-ul-notes">
+	          <li class="color-strong">
+	          	<span>※</span>テキストの配送は、授業料と配送手数料のご入金確認後<b><u>１週間程度お時間がかかります</u></b>。<br>
+（テキスト交付日（配送開始日）前の申込の場合は交付日以降に順次発送いたします）
+
+	          </li>
+	        </ul>
+        
+        
+        <table border="1" cellpadding="0" cellspacing="0" class="mod-table_cart_01">
+          <tbody>
+            
+             <tr>
+              <th scope="row" class="thwidth"><div class="table_th type-required">テキスト配送</div></th>
+              <td scope="row" class="table_td">
+              	<ul class="form-radio-item type-pc-col4 type-sp-col2 js-checkRadio">
+              		
+	                  <li>
+	                  	<label class="radio_label">
+		                    <input id="textDeliveryDesired" name="textDesired" class="radio_input" type="radio" value="1"
+		                    onclick="textSelect(0)"/>
+		                    <span class="label_inner"><span class="radio_text">テキスト配送を希望</span></span>
+	                    </label>
+	                    <input type="hidden" name="textDesiredFlag" value="true"/>
+	                  </li>
+                  	
+                  <li>
+	                  <label class="radio_label">
+		                  <input id="textDeliveryDesired1" name="textDesired" class="radio_input" type="radio" value="2"
+		                  onclick="textSelect(1)" checked/>
+		                  <span class="label_inner"><span class="radio_text">校舎受取</span></span>
+	                  </label>
+	                  <input type="hidden" name="textSendToDipFlg" value="true"/>
+                  </li>
+                 </ul>
+              </td>
+             </tr>
+            
+           </tbody>
+          </table>
+          
+			<div id="textDelivery" >
+				<table border="1" cellpadding="0" cellspacing="0" class="mod-table_cart_01">
+					<tbody>
+						<tr>
+							<th scope="row" class="thwidth"><div class="table_th type-required">テキスト配送先</div></th>
+							<td scope="row" class="table_td">
+								<ul class="form-radio-item type-pc-col4 type-sp-col2 js-checkRadio">
+									<li>
+										<label class="radio_label">
+											<input id="principal" name="textSendTo" class="radio_input" type="radio" value="0"
+											onclick="textSendSelect(1)" checked/>
+											<span class="label_inner"><span class="radio_text">本人</span></span>
+										</label>
+									</li>
+									<li>
+										<label class="radio_label">
+											<input id="principal1" name="textSendTo" class="radio_input" type="radio" value="3"
+											onclick="textSendSelect(2)" />
+											<span class="label_inner"><span class="radio_text">その他</span></span>
+										</label>
+									</li>
+								</ul>
+							</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+         
+			<div id="person" >
+				<table border="1" cellpadding="0" cellspacing="0" class="mod-table_cart_01">
+					<tbody>
+						<tr>
+							<th scope="row" class="thwidth">送り先名</th>
+							<td scope="row" class="info">渋谷　篤紀</td>
+						</tr>
+						<tr>
+							<th scope="row" class="thwidth">郵便番号</th>
+							<td scope="row" class="info">0640804</td>
+						</tr>
+						<tr>
+							<th scope="row" class="thwidth">住所</th>
+							<td scope="row" class="info">北海道札幌市中央区南四条西１８丁目２－１</td>
+						</tr>
+						<tr>
+							<th scope="row" class="thwidth">マンション・アパート名/部屋番号</th>
+							<td scope="row" class="info">ブランズ円山南４１０号室</td>
+						</tr>
+						<tr>
+							<th scope="row" class="thwidth">電話番号</th>
+							<td scope="row" class="info">0115128445</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+           
+            <div id="other" style="display: none;">
+                 <ul class="mod-ul-notes">
+                    <table border=" 1" cellpadding="0" cellspacing="0" class="mod-table_gray mt60">
+                        <tbody>
+                           <tr>
+                               <th width="10%" nowrap="nowrap" class="align-center" scope="col">選択</th>
+                               <th scope="col">住所</th>
+                           </tr>
+                           
+		                       
+                           
+	               		 	<tr>
+                 				<td class="align-center">
+			                       	<label>
+			                       		<input type="radio" name="shpFutrNo" class="radio" value="0"
+			                       			onchange="checkedChange()" >
+			                       		<span class="radio-parts"></span>
+			                       	</label>
+			                    </td>
+	                       		<td>
+		                 			<p><b>新規送付先を追加</b></p>
+		                 			<p>送り先名：</p>
+		                 			<input id="newShpFutrFlnm" name="newShpFutrFlnm" placeholder="代々木　太郎" type="text"
+		                 				class="form-textfield-item form-width-460px js-checkTextfield" value="" maxlength="10" onblur="formatSpace(this, ['left', 'toFull', 'oneSpace'])">
+				                    <p>郵便番号：</p>
+				                    <input id="newShpFutrPstcd" name="newShpFutrPstcd" placeholder="1518559" type="text"
+				                    	class="form-textfield-item form-width-460px js-checkTextfield" value=""maxlength="7">
+				                    <p>都道府県・市区町村：</p>
+				                    <input oninput="addressCount()" id="newShpFutrAdrs" name="newShpFutrAdrs" placeholder="東京都渋谷区代々木" type="text"
+				                    	class="form-textfield-item form-width-460px js-checkTextfield" value="" maxlength="25" onblur="formatSpace(this, ['left', 'toFull', 'oneSpace'])">
+				                    <p>番地：</p>
+				                    <input oninput="addressCount()" id="newShpFutrStAdrs" name="newShpFutrStAdrs" placeholder="２ー２５ー７" type="text"
+				                        class="form-textfield-item form-width-460px js-checkTextfield" value="" maxlength="25" onblur="formatSpace(this, ['left', 'toFull', 'oneSpace'])">
+				                    <p>マンション・アパート名/部屋番号：</p>
+				                    <input id="newShpFutrMnsnAprtNm" name="newShpFutrMnsnAprtNm" placeholder="○○マンション １０１号室" type="text"
+				                        class="form-textfield-item form-width-460px js-checkTextfield" value="" maxlength="25" onblur="formatSpace(this, ['left', 'toFull', 'oneSpace'])">
+				                    <p>電話番号：</p>
+				                    <input id="newShpFutrPhnNo" name="newShpFutrPhnNo" placeholder="0120403894" type="tel"
+				                    	class="form-textfield-item form-width-460px js-checkTextfield" type="text" value="" maxlength="15">
+			              		</td>
+	             		 	</tr>
+                        </tbody>
+                     </table>
+	               </ul>
+	          </div>
+          
+          
+                                    
+         
+          <table border="1" cellpadding="0" cellspacing="0" class="mod-table_cart_01">
+           <tbody>
+            
+            <tr>
+              <th scope="row" class="thwidth"><div class="table_th type-required">請求書送付先</div></th>
+              <td scope="row" class="table_td"><ul class="form-radio-item type-pc-col4 type-sp-col2 js-checkRadio">
+                  <li>
+                    <label class="radio_label">
+                      <input id="applySendTo1" name="applySendTo" class="radio_input" type="radio" value="0" checked/>
+                      <span class="label_inner"><span class="radio_text">本人</span></span></label>
+                  </li>
+				  <li>
+				  	<label class="radio_label">
+				   	  <input id="applySendTo2" name="applySendTo" class="radio_input" type="radio" value="1" 
+				   	   />
+					  <span class="label_inner"><span class="radio_text">保護者</span></span></label>
+				  </li>
+				</ul></td>
+            </tr>
+            
+          </tbody>
+        </table>
+        
+        <input id="mlAdrsProab" name="mlAdrsProab" type="hidden" value="true"/>
+
+        
+        
+        
+
+        <table border="1" cellpadding="0" cellspacing="0" class="mod-table_gray mt60">
+          <tbody>
+            <tr>
+              <th width="10%" nowrap="nowrap" class="align-center" scope="col">選択</th>
+              <th scope="col">お支払方法</th>
+            </tr>
+            
+	            <tr class="paymentTrue">
+	              <td class="align-center">
+	                  <label><input id="internet" type="radio" name="payWay" class="radio" value="43" onchange="checkedChange()" ><span class="radio-parts"></span></label>
+	                  </td>
+	              <td><p class="weight-bold">インターネットの決済サイトでお支払いを選択する</p>
+	                <ul class="mod-ul-notes">
+	                  <li><span>※</span>お支払いは、コンビニ・銀行振込・ペイジー・クレジットカード（VISA、Master、JCB、AMEX、Diners）からお選びいただけます。</li>
+	                  <li><span>※</span>銀行振込の場合、振込手数料はお客様のご負担となります。振込先はお申込みごとに毎回異なります。</li>
+	                  <li><span>※</span>クレジットカード決済時の本人認証として「３Ｄセキュア２.０」に対応しています。<br>決済時にワンタイムパスワード等による認証が必要となる場合があります。</li>
+	                  <li><span>※</span>SMBC GMO PAYMENT株式会社が提供する"SMBCマルチペイメントサービス"を利用しています。</li>
+	                  <li class="color-strong"><span>◎ </span>お支払期日は3日後です。</li>
+	                </ul></td>
+	            </tr>
+	         
+	         
+	            <tr class="paymentTrue">
+	              <td class="align-center">
+	                  <label><input id="haraikomihyo" type="radio" name="payWay" class="radio" value="01" onchange="checkedChange()" ><span class="radio-parts"></span></label>
+	             </td>
+	              <td><p class="weight-bold">後日郵送される払込票で支払う</p>
+	                <ul class="mod-ul-notes">
+	                  <li><span>※</span>後日、SMBCファイナンスサービスから払込票が郵送されます。コンビニ、銀行振込、ペイジー（ゆうちょATM/窓口含む）でのお支払いが可能です。</li>
+	                  <li><span>※</span>銀行振込の場合、手数料はお客様のご負担となります。振込先はお申込みごとに毎回異なります。</li>
+	                  <li class="color-strong"><span>◎ </span>お支払期日は10日後です。</li>
+	                </ul></td>
+	            </tr>
+	         
+	         
+	            <tr class="paymentTrue">
+	              <td class="align-center">
+	                  <label><input id="kosha" type="radio" name="payWay" class="radio" value="42" onchange="checkedChange()" ><span class="radio-parts"></span></label>
+	                 </td>
+	              <td><p class="weight-bold">代ゼミ校舎にてお支払い</p>
+	                <ul class="mod-ul-notes">
+	                  <li><span>※</span>代々木ゼミナールの以下の校舎窓口にてお支払いください。<br>
+	                    お支払い可能な校舎：代々木ゼミナール本部校・札幌校・新潟校・名古屋校・大阪南校・福岡校<br>
+	                    窓口受付時間：月～土曜　10：00～18：00、日曜・祝日　8：30～17：00</li>
+	                  <li><span>※</span>お支払いは、クレジットカード・二次元コード決済等からお選びいただけます。</li>
+	                  <li><span>※</span>仙台教育センター、Y-SAPIX各校舎、代ゼミサテライン予備校、代々木ゼミナール校舎以外の会場（大学会場等）ではお支払いいただけませんので予めご了承ください（造形学校では、造形学校実施の講座のみお支払い可能です）。</li>
+	                  <li class="color-strong"><span>◎ </span>お支払期日は3日後です。</li>
+	                </ul></td>
+	            </tr>
+            
+            
+            
+	            <tr class="paymentFalse" style="display: none;">
+	              <td class="align-center">
+	                  <label>
+	                    <input id="noPay" type="radio" name="payWay" class="radio" value="80" onchange="checkedChange()" >
+	                    <span class="radio-parts"></span>
+	                  </label>
+	                 </td>
+	              <td><p class="weight-bold">お支払いは不要です</p></td>
+	            </tr>
+            
+          </tbody>
+        </table>
+        <ul class="mod-ul-notes">
+            <li class="color-strong"><span>※</span>一度選択したお支払方法を変更することはできません。</li>
+        </ul>
+        
+        <section>
+          <h3 class="form_heading_2"><span class="heading_title">下記内容をご確認ください</span></h3>
+          <div class="form_scroll">
+  <div class="scroll_outer">
+    <div class="scroll_inner">
+      
+      	<p>お申し込み前に下記の注意事項をもう一度ご確認ください。</p><section> 
+<h4 class="form_heading_3">■大学受験科</h4> 
+<ol class="list-order-v2">
+<li>1 入学対象者<br />
+２０２６年３月高校卒業予定者、２０２５年３月以前の既卒生および高卒認定者（２０２６年取得予定者を含む）のうち、２０２７年度大学入試での合格を志す生徒を入学対象とします。</li>
+<li>2 大学受験科開講日<br />
+【第１学期】２０２６年４月１６日（木）</li>
+<li>3 インターネット申込期限（大学受験科）<br />
+ 【年間申込】２０２６年３月３１日（火）<br />
+※これ以降は入学希望校舎に直接お問い合わせください。</li>
+<li>4 大学合格、入学辞退による学費返金制度<br /> 大学受験科入学規程の「大学合格、入学辞退による学費返金制度」をご確認ください。</li>
+<li>5 入学手続きの際は、氏名・年齢等を正しくお申し出ください。氏名・年齢等を偽って手続きすることは出来ません。偽ってお申し込みしたことが判明した場合は、申し込み手続き完了後であっても入学をお断りすることがあります。</li>
+</ol></section><section> 
+<h4 class="form_heading_3">■単科ゼミ【学期の講座】</h4> 
+<ol class="list-order-v2">
+<li>1 学期の講座（一部の講座を除く）を申し込まれる方は「代ゼミメイト会員」への入会が必要です。<br />
+ 【代ゼミ高卒メイト】<br />
+ 学期の講座（一部の講座を除く）を申し込まれる高卒生（大学受験科生以外）が対象となります。<br />
+ 【代ゼミ高校メイト】<br />
+ 学期の講座（一部の講座を除く）を申し込まれる高校生が対象となります。<br /> それぞれの入会金・会員特典・サポート内容については、各ページのご案内をご確認ください。</li>
+<li>2 申込が完了した講座の授業料の返金・取消については、各案内書記載の授業料返金規定をご確認ください。</li>
+<li>3 講座および入会申し込みの際は、氏名・年齢等を正しくお申し出ください。氏名・年齢等を偽って手続きすることは出来ません。偽ってお申し込みしたことが判明した場合は、申し込み手続き完了後であっても、受講および入会をお断りすることがあります。</li>
+<li>4 代ゼミメイトカード、受講証、テキストは、原則として再発行しません。また、代ゼミメイトカード、受講証、テキストを本人以外の名義で取得したり、他人に譲渡・売買・貸与することは出来ません。また、改ざん、不正使用など当学園が不当と認めた場合はこれを無効として没収します。</li>
+</ol></section><section> 
+<h4 class="form_heading_3">講習会【春期講習会・夏期講習会・冬期講習会】</h4> 
+<ol class="list-order-v2">
+<li>1 講習会のみをお申し込みの場合は、代ゼミメイト会員に入会することは出来ません。</li>
+<li>2 申込が完了した講座の授業料の返金・取消については、各案内書記載の授業料返金規定をご覧ください。</li>
+</ol></section><section> 
+<h4 class="form_heading_3">フレックス・サテライン</h4> 
+<ol class="list-order-v2">
+<li>1 学期の講座（一部の講座を除く）をお申し込みになる方は、授業料の他に入会金が必要になります（大学受験科生を除く）。<br />
+お申し込み後は、「代ゼミメイト会員」として登録されます。詳しくは、入会規定をご覧ください。</li>
+<li>2 フレックス・サテライン講座の申し込み手続き完了後の授業料の返金取消については、「受講辞退による入会金・授業料返金規定」をご確認ください。</li>
+<li>3 モバサテでの受講について<br />
+・モバサテ受講は国内のみ可能となり、海外からのご利用はできません。<br />
+・モバサテのコンテンツ（以下、「本コンテンツ」と略します）を受講できるのは当該講座を申し込まれたご本人のみとなります。有償無償を問わず、申込者以外の第三者に本コンテンツを視聴させることはできません。<br />
+ ・本コンテンツは、代々木ゼミナールの事前の書面による同意のないダウンロード、録画、複製、動画共有サイトへのアップロード、送信可能化、放送、配布を禁止します。<br />
+・本コンテンツの中に含まれる著作権や肖像権などの権利は、代々木ゼミナールにその全てが帰属します。本コンテンツご利用に際しては、当該権利を侵害することのないようご注意願います。<br />
+・モバサテは推奨再生環境を確認のうえでご利用ください。なお、推奨再生環境の機器であっても、個々の仕様もしくは将来における仕様変更などにより、代々木ゼミナールの帰責事由によらない不具合、再生不良等が発生した場合、代々木ゼミナールはその責任を負いません。<br />
+・初回受講の際に、本コンテンツの受講に関する利用規約が表示されます。こちらにご同意いただけない場合は受講に進むことができません。ご同意いただけない場合、もしくはご不明点がございましたら、代々木ゼミナール担当（sateline-support@yozemi.ac.jp）までお問い合わせください。</li>
+</ol></section><section> 
+<h4 class="form_heading_3">模擬試験</h4> 
+<ol class="list-order-v2">
+<li>1 会場により実施日・時間割が異なる場合があります。申込後の模試・回次・受験型・受験会場の変更は出来ません。お申込み前に案内画面で、模試・回次・受験型・会場を必ずご確認ください。</li>
+<li>2 会場・受験型が定員に達した場合は、申込受付を締め切りとさせていただきます。</li>
+<li>3 自然災害・その他不可抗力による特別措置を行った場合の交通費等の補償は出来ません。</li>
+<li>4 やむを得ない事情により時間割の一部を変更する場合もあります。</li>
+<li>5 受験票を他人に有償・無償を問わず譲渡や貸与などは出来ません。不正使用の場合は受験をお断りさせていただきます。</li>
+</ol></section><section> 
+<h4 class="form_heading_3">RST</h4> 
+<ol class="list-order-v2">
+<li>1 お申込み後の会場・回次・種別・受検型の変更は出来ません。</li>
+<li>2 定員に達した時点で申込受付を締め切りとさせていただきます。</li>
+<li>3 受検料納入後のキャンセル・返金・別回次への振替は致しかねます。また、自然災害・その他不可抗力による特別措置を行った場合の交通費等の補償は出来ません。</li>
+<li>4&nbsp;やむを得ない事情により時間割の一部を変更する場合があります。</li>
+<li>5 有償・無償を問わず、他人への受検票の譲渡や貸与は出来ません。</li>
+<li>6 以下の「リーディングスキルテスト受検規約」をご確認のうえ、同意いただける場合のみお申込みにお進みください。<br />
+ <br />
+ 【受検規約】<br />
+リーディングスキルテストPコースは、（一社）教育のための科学研究所（以下、「研究所」と略します）が提供する「リーディングスキルテスト」を用いて実施します。<br />
+・研究所は、RSTの受検情報を以下の目的で利用します。&#9312;「読解力」の定義確立、問題開発、試験の実施、データ収集、他テストとの関連性分析。&#9313;「読解力」の意義普及、試験の普及促進、社会的有用性の確立、講演開示、広報活動。&#9314;「読解力判定」サービスの提供、読解力向上指導についての情報提供。&#9315;その他、研究所の目的を達成するために必要な事業。<br />
+・研究所は、次の目的で、RSTの受検情報を受検者および受検機関が特定されないように加工したうえで、第三者に提供することがあります。第三者に提供する場合は、利用目的を審査し、内容の妥当性を判断したうえで行います。&#9312;学術研究機関または企業研究機関における読解力または教育の向上などの公共的または公益的な研究への情報提供。&#9313;研究所が公共目的と判断する活動。<br />
+・申込者は、RSTの受検情報の利用について、全ての受検者本人および未成年者の場合は保護者の同意を取得しているものとします。</li>
+</ol> </section>
+      
+    </div>
+  </div>
+</div>
+          <div class="form_checkbox js-checkCheckbox">
+            <label class="checkbox_label">
+              <input type="checkbox" id="read" class="checkbox_input" onchange="checkedChange()" >
+              <span class="checkbox_text"><span>確認しました</span></span></label>
+          </div>
+        </section>
+        <div class="mod-box-button_nomal">
+          <p class="button-gray"> <a href="javascript:void(0)" onClick="goBack();"><i class="fas fa-arrow-left"></i>戻る</a> </p>
+          <p  class="button-gray js-confirm-btn" > <a href="javascript:void(0)" onClick="showPop();" ><i class="far fa-edit"></i>確定</a> </p>
+        </div>
+      </section>
+      <div>
+<input type="hidden" name="_csrf" value="0559dffc-814b-49ec-81bc-48e9020e0b2c" />
+</div></form>
+      <!-- InstanceEndEditable -->
+      <!-- /.main-content -->
+    </main>
+
+    <!-- /.content -->
+  </div>
+
+</html>
