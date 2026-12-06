@@ -198,7 +198,7 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({
         <div className="p-3.5 bg-slate-50 rounded-2xl flex items-start gap-2.5 text-xs text-slate-700">
           <Building className="w-4 h-4 text-theme shrink-0 mt-0.5" />
           <div className="leading-relaxed">
-            <strong className="text-slate-900">受取窓口:</strong> 本館1F 正面エントランス『本部総合案内所』にて受け付けています（身元確認のため、学生証や本人確認書類をお持ちください）。
+            <strong className="text-slate-900">受取窓口:</strong> 本館1F 正面エントランス『本部総合案内所』にて受け付けています
           </div>
         </div>
 
