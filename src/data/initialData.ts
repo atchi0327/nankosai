@@ -711,7 +711,7 @@ export const INITIAL_FESTIVAL_SETTINGS: FestivalSettings = {
     },
     {
       id: 'cd-3',
-      title: '2日目 フィナーレ＆閉幕まで',
+      title: '',
       targetTime: '',
       description: ''
     }
