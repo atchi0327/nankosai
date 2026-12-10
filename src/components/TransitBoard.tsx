@@ -3,12 +3,15 @@ import { Train, Bus, TramFront, Clock, ExternalLink } from 'lucide-react';
 
 type TransitType = 'tram' | 'subway' | 'bus';
 
+// 通常の時刻文字列、または行き先を個別指定するオブジェクト
+type DepartureEntry = string | { time: string; dest: string };
+
 interface DirectionSchedule {
-  directionLabel: string; // 例: "すすきの・西4丁目方面"
-  destination: string;    // 行先表示: "すすきの"
-  badgeColor: string;     // LEDの色
-  weekday: string[];      // 平日ダイヤ ("HH:MM" 形式)
-  weekend: string[];      // 土日祝ダイヤ ("HH:MM" 形式)
+  directionLabel: string;     // 方面ラベル
+  defaultDestination: string; // 標準の行き先
+  badgeColor: string;         // 行き先LEDの色
+  weekday: DepartureEntry[];  // 平日ダイヤ
+  weekend: DepartureEntry[];  // 土日祝ダイヤ
 }
 
 interface TransitStation {
@@ -19,74 +22,184 @@ interface TransitStation {
   officialUrl: string;
 }
 
-// ▼ 時刻表データ（実際の時刻表に合わせて "HH:MM" を書き換えてください）
+// ▼ 時刻表データ（実際の時刻表に合わせて書き換えてください）
+// 例: '09:10' と書くと defaultDestination を表示 / { time: '09:18', dest: '自衛隊前' } と書くと個別行き先を表示
 const TRANSIT_DATA: TransitStation[] = [
   {
     id: 'tram',
     name: '市電「静修学園前」',
     walkMinutes: '徒歩約3分',
-    officialUrl: 'https://www.city.sapporo.jp/st/shiden/',
+    officialUrl: 'https://www.stsp.or.jp/',
     directions: [
       {
         directionLabel: '内回り（すすきの・西4丁目方面）',
-        destination: 'すすきの',
+        defaultDestination: '循環',
         badgeColor: 'text-amber-400',
-        weekday: ['09:05', '09:13', '09:21', '09:29', '10:05', '10:15', '12:00', '13:30', '14:10', '14:22', '15:05', '15:15', '15:25', '15:35', '16:00'],
-        weekend: ['09:08', '09:18', '09:28', '10:08', '10:18', '12:08', '13:38', '14:15', '14:27', '15:08', '15:18', '15:28', '15:38', '16:08'],
+        weekday: [
+          '09:05',
+          '09:13',
+          { time: '09:21', dest: '西4丁目' },
+          '09:29',
+          '10:05',
+          { time: '10:15', dest: '西線16条' },
+          '12:00',
+          '13:30',
+          '14:10',
+          { time: '14:22', dest: '中央図書館前' },
+          '15:05',
+          '15:15',
+          { time: '15:25', dest: '西4丁目' },
+          '15:35',
+          '16:00'
+        ],
+        weekend: [
+          '09:08',
+          '09:18',
+          { time: '09:28', dest: '西4丁目' },
+          '10:08',
+          '10:18',
+          '12:08',
+          '13:38',
+          '14:15',
+          { time: '14:27', dest: '中央図書館前' },
+          '15:08',
+          '15:18',
+          { time: '15:28', dest: '西線16条' },
+          '15:38',
+          '16:08'
+        ]
       },
       {
-        directionLabel: '外回り（電車事業所前・中央図書館方面）',
-        destination: '中央図書館前',
+        directionLabel: '外回り（中央図書館・西線16条方面）',
+        defaultDestination: '循環',
         badgeColor: 'text-emerald-400',
-        weekday: ['09:02', '09:10', '09:18', '10:02', '12:05', '13:35', '14:12', '15:02', '15:12', '15:22', '15:32', '16:02'],
-        weekend: ['09:05', '09:15', '09:25', '10:05', '12:05', '13:35', '14:15', '15:05', '15:15', '15:25', '15:35', '16:05'],
-      },
-    ],
+        weekday: [
+          '09:02',
+          { time: '09:10', dest: '中央図書館前' },
+          '09:18',
+          '10:02',
+          '12:05',
+          '13:35',
+          { time: '14:12', dest: '西線16条' },
+          '15:02',
+          '15:12',
+          { time: '15:22', dest: '中央図書館前' },
+          '15:32',
+          '16:02'
+        ],
+        weekend: [
+          '09:05',
+          { time: '09:15', dest: '中央図書館前' },
+          '09:25',
+          '10:05',
+          '12:05',
+          '13:35',
+          '14:15',
+          '15:05',
+          { time: '15:15', dest: '中央図書館前' },
+          '15:25',
+          '15:35',
+          '16:05'
+        ]
+      }
+    ]
   },
   {
     id: 'subway',
     name: '地下鉄南北線「幌平橋駅」',
     walkMinutes: '徒歩約7分',
-    officialUrl: 'https://www.city.sapporo.jp/st/subway/',
+    officialUrl: 'https://www.city.sapporo.jp/st/index.html',
     directions: [
       {
-        directionLabel: '1番ホーム（大通・さっぽろ・麻生方面）',
-        destination: '麻生',
-        badgeColor: 'text-emerald-400',
-        weekday: ['09:04', '09:11', '09:18', '10:04', '12:04', '13:34', '14:11', '15:04', '15:11', '15:18', '15:25', '16:04'],
-        weekend: ['09:06', '09:14', '09:22', '10:06', '12:06', '13:36', '14:14', '15:06', '15:14', '15:22', '15:30', '16:06'],
+        directionLabel: '1番ホーム（平岸・澄川・真駒内方面）',
+        defaultDestination: '真駒内',
+        badgeColor: 'text-amber-400',
+        weekday: [
+          '09:02',
+          '09:09',
+          { time: '09:16', dest: '自衛隊前' },
+          '10:02',
+          '12:02',
+          '13:32',
+          '14:09',
+          '15:02',
+          { time: '15:09', dest: '自衛隊前' },
+          '15:16',
+          '15:23',
+          '16:02'
+        ],
+        weekend: [
+          '09:03',
+          '09:11',
+          '09:19',
+          '10:03',
+          '12:03',
+          '13:33',
+          '14:11',
+          '15:03',
+          { time: '15:11', dest: '自衛隊前' },
+          '15:19',
+          '15:27',
+          '16:03'
+        ]
       },
       {
-        directionLabel: '2番ホーム（平岸・澄川・真駒内方面）',
-        destination: '真駒内',
-        badgeColor: 'text-amber-400',
-        weekday: ['09:02', '09:09', '09:16', '10:02', '12:02', '13:32', '14:09', '15:02', '15:09', '15:16', '15:23', '16:02'],
-        weekend: ['09:03', '09:11', '09:19', '10:03', '12:03', '13:33', '14:11', '15:03', '15:11', '15:19', '15:27', '16:03'],
-      },
-    ],
+        directionLabel: '2番ホーム（大通・さっぽろ・麻生方面）',
+        defaultDestination: '麻生',
+        badgeColor: 'text-emerald-400',
+        weekday: [
+          '09:04',
+          '09:11',
+          '09:18',
+          '10:04',
+          '12:04',
+          '13:34',
+          '14:11',
+          '15:04',
+          '15:11',
+          '15:18',
+          '15:25',
+          '16:04'
+        ],
+        weekend: [
+          '09:06',
+          '09:14',
+          '09:22',
+          '10:06',
+          '12:06',
+          '13:36',
+          '14:14',
+          '15:06',
+          '15:14',
+          '15:22',
+          '15:30',
+          '16:06'
+        ]
+      }
+    ]
   },
   {
     id: 'bus',
     name: 'バス停「南18条西6丁目」',
     walkMinutes: '徒歩約2分',
-    officialUrl: 'https://www.jotetsu.co.jp/bus/',
+    officialUrl: 'https://www.jrhokkaidobus.com/',
     directions: [
       {
         directionLabel: '札幌駅前・大通方面',
-        destination: '札幌駅前',
+        defaultDestination: '札幌駅前',
         badgeColor: 'text-amber-400',
         weekday: ['09:15', '09:45', '10:15', '12:15', '13:45', '14:15', '15:15', '15:45', '16:15'],
-        weekend: ['09:20', '10:20', '12:20', '13:50', '14:20', '15:20', '15:50', '16:20'],
+        weekend: ['09:20', '10:20', '12:20', '13:50', '14:20', '15:20', '15:50', '16:20']
       },
       {
         directionLabel: '藻岩山麓・真駒内方面',
-        destination: '真駒内駅',
+        defaultDestination: '真駒内駅',
         badgeColor: 'text-emerald-400',
         weekday: ['09:30', '10:30', '12:30', '14:00', '15:00', '15:30', '16:30'],
-        weekend: ['09:35', '10:35', '12:35', '14:05', '15:05', '15:35', '16:35'],
-      },
-    ],
-  },
+        weekend: ['09:35', '10:35', '12:35', '14:05', '15:05', '15:35', '16:35']
+      }
+    ]
+  }
 ];
 
 export const TransitBoard: React.FC = () => {
@@ -111,12 +224,15 @@ export const TransitBoard: React.FC = () => {
   const getUpcomingDepartures = (dir: DirectionSchedule) => {
     const list = isWeekend ? dir.weekend : dir.weekday;
     return list
-      .map((timeStr) => {
+      .map((entry) => {
+        const timeStr = typeof entry === 'string' ? entry : entry.time;
+        const destination = typeof entry === 'string' ? dir.defaultDestination : entry.dest;
         const [h, m] = timeStr.split(':').map(Number);
         const totalMin = h * 60 + m;
         return {
           timeStr,
-          diffMin: totalMin - currentMinutes,
+          destination,
+          diffMin: totalMin - currentMinutes
         };
       })
       .filter((item) => item.diffMin >= 0)
@@ -132,11 +248,11 @@ export const TransitBoard: React.FC = () => {
 
   return (
     <div className="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-md border border-slate-700 space-y-4">
-      {/* ヘッダー：タイトルとデジタル時計 */}
+      {/* ヘッダー：駅名とデジタル時計 */}
       <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-700/80 pb-3">
         <div>
           <div className="text-[11px] font-bold text-slate-400 tracking-wider">
-            REALTIME DEPARTURE BOARD / アクセス発車案内
+            REALTIME DEPARTURE BOARD / 発車案内
           </div>
           <div className="text-sm sm:text-base font-black text-white flex items-center gap-2 mt-0.5">
             <span>{currentStation.name}</span>
@@ -201,7 +317,7 @@ export const TransitBoard: React.FC = () => {
         </button>
       </div>
 
-      {/* 電光掲示板本体（方面別） */}
+      {/* 電光掲示板本体（方面・ホーム別） */}
       <div className="space-y-3">
         {currentStation.directions.map((dir, idx) => {
           const departures = getUpcomingDepartures(dir);
@@ -226,22 +342,24 @@ export const TransitBoard: React.FC = () => {
                     const isSoon = dep.diffMin <= 3;
                     return (
                       <div
-                        key={dep.timeStr}
-                        className="flex items-center justify-between bg-slate-950/90 px-3 py-2 rounded-lg border border-slate-800/80"
+                        key={`${dep.timeStr}-${depIdx}`}
+                        className="flex items-center justify-between bg-slate-950/90 px-3 py-2 rounded-lg border border-slate-800/80 gap-2"
                       >
-                        <div className="flex items-center gap-2.5">
-                          <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">
+                        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+                          <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 shrink-0">
                             {depIdx === 0 ? '先発' : '次発'}
                           </span>
-                          <span className="text-base sm:text-lg font-black text-amber-400 tracking-wider">
+                          <span className="text-base sm:text-lg font-black text-amber-400 tracking-wider shrink-0">
                             {dep.timeStr}
                           </span>
-                          <span className={`text-xs sm:text-sm font-bold ${dir.badgeColor}`}>
-                            {dir.destination} 行
+                          <span
+                            className={`text-xs sm:text-sm font-bold truncate ${dir.badgeColor}`}
+                          >
+                            {dep.destination} 行
                           </span>
                         </div>
 
-                        <div className="text-right">
+                        <div className="text-right shrink-0">
                           {dep.diffMin === 0 ? (
                             <span className="text-xs sm:text-sm font-black text-red-400 animate-pulse">
                               まもなく発車
