@@ -449,19 +449,19 @@ export const INITIAL_BULLETIN: BulletinPost[] = [
 export const INITIAL_ANNOUNCEMENTS: Announcement[] = [
   {
     id: 'ann-1',
-    title: '体育館ステージ 開演時刻および入場のご案内',
-    content: '第1体育館にて15:00よりダンス部Showcaseが開催されます。前列の混雑が予想されますのでお早めにご着席ください。',
-    urgency: 'info',
-    timestamp: '13:40',
+    title: '',
+    content: '',
+    urgency: '',
+    timestamp: '',
     read: false
   },
   {
     id: 'ann-2',
-    title: '熱中症予防と給水所のご案内',
-    content: '本日は気温が上昇しております。本館1Fおよび中庭に冷水サーバーを設置していますので適度な水分補給をお願いいたします。',
-    urgency: 'important',
-    timestamp: '11:00',
-    read: true
+    title: '',
+    content: '',
+    urgency: '',
+    timestamp: '',
+    read: false
   }
 ];
 
@@ -656,104 +656,94 @@ export const INITIAL_FACILITIES = INITIAL_FACILITY_MARKERS;
 
 // Complete Official Festival Guide Data (for accordion and information modal)
 export const FESTIVAL_OFFICIAL_GUIDE = {
-  schoolName: '北海道札幌南高等学校',
-  postalCode: '〒064-8611',
-  address: '札幌市中央区南18条西6丁目1番1号',
-  tel: '011-521-2311（事務室）',
-  committee: '第74回南高祭運営委員会',
-  theme: '南じゃもんじゃ',
+  schoolName: '',
+  postalCode: '',
+  address: '',
+  tel: '',
+  committee: '',
+  theme: '',
   wasteRules: [
-    { title: '燃えるゴミ・紙容器', desc: '食べ残しは専用バケツに捨ててから、紙皿・紙コップは重ねて潰し、各階エコステーション・1Fゴミ処理室付近へ分別してください。' },
-    { title: 'プラスチック容器・串・フィルム', desc: '汚れを軽く拭き取ってからプラスチック専用回収箱へ投入してください。' },
-    { title: 'ペットボトル・缶', desc: '飲み残しを流してから、キャップ・ラベルを外して専用リサイクルボックスへ入れてください。' }
+    { title: '', desc: '' }
   ],
   foodRules: [
-    { title: '飲食は指定の飲食会場でお願いします', desc: '飲食会場は「第2体育館」「5F 飲食会場教室（5F4・5F6）」および各クラス飲食指定教室です。廊下・階段や第1体育館内での飲食はご遠慮ください。' },
-    { title: '生徒玄関・コルク部分の土足厳禁', desc: '生徒玄関の下駄箱のあるコルク部分には靴を履いたまま上がらないでください。上履き・スリッパをご使用ください。' },
-    { title: 'アレルギー表示の確認', desc: '各ブース・飲食ブースのメニューは、本アプリのブース詳細画面および一覧のアレルギー除外フィルターでご確認いただけます。' }
+    { title: '', desc: '' }
   ],
   stageRules: [
-    { title: '連続観覧・待機列のルール', desc: '2団体以上の発表を連続で観覧する際は、一度退場し、列に並び直してから再入場する必要があります。また、2団体以上前の時間から体育館前に並ぶ行為はご遠慮ください。' },
-    { title: '退場時の速やかな移動', desc: '観覧終了後は会場アナウンスに従って速やかに退場し、観客席や退場口に留まることのないようにしてください。' },
-    { title: 'ござ・椅子での観覧マナー', desc: 'ござに靴を履いたまま上がらないでください（靴は脱いで手に持ちながら観覧）。ござ・椅子でご覧になる場合は、観覧中は立たないでください。' },
-    { title: '会場内での危険行為禁止', desc: '第1体育館内で走る、観覧中にステージ下に駆け寄る、ステージによじ登る、物を投げるなどの危険な行為や、他の観客・運営生徒に危害を加える行為は絶対にやめてください。' }
+    { title: '', desc: '' }
   ],
   evacuationGuide: {
-    title: '南高祭避難要領（火災・災害発生時）',
-    assemblyPoint: '陸上グラウンド（クラス単位で男女各1列・2列整列）',
+    title: '',
+    assemblyPoint: '）',
     instructions: [
-      '火災報知機の警報音が聞こえた場合は営業を停止して避難準備を始めます（火気消火・電気器具停止・窓を閉める・一度室内を明るくしてから消灯・出入り口確保）。',
-      '原則として放送の指示に従って避難を行い、陸上グラウンドに移動してください。',
-      '2階〜5階は最も近くの階段（南東階段・北東階段・南西階段・北西階段）を使用し、1階まで降りて避難口より避難してください。',
-      '避難の際は走ったり押したりせず落ち着いて行動し、防火扉が閉鎖されている場合はくぐり戸を通って避難してください。救護が必要な場合は申し出てください。'
+      ''
     ]
   }
 };
 
 // Initial Global Settings & Customization
 export const INITIAL_FESTIVAL_SETTINGS: FestivalSettings = {
-  siteTitle: '第74回 南高祭 公式ポータル',
-  editionNumber: '74',
-  subTitle: '南じゃもんじゃ',
-  academicYear: '2026',
-  footerTitle: '北海道札幌南高等学校 第74回南高祭運営委員会',
-  footerSubtitle: 'All rights reserved. Powered by 祭Navi',
+  siteTitle: '',
+  editionNumber: '',
+  subTitle: '',
+  academicYear: '',
+  footerTitle: '',
+  footerSubtitle: '',
   logoUrl: '',
-  voteFormUrl: 'https://forms.google.com',
-  voteFormLabel: '🏆 みなみ大賞に投票する！',
-  openHoursDay1: '9:30 〜 15:30（一般公開）',
-  openHoursDay2: '9:00 〜 15:00（一般公開）',
-  activeCountdownId: 'cd-1',
-  hallOperationMode: 'auto',
-  hallCustomName: 'ホール',
+  voteFormUrl: '',
+  voteFormLabel: '',
+  openHoursDay1: '',
+  openHoursDay2: '',
+  activeCountdownId: '',
+  hallOperationMode: '',
+  hallCustomName: '',
   countdowns: [
     {
       id: 'cd-1',
-      title: '1日目 一般公開開始まで',
-      targetTime: '2026-09-05T09:30:00',
-      description: 'いよいよ開幕！各ブース・ステージが一斉オープンします。'
+      title: '',
+      targetTime: '',
+      description: ''
     },
     {
       id: 'cd-2',
-      title: '2日目 一般公開開始まで',
-      targetTime: '2026-09-06T09:00:00',
-      description: '2日目スタート！フィナーレまで全力でお楽しみください！'
+      title: '',
+      targetTime: '',
+      description: ''
     },
     {
       id: 'cd-3',
       title: '2日目 フィナーレ＆閉幕まで',
-      targetTime: '2026-09-06T15:00:00',
-      description: '第74回南高祭のグランドフィナーレです。'
+      targetTime: '',
+      description: ''
     }
   ],
   greetings: [
     {
       id: 'g-1',
-      roleTitle: '北海道札幌南高等学校 学校長',
-      authorName: '学校長 挨拶',
-      message: '本日は第74回南高祭にご来校いただき、誠にありがとうございます。生徒たちが自主自律の精神のもと、知恵と情熱を結集して創り上げた多彩な展示や圧巻のステージを心ゆくまでお楽しみください。',
-      avatarIcon: '🏫'
+      roleTitle: '',
+      authorName: '',
+      message: '',
+      avatarIcon: ''
     },
     {
       id: 'g-2',
-      roleTitle: '第74回南高祭運営委員会 会長',
-      authorName: '運営委員会 会長',
-      message: '今年のテーマ「南じゃもんじゃ」には、予測不能で多様な個性が花開く祭りにしたいという熱い想いが込められています。クラスや部活動、有志の仲間たちが全力で準備した最高の2日間をお届けします！',
-      avatarIcon: '🔥'
+      roleTitle: '',
+      authorName: '',
+      message: '',
+      avatarIcon: ''
     },
     {
       id: 'g-3',
-      roleTitle: '広報接待部',
-      authorName: '広報接待部 一同',
-      message: '校内案内所や本アプリのリアルタイム混雑情報・デジタルマップを通じて、快適にお過ごしいただけるよう全力でサポートいたします。困ったことがあればお気軽にスタッフへお声がけください！',
-      avatarIcon: '📢'
+      roleTitle: '',
+      authorName: '',
+      message: '',
+      avatarIcon: ''
     },
     {
       id: 'g-4',
-      roleTitle: '環境美化部・警備部',
-      authorName: '環境美化・警備部 一同',
-      message: 'エコステーションでのゴミ分別にご協力をお願い申し上げます。安全で清潔な南高祭の運営に皆様の温かいご理解とご協力をお願いいたします。',
-      avatarIcon: '🌱'
+      roleTitle: '',
+      authorName: '',
+      message: '',
+      avatarIcon: ''
     }
   ],
   moduleVisibility: {
