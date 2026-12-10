@@ -22,6 +22,7 @@ import {
   Award
 } from 'lucide-react';
 import { NavTabId } from './Sidebar';
+import { TransitBoard } from './TransitBoard';
 
 interface HomeViewProps {
   settings: FestivalSettings;
@@ -753,6 +754,20 @@ export const HomeView: React.FC<HomeViewProps> = ({
         );
       })()}
 
+      {/* ▼ ここに電光掲示板を追加 */}
+      <section className="space-y-3">
+        <div>
+          <p className="text-xs font-mono font-bold tracking-widest uppercase text-indigo-600">
+            ACCESS / REALTIME TIMETABLE
+          </p>
+          <h2 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 mt-0.5">
+            交通アクセス・発車案内
+          </h2>
+        </div>
+        <TransitBoard />
+      </section>
+
+      
       {/* 5. GREETINGS & MESSAGES */}
       <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200 space-y-4">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
