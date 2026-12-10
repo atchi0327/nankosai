@@ -55,7 +55,7 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
   onEditStageEvent
 }) => {
   const [selectedDay, setSelectedDay] = useState<1 | 2>(1);
-  const [selectedVenue, setSelectedVenue] = useState<'all' | 'gym1' | 'hall'>('all');
+  const [selectedVenue, setSelectedVenue] = useState<'gym1' | 'hall'>('gym1');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [onlyMySchedule, setOnlyMySchedule] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -129,11 +129,11 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
   const filteredEvents = useMemo(() => {
     return timeline.filter((event) => {
       if (event.day !== selectedDay) return false;
-      if (selectedVenue !== 'all') {
-        const isHall = event.stageId === 'hall' || event.stageLocation?.includes('ホール');
-        if (selectedVenue === 'hall' && !isHall) return false;
-        if (selectedVenue === 'gym1' && isHall) return false;
-      }
+
+      const isHall = event.stageId === 'hall' || event.stageLocation?.includes('ホール');
+      if (selectedVenue === 'hall' && !isHall) return false;
+      if (selectedVenue === 'gym1' && isHall) return false;
+
       if (selectedCategory !== 'all' && event.category !== selectedCategory) return false;
       if (onlyMySchedule && !myScheduleIds.includes(event.id)) return false;
 
@@ -198,17 +198,7 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
 
       {/* 2. RECTANGULAR VENUE SEGMENTED CONTROL */}
       <div className="w-full bg-white rounded-2xl p-1.5 shadow-xs">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
-          <button
-            onClick={() => setSelectedVenue('all')}
-            className={`py-2.5 px-3 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer ${
-              selectedVenue === 'all'
-                ? `${theme.primaryBg} text-white shadow-xs`
-                : 'text-slate-600 hover:bg-slate-100'
-            }`}
-          >
-            全会場
-          </button>
+        <div className="grid grid-cols-2 gap-1.5">
           <button
             onClick={() => setSelectedVenue('gym1')}
             className={`py-2.5 px-3 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer ${
@@ -239,9 +229,7 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
         const activeMode =
           selectedVenue === 'gym1'
             ? settings?.gymOperationMode
-            : selectedVenue === 'hall'
-            ? settings?.hallOperationMode
-            : undefined;
+            : settings?.hallOperationMode;
         const venueTitle =
           selectedVenue === 'gym1'
             ? settings?.gymCustomName || '第1体育館'
