@@ -825,6 +825,38 @@ export const HomeView: React.FC<HomeViewProps> = ({
           })}
         </div>
       </div>
+
+      {/* 6. ACCESS & REALTIME TRANSIT BOARD */}
+      <section className="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200 space-y-4">
+        <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <p className="text-[11px] font-mono font-bold tracking-widest uppercase text-indigo-600">
+              ACCESS & TIMETABLE
+            </p>
+            <h2 className="text-base sm:text-lg font-black text-slate-900 mt-0.5">
+              交通アクセス・最寄り駅発車案内
+            </h2>
+          </div>
+          <a
+            href="https://maps.google.com/?q=北海道札幌南高等学校"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-bold transition-colors"
+          >
+            <span>Google マップで開く</span>
+            <ExternalLink className="w-3.5 h-3.5" />
+          </a>
+        </div>
+
+        <p className="text-xs sm:text-sm text-slate-600">
+          〒064-8611 札幌市中央区南18条西6丁目1番1号（駐車場はございませんので公共交通機関をご利用ください）
+        </p>
+
+        <TransitBoard />
+      </section>
+    </div>
+  );
+};
     </div>
   );
 };
