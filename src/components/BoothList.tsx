@@ -437,20 +437,6 @@ export const BoothList: React.FC<BoothListProps> = ({
         {/* Filters and Sort Dropdowns */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <div className="flex flex-wrap items-center gap-2">
-            {/* Building Filter */}
-            <select
-              value={selectedBuilding}
-              onChange={(e) => setSelectedBuilding(e.target.value)}
-              className="px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-bold text-slate-700 focus:ring-2 focus:ring-theme"
-            >
-              <option value="all">全校舎・エリア</option>
-              {buildings.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-
             {/* Congestion Filter */}
             <select
               value={selectedCongestionFilter}
