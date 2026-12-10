@@ -3,15 +3,22 @@ import { Train, Bus, TramFront, Clock, ExternalLink } from 'lucide-react';
 
 type TransitType = 'tram' | 'subway' | 'bus';
 
-// 通常の分文字列 ('05') または 行き先・系統を指定するオブジェクト
-type MinuteEntry = string | { m: string; dest?: string; route?: string };
+// 通常の分文字列 ('05') または 行き先・系統・表示形式を指定するオブジェクト
+type MinuteEntry =
+  | string
+  | {
+      m: string;
+      dest?: string;
+      route?: string;
+      omitBoundSuffix?: boolean; // true のとき「行」をつけない
+    };
 
-// 時間帯ごとの時刻表 (例: { 6: ['15', '25'], 9: [{ m: '04', dest: '自衛隊前' }] })
 type HourlyScheduleMap = Record<number, MinuteEntry[]>;
 
 interface DirectionSchedule {
   directionLabel: string;
   defaultDestination: string;
+  defaultOmitBoundSuffix?: boolean; // 通常便に「行」をつけない場合は true
   badgeColor: string;
   weekday: HourlyScheduleMap;
   weekend: HourlyScheduleMap;
@@ -33,8 +40,9 @@ const TRANSIT_DATA: TransitStation[] = [
     officialUrl: 'https://www.city.sapporo.jp/st/shiden/',
     directions: [
       {
-        directionLabel: '内回り循環（すすきの・西4丁目方面）',
-        defaultDestination: '循環',
+        directionLabel: '内回り（すすきの・西4丁目方面）',
+        defaultDestination: '循環（内回り）',
+        defaultOmitBoundSuffix: true,
         badgeColor: 'text-amber-400',
         weekday: {
           6: ['12', '33', '52'],
@@ -78,8 +86,9 @@ const TRANSIT_DATA: TransitStation[] = [
         }
       },
       {
-        directionLabel: '外回り循環（中央図書館・西線16条方面）',
-        defaultDestination: '循環',
+        directionLabel: '外回り（ロープウェイ入口・西15丁目方面）',
+        defaultDestination: '循環（外回り）',
+        defaultOmitBoundSuffix: true,
         badgeColor: 'text-emerald-400',
         weekday: {
           6: ['43'],
@@ -244,82 +253,76 @@ const TRANSIT_DATA: TransitStation[] = [
   },
   {
     id: 'bus',
-    name: '路線バス「南18条西6丁目」',
+    name: 'ＪＲ北海道バス「南18条西6丁目」',
     walkMinutes: '徒歩約2分',
-    officialUrl: 'https://www.jotetsu.co.jp/bus/',
+    officialUrl: 'https://www.jrhokkaidobus.com/',
     directions: [
       {
-        directionLabel: '循環啓55・56・65・66（啓明ターミナル方面）',
+        directionLabel: '啓明ターミナル方面（循環啓55・65）',
         defaultDestination: '啓明ターミナル',
         badgeColor: 'text-sky-400',
         weekday: {
-          6: [{ m: '58', route: '循環啓56' }],
           7: [
             { m: '16', route: '循環啓65' },
-            { m: '28', route: '循環啓56' },
             { m: '33', route: '循環啓55' },
-            { m: '38', route: '循環啓56' },
-            { m: '53', route: '循環啓55' },
-            { m: '53', route: '循環啓56' }
+            { m: '53', route: '循環啓55' }
           ],
           8: [
             { m: '10', route: '循環啓65' },
-            { m: '33', route: '循環啓55' },
-            { m: '38', route: '循環啓66' }
+            { m: '33', route: '循環啓55' }
           ],
-          9: [
-            { m: '25', route: '循環啓65' },
-            { m: '38', route: '循環啓56' }
-          ],
-          10: [
-            { m: '28', route: '循環啓55' },
-            { m: '43', route: '循環啓66' }
-          ],
-          11: [
-            { m: '20', route: '循環啓65' },
-            { m: '38', route: '循環啓56' }
-          ],
-          12: [
-            { m: '28', route: '循環啓55' },
-            { m: '38', route: '循環啓66' }
-          ],
+          9: [{ m: '25', route: '循環啓65' }],
+          10: [{ m: '28', route: '循環啓55' }],
+          11: [{ m: '20', route: '循環啓65' }],
+          12: [{ m: '28', route: '循環啓55' }],
           13: [{ m: '20', route: '循環啓65' }],
-          14: [
-            { m: '28', route: '循環啓55' },
-            { m: '38', route: '循環啓66' }
-          ],
-          15: [
-            { m: '20', route: '循環啓65' },
-            { m: '38', route: '循環啓56' }
-          ],
-          16: [
-            { m: '28', route: '循環啓55' },
-            { m: '38', route: '循環啓66' }
-          ],
-          17: [
-            { m: '20', route: '循環啓65' },
-            { m: '38', route: '循環啓56' }
-          ],
-          18: [
-            { m: '28', route: '循環啓55' },
-            { m: '38', route: '循環啓66' }
-          ],
+          14: [{ m: '28', route: '循環啓55' }],
+          15: [{ m: '20', route: '循環啓65' }],
+          16: [{ m: '28', route: '循環啓55' }],
+          17: [{ m: '20', route: '循環啓65' }],
+          18: [{ m: '28', route: '循環啓55' }],
           19: [{ m: '20', route: '循環啓65' }]
         },
         weekend: {
           7: [{ m: '16', route: '循環啓65' }],
-          8: [{ m: '08', route: '循環啓56' }],
           9: [{ m: '20', route: '循環啓65' }],
-          10: [{ m: '08', route: '循環啓66' }],
           11: [{ m: '20', route: '循環啓65' }],
-          12: [{ m: '08', route: '循環啓66' }],
           13: [{ m: '20', route: '循環啓65' }],
-          14: [{ m: '08', route: '循環啓66' }],
           15: [{ m: '20', route: '循環啓65' }],
-          16: [{ m: '08', route: '循環啓56' }],
           17: [{ m: '20', route: '循環啓65' }],
-          18: [{ m: '08', route: '循環啓66' }],
           19: [{ m: '16', route: '循環啓65' }]
+        }
+      },
+      {
+        directionLabel: '中島公園方面（循環啓56・66）',
+        defaultDestination: '中島公園方面',
+        defaultOmitBoundSuffix: true,
+        badgeColor: 'text-amber-400',
+        weekday: {
+          6: [{ m: '58', route: '循環啓56' }],
+          7: [
+            { m: '28', route: '循環啓56' },
+            { m: '38', route: '循環啓56' },
+            { m: '53', route: '循環啓56' }
+          ],
+          8: [{ m: '38', route: '循環啓66' }],
+          9: [{ m: '38', route: '循環啓56' }],
+          10: [{ m: '43', route: '循環啓66' }],
+          11: [{ m: '38', route: '循環啓56' }],
+          12: [{ m: '38', route: '循環啓66' }],
+          14: [{ m: '38', route: '循環啓66' }],
+          15: [{ m: '38', route: '循環啓56' }],
+          16: [{ m: '38', route: '循環啓66' }],
+          17: [{ m: '38', route: '循環啓56' }],
+          18: [{ m: '38', route: '循環啓66' }]
+        },
+        weekend: {
+          8: [{ m: '08', route: '循環啓56' }],
+          10: [{ m: '08', route: '循環啓66' }],
+          12: [{ m: '08', route: '循環啓66' }],
+          14: [{ m: '08', route: '循環啓66' }],
+          16: [{ m: '08', route: '循環啓56' }],
+          18: [{ m: '08', route: '循環啓66' }]
         }
       }
     ]
@@ -354,6 +357,7 @@ export const TransitBoard: React.FC = () => {
     const flattened: {
       timeStr: string;
       destination: string;
+      omitBoundSuffix: boolean;
       route?: string;
       diffMin: number;
     }[] = [];
@@ -364,10 +368,19 @@ export const TransitBoard: React.FC = () => {
 
       entries.forEach((entry) => {
         const minStr = typeof entry === 'string' ? entry : entry.m;
-        const destination =
-          typeof entry === 'string'
-            ? dir.defaultDestination
-            : entry.dest || dir.defaultDestination;
+        const hasCustomDest = typeof entry !== 'string' && Boolean(entry.dest);
+        const destination = hasCustomDest
+          ? (entry as { dest: string }).dest
+          : dir.defaultDestination;
+
+        // 個別行き先（例: 中央図書館前）が指定された場合は原則「行」をつける
+        const omitBoundSuffix =
+          typeof entry !== 'string' && entry.omitBoundSuffix !== undefined
+            ? entry.omitBoundSuffix
+            : hasCustomDest
+            ? false
+            : Boolean(dir.defaultOmitBoundSuffix);
+
         const route = typeof entry === 'string' ? undefined : entry.route;
 
         const m = Number(minStr);
@@ -378,6 +391,7 @@ export const TransitBoard: React.FC = () => {
           flattened.push({
             timeStr: `${String(h).padStart(2, '0')}:${minStr.padStart(2, '0')}`,
             destination,
+            omitBoundSuffix,
             route,
             diffMin
           });
@@ -509,7 +523,8 @@ export const TransitBoard: React.FC = () => {
                           <span
                             className={`text-xs sm:text-sm font-bold truncate ${dir.badgeColor}`}
                           >
-                            {dep.destination} 行
+                            {dep.destination}
+                            {dep.omitBoundSuffix ? '' : ' 行'}
                           </span>
                         </div>
 
