@@ -27,6 +27,11 @@ body,
   --theme-color: #1e293b;
 }
 
+::selection {
+  background-color: var(--theme-color);
+  color: #ffffff;
+}
+
 .bg-theme {
   background-color: var(--theme-color) !important;
   color: #ffffff !important;
