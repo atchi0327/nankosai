@@ -388,6 +388,9 @@ export default function App() {
     }
   }, [currentUser, settings.moduleVisibility]);
 
+    useEffect(() => {
+    safeSetItem('matsuri_festival_settings', JSON.stringify(settings));
+  
     const activeThemeHex = resolveThemeHex(settings.themeColor);
     document.documentElement.style.setProperty('--theme-color', activeThemeHex);
 
