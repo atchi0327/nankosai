@@ -142,7 +142,7 @@ export default function App() {
   const [favorites, setFavorites] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem('matsuri_favorites');
-      return saved ? JSON.parse(saved) : ['booth-1', 'booth-2'];
+      return saved ? JSON.parse(saved) : [];
     } catch {
       return ['booth-1', 'booth-2'];
     }
