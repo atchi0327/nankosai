@@ -121,6 +121,16 @@ export const HeaderMobile: React.FC<HeaderMobileProps> = ({
 
         {/* Right: Notifications & Auth icons */}
         <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setIsFeedbackOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-theme-soft hover:opacity-80 text-theme text-xs font-extrabold transition-all cursor-pointer shrink-0"
+            title="ご意見・不具合報告を送る"
+          >
+            <MessageSquarePlus className="w-4 h-4" />
+            <span className="hidden sm:inline">ご意見・不具合報告</span>
+            <span className="sm:hidden">意見・報告</span>
+          </button>
           {/* Notification Bell */}
           <button
             id="mobile-notifications-btn"
