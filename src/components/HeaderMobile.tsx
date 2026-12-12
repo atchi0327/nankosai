@@ -1,5 +1,5 @@
 import React from 'react';
-import { Menu, Bell, ShieldCheck, Store, Lock, KeyRound } from 'lucide-react';
+import { Menu, Bell, ShieldCheck, Store, Lock, KeyRound, MessageSquarePlus } from 'lucide-react';
 import { UserSession } from '../types';
 import { resolveThemeHex } from '../utils/themeColors';
 
