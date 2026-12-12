@@ -2,7 +2,7 @@ import React from 'react';
 import { MessageSquarePlus, X, ExternalLink, ImagePlus } from 'lucide-react';
 
 // ▼ ここにGoogleフォームのURLを貼り付けてください（?embedded=true は不要です）
-const GOOGLE_FORM_URL = 'https://docs.google.com/forms/d/e/ここにフォームID/viewform';
+const GOOGLE_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdQV1rZpLgAzrZrJ7ZBlyXnw4Q5NR1LYNS_9h7LTotBgtv_6A/viewform?usp=dialog';
 
 interface FeedbackModalProps {
   isOpen: boolean;
