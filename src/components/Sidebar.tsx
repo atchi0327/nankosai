@@ -15,7 +15,8 @@ import {
   X,
   Sliders,
   PanelLeftClose,
-  PanelLeft
+  PanelLeft,
+  MessageSquarePlus
 } from 'lucide-react';
 import { UserSession, FestivalSettings } from '../types';
 import { StaffConsoleTab } from './StaffConsoleModal';
