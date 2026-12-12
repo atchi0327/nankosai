@@ -17,7 +17,7 @@ interface FeedbackModalProps {
     pageInfo: string;
   }) => Promise<void> | void;
   /** Googleフォーム等の外部URLを使う場合に指定 */
-  externalFormUrl?: string;
+  externalFormUrl?: https://docs.google.com/forms/d/e/1FAIpQLSdQV1rZpLgAzrZrJ7ZBlyXnw4Q5NR1LYNS_9h7LTotBgtv_6A/viewform?usp=dialog;
 }
 
 export const FeedbackModal: React.FC<FeedbackModalProps> = ({
