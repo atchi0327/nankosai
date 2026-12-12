@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   Home,
   Flame,
@@ -21,9 +21,7 @@ import {
 import { UserSession, FestivalSettings } from '../types';
 import { StaffConsoleTab } from './StaffConsoleModal';
 import { resolveThemeHex } from '../utils/themeColors';
-
-export const Sidebar: React.FC<SidebarProps> = ({ ... }) => {
-  const [isFeedbackOpen, setIsFeedbackOpen] = useState(false); // ← この1行を追加
+import { FeedbackModal } from './FeedbackModal';
 
 export type NavTabId = 'home' | 'booths' | 'map' | 'schedule' | 'lost' | 'bulletin' | 'stamps';
 
@@ -64,6 +62,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   stampCollectedCount = 0,
   totalStampCount = 0
 }) => {
+  const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const touchStartXRef = useRef<number | null>(null);
   const touchStartYRef = useRef<number | null>(null);
 
@@ -148,7 +147,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
       description: 'QRスポット巡り',
       icon: Award,
       badge: totalStampCount > 0 ? `${stampCollectedCount}/${totalStampCount}` : undefined,
-      badgeColor: stampCollectedCount === totalStampCount && totalStampCount > 0 ? 'bg-emerald-500 text-white' : 'bg-amber-400 text-slate-900',
+      badgeColor:
+        stampCollectedCount === totalStampCount && totalStampCount > 0
+          ? 'bg-emerald-500 text-white'
+          : 'bg-amber-400 text-slate-900',
       isLocked: vis.stampRally === false
     }
   ];
@@ -284,20 +286,30 @@ export const Sidebar: React.FC<SidebarProps> = ({
             );
           })}
         </nav>
-        
-        <button
-          type="button"
-          onClick={() => setIsFeedbackOpen(true)}
-          className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/15 active:scale-[0.99] text-white text-xs sm:text-sm font-bold transition-all cursor-pointer"
-        >
-          <MessageSquarePlus className="w-4 h-4 text-sky-400 shrink-0" />
-          <span>ご意見・不具合報告</span>
-        </button>
-        
-        {/* Notifications & Login Quick Access */}
-        <div className="p-2 sm:p-3 space-y-2">
+
+        {/* Feedback, Notifications & Login Quick Access */}
+        <div className="p-2 sm:p-3 space-y-2 border-t border-white/10">
+          {/* Feedback Button */}
+          <button
+            type="button"
+            onClick={() => {
+              onCloseMobile();
+              setIsFeedbackOpen(true);
+            }}
+            title={isCollapsedDesktop ? 'ご意見・不具合報告' : undefined}
+            className={`w-full flex items-center ${
+              isCollapsedDesktop ? 'justify-center p-2.5' : 'justify-between px-3.5 py-2.5'
+            } rounded-xl bg-white/10 hover:bg-white/15 active:scale-[0.99] text-slate-200 text-xs font-bold transition-all cursor-pointer`}
+          >
+            <div className="flex items-center gap-2">
+              <MessageSquarePlus className="w-4 h-4 text-sky-400 shrink-0" />
+              {!isCollapsedDesktop && <span>ご意見・不具合報告</span>}
+            </div>
+          </button>
+
           {/* Notifications Button */}
           <button
+            type="button"
             onClick={() => {
               onOpenNotifications();
               onCloseMobile();
@@ -305,7 +317,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             title={isCollapsedDesktop ? '緊急・運営お知らせ' : undefined}
             className={`w-full flex items-center ${
               isCollapsedDesktop ? 'justify-center p-2.5' : 'justify-between px-3.5 py-2.5'
-            } rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-bold transition-all relative`}
+            } rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-bold transition-all relative cursor-pointer`}
           >
             <div className="flex items-center gap-2">
               <Bell className="w-4 h-4 text-amber-400 shrink-0" />
@@ -419,11 +431,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </p>
           </div>
         )}
+      </aside>
+
+      {/* Googleフォーム埋め込みモーダル（asideの外側に配置） */}
       <FeedbackModal
         isOpen={isFeedbackOpen}
         onClose={() => setIsFeedbackOpen(false)}
       />
-    </aside>
     </>
   );
 };
