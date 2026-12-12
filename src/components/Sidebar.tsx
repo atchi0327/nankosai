@@ -22,6 +22,9 @@ import { UserSession, FestivalSettings } from '../types';
 import { StaffConsoleTab } from './StaffConsoleModal';
 import { resolveThemeHex } from '../utils/themeColors';
 
+export const Sidebar: React.FC<SidebarProps> = ({ ... }) => {
+  const [isFeedbackOpen, setIsFeedbackOpen] = useState(false); // ← この1行を追加
+
 export type NavTabId = 'home' | 'booths' | 'map' | 'schedule' | 'lost' | 'bulletin' | 'stamps';
 
 interface SidebarProps {
@@ -284,10 +287,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
         
         <button
           type="button"
-          onClick={() => onOpenFeedback()}
-          className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-700 hover:bg-theme-soft hover:text-theme transition-colors cursor-pointer"
+          onClick={() => setIsFeedbackOpen(true)}
+          className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/15 active:scale-[0.99] text-white text-xs sm:text-sm font-bold transition-all cursor-pointer"
         >
-          <MessageSquarePlus className="w-4 h-4 text-theme shrink-0" />
+          <MessageSquarePlus className="w-4 h-4 text-sky-400 shrink-0" />
           <span>ご意見・不具合報告</span>
         </button>
         
@@ -416,7 +419,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </p>
           </div>
         )}
-      </aside>
+      <FeedbackModal
+        isOpen={isFeedbackOpen}
+        onClose={() => setIsFeedbackOpen(false)}
+      />
+    </aside>
     </>
   );
 };
