@@ -280,7 +280,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
             );
           })}
         </nav>
-
+        
+        <button
+          type="button"
+          onClick={() => onOpenFeedback()}
+          className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-700 hover:bg-theme-soft hover:text-theme transition-colors cursor-pointer"
+        >
+          <MessageSquarePlus className="w-4 h-4 text-theme shrink-0" />
+          <span>ご意見・不具合報告</span>
+        </button>
+        
         {/* Notifications & Login Quick Access */}
         <div className="p-2 sm:p-3 space-y-2">
           {/* Notifications Button */}
