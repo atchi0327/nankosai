@@ -17,6 +17,8 @@ const env = (import.meta as unknown as { env: Record<string, string | undefined>
 const supabaseUrl = env.VITE_SUPABASE_URL || 'https://bdbohyllnodabjxiwbei.supabase.co';
 const supabaseAnonKey = env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_qYW6FirAbWqN0-wo8GDy8g_Y2k7ukuD';
 
+export const STORAGE_BUCKET_NAME = 'festival-images';
+
 export const isSupabaseConfigured = (): boolean => {
   return Boolean(
     supabaseUrl &&
@@ -39,6 +41,208 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured()
     })
   : null;
 
+// ==========================================
+// SUPABASE STORAGE IMAGE UPLOAD & COMPRESSION
+// ==========================================
+
+/**
+ * File または Base64文字列(data:image/...) を自動リサイズ・軽量WebP圧縮し、
+ * Supabase Storage にアップロードして公開URLを返す
+ */
+export async function uploadImageToStorage(
+  source: File | string,
+  folder: 'booths' | 'settings' | 'bulletin' | 'lost' | 'general' = 'general',
+  maxWidth = 800
+): Promise<string> {
+  if (!supabase) {
+    throw new Error('Supabaseが初期化されていません');
+  }
+
+  // すでに通常のURL（https://... や /...）ならそのまま返す
+  if (typeof source === 'string' && !source.startsWith('data:image/')) {
+    return source;
+  }
+
+  const { blob, ext, contentType } = await compressToOptimizedImage(source, maxWidth, 0.82);
+  const fileName = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+
+  const { error: uploadError } = await supabase.storage
+    .from(STORAGE_BUCKET_NAME)
+    .upload(fileName, blob, {
+      contentType,
+      cacheControl: '31536000',
+      upsert: false
+    });
+
+  if (uploadError) {
+    throw new Error(`Storageアップロードエラー: ${uploadError.message}`);
+  }
+
+  const { data } = supabase.storage
+    .from(STORAGE_BUCKET_NAME)
+    .getPublicUrl(fileName);
+
+  return data.publicUrl;
+}
+
+/**
+ * Canvasで指定幅以下にリサイズし、軽量なWebP Blobへ変換する
+ */
+function compressToOptimizedImage(
+  source: File | string,
+  maxWidth: number,
+  quality: number
+): Promise<{ blob: Blob; ext: string; contentType: string }> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const isFile = typeof source !== 'string';
+    const objectUrl = isFile ? URL.createObjectURL(source) : source;
+
+    img.onload = () => {
+      if (isFile) URL.revokeObjectURL(objectUrl);
+
+      let { width, height } = img;
+      if (width > maxWidth) {
+        height = Math.round((height * maxWidth) / width);
+        width = maxWidth;
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        reject(new Error('Canvasコンテキストの取得に失敗しました'));
+        return;
+      }
+
+      ctx.drawImage(img, 0, 0, width, height);
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) {
+            reject(new Error('画像のBlob変換に失敗しました'));
+            return;
+          }
+          const actualType = blob.type || 'image/webp';
+          const ext = actualType.includes('webp')
+            ? 'webp'
+            : actualType.includes('png')
+            ? 'png'
+            : 'jpg';
+          resolve({ blob, ext, contentType: actualType });
+        },
+        'image/webp',
+        quality
+      );
+    };
+
+    img.onerror = () => {
+      if (isFile) URL.revokeObjectURL(objectUrl);
+      reject(new Error('画像の読み込みに失敗しました'));
+    };
+
+    img.src = objectUrl;
+  });
+}
+
+/**
+ * オブジェクト内の data:image/... 文字列を再帰的に検出し、Storageの公開URLへ自動置換する
+ */
+async function replaceBase64WithStorageUrls<T>(
+  input: T,
+  folder: 'booths' | 'settings' | 'bulletin' | 'lost' | 'general',
+  maxWidth = 800
+): Promise<T> {
+  if (!supabase || input === null || input === undefined) return input;
+
+  if (typeof input === 'string') {
+    if (input.startsWith('data:image/')) {
+      try {
+        return (await uploadImageToStorage(input, folder, maxWidth)) as unknown as T;
+      } catch (err) {
+        console.warn('Storage自動変換をスキップ（元のデータを維持）:', err);
+        return input;
+      }
+    }
+    return input;
+  }
+
+  if (Array.isArray(input)) {
+    const converted = await Promise.all(
+      input.map((item) => replaceBase64WithStorageUrls(item, folder, maxWidth))
+    );
+    return converted as unknown as T;
+  }
+
+  if (typeof input === 'object') {
+    const result: Record<string, any> = {};
+    for (const [key, value] of Object.entries(input)) {
+      result[key] = await replaceBase64WithStorageUrls(value, folder, maxWidth);
+    }
+    return result as T;
+  }
+
+  return input;
+}
+
+/**
+ * DB内に残っている既存のBase64画像を一括でSupabase Storageへ移行する
+ */
+export async function migrateExistingBase64ToStorage(
+  onProgress?: (message: string) => void
+): Promise<{ migratedBooths: number; migratedSettings: boolean; errors: string[] }> {
+  const errors: string[] = [];
+  let migratedBooths = 0;
+  let migratedSettings = false;
+
+  if (!supabase) {
+    return { migratedBooths: 0, migratedSettings: false, errors: ['Supabase未接続'] };
+  }
+
+  // 1. booths テーブルの移行
+  onProgress?.('ブース画像をチェック中...');
+  const booths = await loadBoothsFromSupabase();
+  if (booths) {
+    for (const booth of booths) {
+      if (booth.logoUrl && booth.logoUrl.startsWith('data:image/')) {
+        try {
+          onProgress?.(`移行中: ${booth.name || booth.id}`);
+          const publicUrl = await uploadImageToStorage(booth.logoUrl, 'booths', 600);
+          const ok = await saveBoothToSupabase({ ...booth, logoUrl: publicUrl });
+          if (ok) {
+            migratedBooths++;
+          } else {
+            errors.push(`${booth.name}: DB更新に失敗`);
+          }
+        } catch (err: any) {
+          errors.push(`${booth.name}: ${err.message}`);
+        }
+      }
+    }
+  }
+
+  // 2. festival_settings テーブルの移行（ロゴやマップ画像など）
+  onProgress?.('全体設定の画像をチェック中...');
+  const settings = await loadFestivalSettingsFromSupabase();
+  if (settings && JSON.stringify(settings).includes('data:image/')) {
+    try {
+      const updatedSettings = await replaceBase64WithStorageUrls(settings, 'settings', 1400);
+      const ok = await saveFestivalSettingsToSupabase(updatedSettings);
+      if (ok) {
+        migratedSettings = true;
+      } else {
+        errors.push('全体設定のDB更新に失敗');
+      }
+    } catch (err: any) {
+      errors.push(`全体設定: ${err.message}`);
+    }
+  }
+
+  onProgress?.('移行処理が完了しました');
+  return { migratedBooths, migratedSettings, errors };
+}
+
 /**
  * Format raw database timestamp into friendly Japanese date & time
  * E.g., "8/31 14:30" or "8/30 18:15" so Day 1 and Day 2 announcements never mix up!
@@ -51,7 +255,6 @@ export function formatTimestampDisplay(raw: string | undefined | null): string {
   try {
     const d = new Date(raw);
     if (isNaN(d.getTime())) {
-      // If it's already HH:mm or similar, return as is
       return raw;
     }
     const month = d.getMonth() + 1;
@@ -275,6 +478,7 @@ export function subscribeToSupabaseAuth(onUserChange: (user: UserSession | null)
     return null;
   }
 }
+
 /**
  * Authenticate with Email / ID & Password via Supabase Auth with intelligent role mapping
  */
@@ -288,7 +492,6 @@ export async function authenticateWithSupabaseOrLocal(
   const cleanId = emailOrId.trim().toLowerCase();
   const cleanPass = passcode.trim();
 
-  // If email provided or Supabase configured, authenticate directly via Supabase Auth API
   if (supabase) {
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
@@ -333,7 +536,6 @@ export async function authenticateWithSupabaseOrLocal(
     }
   }
 
-  // If custom accounts in settings have non-empty matching password
   const matchedAccount = accounts.find((a) => a.emailOrId.toLowerCase() === cleanId);
   if (matchedAccount && matchedAccount.password && matchedAccount.password === cleanPass) {
     return {
@@ -357,7 +559,6 @@ export async function authenticateWithSupabaseOrLocal(
     error: '認証に失敗しました。Supabase Authenticationに登録されたメールアドレスとパスワードを入力してください。'
   };
 }
-
 
 // ==========================================
 // BOOTHS SYNC & REALTIME
@@ -387,9 +588,19 @@ export async function loadBoothsFromSupabase(): Promise<Booth[] | null> {
 export async function saveBoothToSupabase(booth: Booth): Promise<boolean> {
   if (!supabase) return false;
   try {
+    // Base64画像が含まれていれば自動でStorageへアップロードして公開URLに変換
+    let resolvedLogoUrl = booth.logoUrl || null;
+    if (resolvedLogoUrl && resolvedLogoUrl.startsWith('data:image/')) {
+      try {
+        resolvedLogoUrl = await uploadImageToStorage(resolvedLogoUrl, 'booths', 600);
+      } catch (uploadErr) {
+        console.warn('ロゴのStorage自動アップロード失敗（Base64のまま保存します）:', uploadErr);
+      }
+    }
+
     const payload = {
       ...booth,
-      logoUrl: booth.logoUrl || null,
+      logoUrl: resolvedLogoUrl,
       sns: booth.sns ?? null
     };
     const { error } = await supabase
@@ -446,9 +657,10 @@ export async function loadTimelineFromSupabase(): Promise<TimelineEvent[] | null
 export async function saveTimelineEventToSupabase(event: TimelineEvent): Promise<boolean> {
   if (!supabase) return false;
   try {
+    const convertedEvent = await replaceBase64WithStorageUrls(event, 'general', 800);
     const payload = {
-      ...event,
-      sns: event.sns ?? null
+      ...convertedEvent,
+      sns: convertedEvent.sns ?? null
     };
     const { error } = await supabase
       .from('timeline_events')
@@ -498,9 +710,10 @@ export async function loadBulletinPostsFromSupabase(): Promise<BulletinPost[] | 
 export async function saveBulletinPostToSupabase(post: BulletinPost): Promise<boolean> {
   if (!supabase) return false;
   try {
+    const convertedPost = await replaceBase64WithStorageUrls(post, 'bulletin', 1000);
     const { error } = await supabase
       .from('bulletin_posts')
-      .upsert(post, { onConflict: 'id' });
+      .upsert(convertedPost, { onConflict: 'id' });
     if (error) throw error;
     return true;
   } catch (err) {
@@ -546,9 +759,10 @@ export async function loadLostItemsFromSupabase(): Promise<LostItem[] | null> {
 export async function saveLostItemToSupabase(item: LostItem): Promise<boolean> {
   if (!supabase) return false;
   try {
+    const convertedItem = await replaceBase64WithStorageUrls(item, 'lost', 800);
     const { error } = await supabase
       .from('lost_items')
-      .upsert(item, { onConflict: 'id' });
+      .upsert(convertedItem, { onConflict: 'id' });
     if (error) throw error;
     return true;
   } catch (err) {
@@ -766,9 +980,14 @@ export const loadSettingsFromSupabase = loadFestivalSettingsFromSupabase;
 export async function saveFestivalSettingsToSupabase(settings: FestivalSettings): Promise<boolean> {
   if (!supabase) return false;
   try {
+    // 設定内の画像（logoUrl・校内マップ画像など）も自動でStorageへアップロード
+    const convertedSettings = await replaceBase64WithStorageUrls(settings, 'settings', 1400);
     const { error } = await supabase
       .from('festival_settings')
-      .upsert({ id: 'main', settings, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+      .upsert(
+        { id: 'main', settings: convertedSettings, updated_at: new Date().toISOString() },
+        { onConflict: 'id' }
+      );
     if (error) throw error;
     return true;
   } catch (err) {
@@ -854,11 +1073,7 @@ export function subscribeToFestivalRealtime(callbacks: {
       const settings = await loadFestivalSettingsFromSupabase();
       if (settings) callbacks.onSettingsChange?.(settings);
     })
-    .subscribe((status) => {
-      if (status === 'SUBSCRIBED') {
-        syncAll();
-      }
-    });
+    .subscribe();
 
   // スマホでタブ切り替え・スリープ復帰した瞬間に最新データを自動取得
   const handleVisibilityChange = () => {
