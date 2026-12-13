@@ -225,6 +225,8 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   // Menu Item creation inside booth
   const [instagramUrl, setInstagramUrl] = useState('');
   const [twitterUrl, setTwitterUrl] = useState('');
+  const [websiteUrl, setWebsiteUrl] = useState(''); // ← 追加（編集用）
+  const [newBoothWebsiteUrl, setNewBoothWebsiteUrl] = useState(''); // ← 追加（新規作成用）
   const [newMenuName, setNewMenuName] = useState('');
   const [newMenuPrice, setNewMenuPrice] = useState('');
   const [newMenuAllergensText, setNewMenuAllergensText] = useState('');
@@ -610,22 +612,23 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
 
   // 選択中のブースが変わったらフォーム入力欄へデータを反映
   useEffect(() => {
-    if (!currentBooth) return;
-    setCongestion(currentBooth.congestion);
-    setStatusMessage(currentBooth.statusMessage || '');
-    setEditBoothCategory(currentBooth.category || '屋台');
-    setDescriptionText(currentBooth.description || '');
-    setMenuItems(currentBooth.menuItems || []);
-    setHighlightsText((currentBooth.menuOrHighlights || []).join(', '));
-    setEditingMenuId(null);
-    setLogoUrl(currentBooth.logoUrl);
-    setLogoIcon(currentBooth.logoIcon || '🎪');
-    setHasStamp(Boolean(currentBooth.hasStamp));
-    setInstagramUrl(currentBooth.sns?.instagram || '');
-    setTwitterUrl(currentBooth.sns?.twitter || '');
-    setPinFloor(currentBooth.floor || 1);
-    setPinCoords(currentBooth.mapCoordinates);
-  }, [currentBooth?.id, isOpen]);
+  if (!currentBooth) return;
+  setCongestion(currentBooth.congestion);
+  setStatusMessage(currentBooth.statusMessage || '');
+  setEditBoothCategory(currentBooth.category || '屋台');
+  setDescriptionText(currentBooth.description || '');
+  setMenuItems(currentBooth.menuItems || []);
+  setHighlightsText((currentBooth.menuOrHighlights || []).join(', '));
+  setEditingMenuId(null);
+  setLogoUrl(currentBooth.logoUrl);
+  setLogoIcon(currentBooth.logoIcon || '🎪');
+  setHasStamp(Boolean(currentBooth.hasStamp));
+  setInstagramUrl(currentBooth.sns?.instagram || '');
+  setTwitterUrl(currentBooth.sns?.twitter || '');
+  setWebsiteUrl(currentBooth.sns?.website || ''); // ← 追加
+  setPinFloor(currentBooth.floor || 1);
+  setPinCoords(currentBooth.mapCoordinates);
+}, [currentBooth?.id, isOpen]);
 
   // 選択中のステージが変わったらフォームへ反映
   useEffect(() => {
@@ -702,35 +705,43 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     );
   }
 
-  // --- Handlers for Booth management ---
-  const handleSaveBooth = () => {
-    if (!currentBooth) return;
-    const parsedHighlights = highlightsText
-      .split(/[,、]/)
-      .map((s) => s.trim())
-      .filter(Boolean);
+  // 3. 保存ハンドラー（handleSaveBooth）
+const handleSaveBooth = () => {
+  if (!currentBooth) return;
+  const parsedHighlights = highlightsText
+    .split(/[,、]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
 
-    const ig = instagramUrl.trim();
-    const tw = twitterUrl.trim();
+  const ig = instagramUrl.trim();
+  const tw = twitterUrl.trim();
+  const web = websiteUrl.trim();
 
-    onUpdateBooth(currentBooth.id, {
-      category: editBoothCategory,
-      congestion,
-      statusMessage: statusMessage.trim() || '混雑状況を更新しました',
-      description: descriptionText.trim(),
-      menuOrHighlights: parsedHighlights,
-      menuItems,
-      logoUrl: logoUrl || '',
-      logoIcon,
-      hasStamp,
-      floor: pinFloor,
-      mapCoordinates: pinCoords,
-      sns: ig || tw ? { instagram: ig || undefined, twitter: tw || undefined } : undefined
-    });
+  onUpdateBooth(currentBooth.id, {
+    category: editBoothCategory,
+    congestion,
+    statusMessage: statusMessage.trim() || '混雑状況を更新しました',
+    description: descriptionText.trim(),
+    menuOrHighlights: parsedHighlights,
+    menuItems,
+    logoUrl: logoUrl || '',
+    logoIcon,
+    hasStamp,
+    floor: pinFloor,
+    mapCoordinates: pinCoords,
+    sns:
+      ig || tw || web
+        ? {
+            instagram: ig || undefined,
+            twitter: tw || undefined,
+            website: web || undefined
+          }
+        : undefined
+  });
 
-    setBoothSaveSuccess('ブース情報（ジャンル・混雑・スタンプ設定・ロゴ）を保存しました');
-    setTimeout(() => setBoothSaveSuccess(''), 2500);
-  };
+  setBoothSaveSuccess('ブース情報（ジャンル・混雑・スタンプ設定・ロゴ・リンク）を保存しました');
+  setTimeout(() => setBoothSaveSuccess(''), 2500);
+};
 
   const handleToggleSoldOut = (menuId: string) => {
     const updated = menuItems.map((m) =>
@@ -864,44 +875,48 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     }
   };
 
-  const handleCreateBooth = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newBoothName.trim() || !onAddNewBooth) return;
+  // 4. 新規ブース作成ハンドラー（handleCreateBooth）
+const handleCreateBooth = (e: React.FormEvent) => {
+  e.preventDefault();
+  if (!newBoothName.trim() || !onAddNewBooth) return;
 
-    const newBooth: Booth = {
-      id: `booth-${Date.now()}`,
-      name: newBoothName.trim(),
-      organization: newBoothOrg.trim() || '有志団体',
-      category: newBoothCategory,
-      buildingId: 'building-1',
-      floor: newBoothFloor,
-      locationName: newBoothLocation.trim() || `${newBoothFloor}F`,
-      mapCoordinates: newBoothPinCoords,
-      description: newBoothDesc.trim(),
-      menuOrHighlights: newBoothHighlights
-        .split(/[,、]/)
-        .map((s) => s.trim())
-        .filter(Boolean),
-      menuItems: [],
-      logoIcon: '🎪',
-      congestion: 'vacant',
-      statusMessage: 'オープンしました！ぜひお越しください！',
-      lastUpdated: new Date().toISOString(),
-      hasStamp: newBoothHasStamp,
-      stampSecretCode: `ST-${Math.floor(1000 + Math.random() * 9000)}`,
-      favoriteCount: 0
-    };
+  const web = newBoothWebsiteUrl.trim();
 
-    onAddNewBooth(newBooth);
-    setSelectedBoothId(newBooth.id);
-    setNewBoothName('');
-    setNewBoothOrg('');
-    setNewBoothLocation('');
-    setNewBoothHighlights('');
-    setNewBoothHasStamp(false);
-    setIsCreatingBooth(false);
-    soundManager.playSuccess();
+  const newBooth: Booth = {
+    id: `booth-${Date.now()}`,
+    name: newBoothName.trim(),
+    organization: newBoothOrg.trim() || '有志団体',
+    category: newBoothCategory,
+    buildingId: 'building-1',
+    floor: newBoothFloor,
+    locationName: newBoothLocation.trim() || `${newBoothFloor}F`,
+    mapCoordinates: newBoothPinCoords,
+    description: newBoothDesc.trim(),
+    menuOrHighlights: newBoothHighlights
+      .split(/[,、]/)
+      .map((s) => s.trim())
+      .filter(Boolean),
+    menuItems: [],
+    logoIcon: '🎪',
+    congestion: 'vacant',
+    statusMessage: 'オープンしました！ぜひお越しください！',
+    lastUpdated: new Date().toISOString(),
+    hasStamp: newBoothHasStamp,
+    stampSecretCode: `ST-${Math.floor(1000 + Math.random() * 9000)}`,
+    favoriteCount: 0,
+    sns: web ? { website: web } : undefined // ← 新規作成時のURL反映
   };
+
+  onAddNewBooth(newBooth);
+  setSelectedBoothId(newBooth.id);
+  setNewBoothName('');
+  setNewBoothOrg('');
+  setNewBoothLocation('');
+  setNewBoothHighlights('');
+  setNewBoothWebsiteUrl(''); // ← リセット追加
+  setNewBoothHasStamp(false);
+  setIsCreatingBooth(false);
+};
 
   const handleDeleteCurrentBooth = () => {
     if (!currentBooth || !onDeleteBooth) return;
@@ -2163,6 +2178,19 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                       onChange={(e) => setTwitterUrl(e.target.value)}
                       placeholder="https://x.com/..."
                       className="w-full px-3 py-2 bg-white rounded-xl text-xs font-bold text-slate-800"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold text-slate-600 flex items-center gap-1.5 mb-1">
+                      <Link2 className="w-3.5 h-3.5 text-slate-500" />
+                      <span>その他URL（公式Web・オンライン注文・予約サイトなど）</span>
+                    </label>
+                    <input
+                      type="url"
+                      value={websiteUrl}
+                      onChange={(e) => setWebsiteUrl(e.target.value)}
+                      placeholder="https://example.com"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-theme"
                     />
                   </div>
                 </div>
