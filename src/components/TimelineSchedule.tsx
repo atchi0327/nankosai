@@ -224,36 +224,6 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
         </div>
       </div>
 
-      {/* Venue Status Banner (Paused / Auto Schedule) */}
-      {(() => {
-        const activeMode =
-          selectedVenue === 'gym1'
-            ? settings?.gymOperationMode
-            : settings?.hallOperationMode;
-        const venueTitle =
-          selectedVenue === 'gym1'
-            ? settings?.gymCustomName || '第1体育館'
-            : settings?.hallCustomName || '1Fホール（ストリートパフォーマンス）';
-
-        if (activeMode === 'paused') {
-          return (
-            <div className="p-3.5 rounded-2xl bg-red-50 text-red-900 text-xs sm:text-sm font-black flex items-center gap-2.5">
-              <AlertTriangle className="w-5 h-5 text-red-600 shrink-0" />
-              <span>現在「{venueTitle}」のステージ進行は一時停止中です。再開まで今しばらくお待ちください。</span>
-            </div>
-          );
-        }
-        if (activeMode === 'auto_schedule') {
-          return (
-            <div className="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold flex items-center gap-2">
-              <Clock className="w-4 h-4 text-theme shrink-0" />
-              <span>「{venueTitle}」は現在、定刻スケジュール通りに自動進行しています。</span>
-            </div>
-          );
-        }
-        return null;
-      })()}
-
       {/* 3. SEARCH & CATEGORY PILLS */}
       <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
         {/* Fuzzy Search Input */}
