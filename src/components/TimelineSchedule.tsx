@@ -158,42 +158,44 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
   }, [timeline, selectedDay, selectedVenue, selectedCategory, onlyMySchedule, myScheduleIds, searchQuery, settings]);
 
   return (
-    <div className="space-y-5 animate-fade-in">
-      {/* 1. DAY SWITCHER & CURRENTLY IN-PROGRESS QUICK JUMP */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="inline-flex p-1 rounded-2xl bg-slate-200/70">
-          <button
-            onClick={() => setSelectedDay(1)}
-            className={`px-5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${
-              selectedDay === 1
-                ? `${theme.primaryBg} text-white shadow-xs`
-                : 'text-slate-700 hover:text-slate-900'
-            }`}
-          >
-            1日目（{day1DateText}）
-          </button>
-          <button
-            onClick={() => setSelectedDay(2)}
-            className={`px-5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${
-              selectedDay === 2
-                ? `${theme.primaryBg} text-white shadow-xs`
-                : 'text-slate-700 hover:text-slate-900'
-            }`}
-          >
-            2日目（{day2DateText}）
-          </button>
-        </div>
-
-        {/* Live Broadcast Indicator */}
-        {currentInProgressEvent && (
-          <div className="flex items-center gap-2 bg-red-50 px-3.5 py-1.5 rounded-xl text-xs font-black text-red-700">
+    <div className="space-y-3 sm:space-y-4 animate-fade-in">
+      {/* Live Broadcast Indicator */}
+      {currentInProgressEvent && (
+        <div className="flex justify-end">
+          <div className="inline-flex items-center gap-2 bg-red-50 px-3.5 py-1.5 rounded-xl text-xs font-black text-red-700">
             <span className="flex h-2 w-2 relative">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-red-600"></span>
             </span>
             <span>現在開演中：{currentInProgressEvent.title}</span>
           </div>
-        )}
+        </div>
+      )}
+
+      {/* 1. DAY SWITCHER (場所選択と同じ幅・デザインに統一) */}
+      <div className="w-full bg-white rounded-2xl p-1.5 shadow-xs">
+        <div className="grid grid-cols-2 gap-1.5">
+          <button
+            onClick={() => setSelectedDay(1)}
+            className={`py-2.5 px-3 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer ${
+              selectedDay === 1
+                ? `${theme.primaryBg} text-white shadow-xs`
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            1日目（{day1DateText}）
+          </button>
+          <button
+            onClick={() => setSelectedDay(2)}
+            className={`py-2.5 px-3 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer ${
+              selectedDay === 2
+                ? `${theme.primaryBg} text-white shadow-xs`
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            2日目（{day2DateText}）
+          </button>
+        </div>
       </div>
 
       {/* 2. RECTANGULAR VENUE SEGMENTED CONTROL */}
