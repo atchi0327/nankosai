@@ -373,6 +373,13 @@ export const TransitBoard: React.FC = () => {
           ? (entry as { dest: string }).dest
           : dir.defaultDestination;
 
+        const omitBoundSuffix =
+          typeof entry !== 'string' && entry.omitBoundSuffix !== undefined
+            ? entry.omitBoundSuffix
+            : hasCustomDest
+            ? false
+            : Boolean(dir.defaultOmitBoundSuffix);
+
         const route = typeof entry === 'string' ? undefined : entry.route;
 
         const m = Number(minStr);
