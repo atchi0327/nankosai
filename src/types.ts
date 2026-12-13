@@ -25,6 +25,7 @@ export interface BoothSNS {
   instagram?: string;
   twitter?: string;
   website?: string;
+  website?: string; // ← 追加（公式HP・オンライン注文・予約サイトなど）
 }
 
 export interface Booth {
