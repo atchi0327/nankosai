@@ -10,7 +10,7 @@ type MinuteEntry =
       m: string;
       dest?: string;
       route?: string;
-      omitBoundSuffix?: boolean; // true のとき「行」をつけない
+      omitBoundSuffix?: true; // true のとき「行」をつけない
     };
 
 type HourlyScheduleMap = Record<number, MinuteEntry[]>;
