@@ -49,7 +49,8 @@ import {
   ToggleRight,
   Edit3,
   Play,
-  Square
+  Square,
+  Link2
 } from 'lucide-react';
 import { soundManager } from '../utils/soundEffects';
 import { decorEmoji } from '../utils/themeColors';
@@ -77,6 +78,9 @@ interface StaffConsoleModalProps {
   onUpdateBooth: (
     boothId: string,
     updates: {
+      name?: string;
+      organization?: string;
+      locationName?: string;
       category?: BoothCategory;
       congestion?: CongestionLevel;
       statusMessage?: string;
@@ -91,6 +95,7 @@ interface StaffConsoleModalProps {
       sns?: {
         instagram?: string;
         twitter?: string;
+        website?: string;
       };
     }
   ) => void;
@@ -213,20 +218,33 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   const [hasStamp, setHasStamp] = useState<boolean>(false);
   const [boothSaveSuccess, setBoothSaveSuccess] = useState<string>('');
 
-  // Admin New Booth Creation
+  // Edit Booth Basic Info
+  const [editBoothName, setEditBoothName] = useState('');
+  const [editBoothOrg, setEditBoothOrg] = useState('');
+  const [editBoothLocation, setEditBoothLocation] = useState('');
+
+  // Admin New Booth Creation (編集フォームと全項目統一)
+  const newFileInputRef = useRef<HTMLInputElement>(null);
   const [isCreatingBooth, setIsCreatingBooth] = useState(false);
   const [newBoothName, setNewBoothName] = useState('');
   const [newBoothOrg, setNewBoothOrg] = useState('');
   const [newBoothCategory, setNewBoothCategory] = useState<BoothCategory>('屋台');
   const [newBoothLocation, setNewBoothLocation] = useState('');
-  const [newBoothDesc] = useState('');
+  const [newBoothCongestion, setNewBoothCongestion] = useState<CongestionLevel>('vacant');
+  const [newBoothStatusMessage, setNewBoothStatusMessage] = useState('オープンしました！ぜひお越しください！');
+  const [newBoothDesc, setNewBoothDesc] = useState('');
+  const [newBoothLogoUrl, setNewBoothLogoUrl] = useState<string | undefined>(undefined);
+  const [newBoothInstagramUrl, setNewBoothInstagramUrl] = useState('');
+  const [newBoothTwitterUrl, setNewBoothTwitterUrl] = useState('');
+  const [newBoothWebsiteUrl, setNewBoothWebsiteUrl] = useState('');
   const [newBoothHasStamp, setNewBoothHasStamp] = useState(false);
+  const [newBoothMenuItems, setNewBoothMenuItems] = useState<MenuItem[]>([]);
 
   // Menu Item creation inside booth
+  const [menuEditorTarget, setMenuEditorTarget] = useState<'edit' | 'new'>('edit');
   const [instagramUrl, setInstagramUrl] = useState('');
   const [twitterUrl, setTwitterUrl] = useState('');
-  const [websiteUrl, setWebsiteUrl] = useState(''); // ← 追加（編集用）
-  const [newBoothWebsiteUrl, setNewBoothWebsiteUrl] = useState(''); // ← 追加（新規作成用）
+  const [websiteUrl, setWebsiteUrl] = useState('');
   const [newMenuName, setNewMenuName] = useState('');
   const [newMenuPrice, setNewMenuPrice] = useState('');
   const [newMenuAllergensText, setNewMenuAllergensText] = useState('');
@@ -612,23 +630,26 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
 
   // 選択中のブースが変わったらフォーム入力欄へデータを反映
   useEffect(() => {
-  if (!currentBooth) return;
-  setCongestion(currentBooth.congestion);
-  setStatusMessage(currentBooth.statusMessage || '');
-  setEditBoothCategory(currentBooth.category || '屋台');
-  setDescriptionText(currentBooth.description || '');
-  setMenuItems(currentBooth.menuItems || []);
-  setHighlightsText((currentBooth.menuOrHighlights || []).join(', '));
-  setEditingMenuId(null);
-  setLogoUrl(currentBooth.logoUrl);
-  setLogoIcon(currentBooth.logoIcon || '🎪');
-  setHasStamp(Boolean(currentBooth.hasStamp));
-  setInstagramUrl(currentBooth.sns?.instagram || '');
-  setTwitterUrl(currentBooth.sns?.twitter || '');
-  setWebsiteUrl(currentBooth.sns?.website || ''); // ← 追加
-  setPinFloor(currentBooth.floor || 1);
-  setPinCoords(currentBooth.mapCoordinates);
-}, [currentBooth?.id, isOpen]);
+    if (!currentBooth) return;
+    setEditBoothName(currentBooth.name || '');
+    setEditBoothOrg(currentBooth.organization || '');
+    setEditBoothLocation(currentBooth.locationName || '');
+    setCongestion(currentBooth.congestion);
+    setStatusMessage(currentBooth.statusMessage || '');
+    setEditBoothCategory(currentBooth.category || '屋台');
+    setDescriptionText(currentBooth.description || '');
+    setMenuItems(currentBooth.menuItems || []);
+    setHighlightsText((currentBooth.menuOrHighlights || []).join(', '));
+    setEditingMenuId(null);
+    setLogoUrl(currentBooth.logoUrl);
+    setLogoIcon(currentBooth.logoIcon || '🎪');
+    setHasStamp(Boolean(currentBooth.hasStamp));
+    setInstagramUrl(currentBooth.sns?.instagram || '');
+    setTwitterUrl(currentBooth.sns?.twitter || '');
+    setWebsiteUrl(currentBooth.sns?.website || '');
+    setPinFloor(currentBooth.floor || 1);
+    setPinCoords(currentBooth.mapCoordinates);
+  }, [currentBooth?.id, isOpen]);
 
   // 選択中のステージが変わったらフォームへ反映
   useEffect(() => {
@@ -705,45 +726,55 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     );
   }
 
-  // 3. 保存ハンドラー（handleSaveBooth）
-const handleSaveBooth = () => {
-  if (!currentBooth) return;
-  const parsedHighlights = highlightsText
-    .split(/[,、]/)
-    .map((s) => s.trim())
-    .filter(Boolean);
+  // --- Handlers for Booth management ---
+  const handleSaveBooth = () => {
+    if (!currentBooth) return;
+    const parsedHighlights = highlightsText
+      .split(/[,、]/)
+      .map((s) => s.trim())
+      .filter(Boolean);
 
-  const ig = instagramUrl.trim();
-  const tw = twitterUrl.trim();
-  const web = websiteUrl.trim();
+    const ig = instagramUrl.trim();
+    const tw = twitterUrl.trim();
+    const web = websiteUrl.trim();
 
-  onUpdateBooth(currentBooth.id, {
-    category: editBoothCategory,
-    congestion,
-    statusMessage: statusMessage.trim() || '混雑状況を更新しました',
-    description: descriptionText.trim(),
-    menuOrHighlights: parsedHighlights,
-    menuItems,
-    logoUrl: logoUrl || '',
-    logoIcon,
-    hasStamp,
-    floor: pinFloor,
-    mapCoordinates: pinCoords,
-    sns:
-      ig || tw || web
-        ? {
-            instagram: ig || undefined,
-            twitter: tw || undefined,
-            website: web || undefined
-          }
-        : undefined
-  });
+    onUpdateBooth(currentBooth.id, {
+      name: editBoothName.trim() || currentBooth.name,
+      organization: editBoothOrg.trim() || currentBooth.organization,
+      locationName: editBoothLocation.trim() || currentBooth.locationName,
+      category: editBoothCategory,
+      congestion,
+      statusMessage: statusMessage.trim() || '混雑状況を更新しました',
+      description: descriptionText.trim(),
+      menuOrHighlights: parsedHighlights,
+      menuItems,
+      logoUrl: logoUrl || '',
+      logoIcon,
+      hasStamp,
+      floor: pinFloor,
+      mapCoordinates: pinCoords,
+      sns:
+        ig || tw || web
+          ? {
+              instagram: ig || undefined,
+              twitter: tw || undefined,
+              website: web || undefined
+            }
+          : undefined
+    });
 
-  setBoothSaveSuccess('ブース情報（ジャンル・混雑・スタンプ設定・ロゴ・リンク）を保存しました');
-  setTimeout(() => setBoothSaveSuccess(''), 2500);
-};
+    setBoothSaveSuccess('ブース情報を保存・反映しました');
+    setTimeout(() => setBoothSaveSuccess(''), 2500);
+  };
 
-  const handleToggleSoldOut = (menuId: string) => {
+  const handleToggleSoldOut = (menuId: string, isForNew = false) => {
+    if (isForNew) {
+      setNewBoothMenuItems((prev) =>
+        prev.map((m) => (m.id === menuId ? { ...m, isSoldOut: !m.isSoldOut } : m))
+      );
+      soundManager.playClick();
+      return;
+    }
     const updated = menuItems.map((m) =>
       m.id === menuId ? { ...m, isSoldOut: !m.isSoldOut } : m
     );
@@ -752,7 +783,11 @@ const handleSaveBooth = () => {
     soundManager.playClick();
   };
 
-  const handleDeleteMenuItem = (menuId: string) => {
+  const handleDeleteMenuItem = (menuId: string, isForNew = false) => {
+    if (isForNew) {
+      setNewBoothMenuItems((prev) => prev.filter((m) => m.id !== menuId));
+      return;
+    }
     const updated = menuItems.filter((m) => m.id !== menuId);
     setMenuItems(updated);
     onUpdateBooth(selectedBoothId, { menuItems: updated });
@@ -764,7 +799,7 @@ const handleSaveBooth = () => {
     return `¥${cleaned}`;
   };
 
-  const handleAddNewMenuItem = (e: React.FormEvent) => {
+  const handleAddNewMenuItem = (e: React.FormEvent, isForNew = false) => {
     e.preventDefault();
     if (!newMenuName.trim()) return;
 
@@ -782,9 +817,13 @@ const handleSaveBooth = () => {
       description: newMenuDesc.trim() || undefined
     };
 
-    const updated = [...menuItems, newItem];
-    setMenuItems(updated);
-    onUpdateBooth(selectedBoothId, { menuItems: updated });
+    if (isForNew) {
+      setNewBoothMenuItems((prev) => [...prev, newItem]);
+    } else {
+      const updated = [...menuItems, newItem];
+      setMenuItems(updated);
+      onUpdateBooth(selectedBoothId, { menuItems: updated });
+    }
 
     setNewMenuName('');
     setNewMenuPrice('');
@@ -837,7 +876,7 @@ const handleSaveBooth = () => {
     });
   };
 
-  const handlePasteLogo = async () => {
+  const handlePasteLogo = async (isForNew = false) => {
     try {
       const items = await navigator.clipboard.read();
       for (const item of items) {
@@ -845,9 +884,13 @@ const handleSaveBooth = () => {
         if (imageType) {
           const blob = await item.getType(imageType);
           const compressedUrl = await compressImageToDataUrl(blob);
-          setLogoUrl(compressedUrl);
-          if (currentBooth) {
-            onUpdateBooth(currentBooth.id, { logoUrl: compressedUrl });
+          if (isForNew) {
+            setNewBoothLogoUrl(compressedUrl);
+          } else {
+            setLogoUrl(compressedUrl);
+            if (currentBooth) {
+              onUpdateBooth(currentBooth.id, { logoUrl: compressedUrl });
+            }
           }
           return;
         }
@@ -858,15 +901,22 @@ const handleSaveBooth = () => {
     }
   };
 
-  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleLogoUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    isForNew = false
+  ) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     try {
       const compressedUrl = await compressImageToDataUrl(file);
-      setLogoUrl(compressedUrl);
-      if (currentBooth) {
-        onUpdateBooth(currentBooth.id, { logoUrl: compressedUrl });
+      if (isForNew) {
+        setNewBoothLogoUrl(compressedUrl);
+      } else {
+        setLogoUrl(compressedUrl);
+        if (currentBooth) {
+          onUpdateBooth(currentBooth.id, { logoUrl: compressedUrl });
+        }
       }
     } catch {
       alert('画像の読み込みに失敗しました。別の画像でお試しください。');
@@ -875,48 +925,70 @@ const handleSaveBooth = () => {
     }
   };
 
-  // 4. 新規ブース作成ハンドラー（handleCreateBooth）
-const handleCreateBooth = (e: React.FormEvent) => {
-  e.preventDefault();
-  if (!newBoothName.trim() || !onAddNewBooth) return;
+  const handleCreateBooth = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newBoothName.trim() || !onAddNewBooth) return;
 
-  const web = newBoothWebsiteUrl.trim();
+    const ig = newBoothInstagramUrl.trim();
+    const tw = newBoothTwitterUrl.trim();
+    const web = newBoothWebsiteUrl.trim();
 
-  const newBooth: Booth = {
-    id: `booth-${Date.now()}`,
-    name: newBoothName.trim(),
-    organization: newBoothOrg.trim() || '有志団体',
-    category: newBoothCategory,
-    buildingId: 'building-1',
-    floor: newBoothFloor,
-    locationName: newBoothLocation.trim() || `${newBoothFloor}F`,
-    mapCoordinates: newBoothPinCoords,
-    description: newBoothDesc.trim(),
-    menuOrHighlights: newBoothHighlights
-      .split(/[,、]/)
-      .map((s) => s.trim())
-      .filter(Boolean),
-    menuItems: [],
-    logoIcon: '🎪',
-    congestion: 'vacant',
-    statusMessage: 'オープンしました！ぜひお越しください！',
-    lastUpdated: new Date().toISOString(),
-    hasStamp: newBoothHasStamp,
-    stampSecretCode: `ST-${Math.floor(1000 + Math.random() * 9000)}`,
-    favoriteCount: 0,
-    sns: web ? { website: web } : undefined // ← 新規作成時のURL反映
+    const newBooth: Booth = {
+      id: `booth-${Date.now()}`,
+      name: newBoothName.trim(),
+      organization: newBoothOrg.trim() || '有志団体',
+      category: newBoothCategory,
+      buildingId: 'building-1',
+      floor: newBoothFloor,
+      locationName: newBoothLocation.trim() || `${newBoothFloor}F`,
+      mapCoordinates: newBoothPinCoords,
+      description: newBoothDesc.trim(),
+      menuOrHighlights: newBoothHighlights
+        .split(/[,、]/)
+        .map((s) => s.trim())
+        .filter(Boolean),
+      menuItems: newBoothMenuItems,
+      logoUrl: newBoothLogoUrl || undefined,
+      logoIcon: '🎪',
+      congestion: newBoothCongestion,
+      statusMessage: newBoothStatusMessage.trim() || 'オープンしました！ぜひお越しください！',
+      lastUpdated: new Date().toISOString(),
+      hasStamp: newBoothHasStamp,
+      stampSecretCode: `ST-${Math.floor(1000 + Math.random() * 9000)}`,
+      favoriteCount: 0,
+      sns:
+        ig || tw || web
+          ? {
+              instagram: ig || undefined,
+              twitter: tw || undefined,
+              website: web || undefined
+            }
+          : undefined
+    };
+
+    onAddNewBooth(newBooth);
+    setSelectedBoothId(newBooth.id);
+    setNewBoothName('');
+    setNewBoothOrg('');
+    setNewBoothCategory('屋台');
+    setNewBoothFloor(1);
+    setNewBoothLocation('');
+    setNewBoothPinCoords(undefined);
+    setNewBoothCongestion('vacant');
+    setNewBoothStatusMessage('オープンしました！ぜひお越しください！');
+    setNewBoothDesc('');
+    setNewBoothHighlights('');
+    setNewBoothLogoUrl(undefined);
+    setNewBoothInstagramUrl('');
+    setNewBoothTwitterUrl('');
+    setNewBoothWebsiteUrl('');
+    setNewBoothHasStamp(false);
+    setNewBoothMenuItems([]);
+    setIsCreatingBooth(false);
+    setBoothSaveSuccess('新規ブースを登録しました');
+    setTimeout(() => setBoothSaveSuccess(''), 2500);
+    soundManager.playSuccess();
   };
-
-  onAddNewBooth(newBooth);
-  setSelectedBoothId(newBooth.id);
-  setNewBoothName('');
-  setNewBoothOrg('');
-  setNewBoothLocation('');
-  setNewBoothHighlights('');
-  setNewBoothWebsiteUrl(''); // ← リセット追加
-  setNewBoothHasStamp(false);
-  setIsCreatingBooth(false);
-};
 
   const handleDeleteCurrentBooth = () => {
     if (!currentBooth || !onDeleteBooth) return;
