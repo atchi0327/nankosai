@@ -55,7 +55,11 @@ export interface Booth {
   favoriteCount: number;
   imageUrl?: string;
   passcode?: string;
-  sns?: BoothSNS;
+  sns?: {
+    instagram?: string;
+    twitter?: string;
+    website?: string;
+  };
 }
 
 export interface Building {
