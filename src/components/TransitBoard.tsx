@@ -515,7 +515,6 @@ export const TransitBoard: React.FC = () => {
                             className={`text-xs sm:text-sm font-bold truncate ${dir.badgeColor}`}
                           >
                             {dep.destination}
-                            {dep.omitBoundSuffix ? '' : ' 行'}
                           </span>
                         </div>
 
