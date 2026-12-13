@@ -40,8 +40,8 @@ const TRANSIT_DATA: TransitStation[] = [
     officialUrl: 'https://www.city.sapporo.jp/st/shiden/',
     directions: [
       {
-        directionLabel: '内回り（すすきの・西4丁目方面）',
-        defaultDestination: '循環（内回り）',
+        directionLabel: '内回り（中島公園通・すすきの方面）',
+        defaultDestination: '循環',
         defaultOmitBoundSuffix: true,
         badgeColor: 'text-amber-400',
         weekday: {
@@ -87,7 +87,7 @@ const TRANSIT_DATA: TransitStation[] = [
       },
       {
         directionLabel: '外回り（ロープウェイ入口・西15丁目方面）',
-        defaultDestination: '循環（外回り）',
+        defaultDestination: '循環',
         defaultOmitBoundSuffix: true,
         badgeColor: 'text-emerald-400',
         weekday: {
@@ -253,7 +253,7 @@ const TRANSIT_DATA: TransitStation[] = [
   },
   {
     id: 'bus',
-    name: 'ＪＲ北海道バス「南18条西6丁目」',
+    name: 'ＪＲ北海道バス「静修学園前」',
     walkMinutes: '徒歩約2分',
     officialUrl: 'https://www.jrhokkaidobus.com/',
     directions: [
@@ -263,34 +263,34 @@ const TRANSIT_DATA: TransitStation[] = [
         badgeColor: 'text-sky-400',
         weekday: {
           7: [
-            { m: '16', route: '循環啓65' },
-            { m: '33', route: '循環啓55' },
-            { m: '53', route: '循環啓55' }
+            { m: '16', route: '65' },
+            { m: '33', route: '55' },
+            { m: '53', route: '55' }
           ],
           8: [
-            { m: '10', route: '循環啓65' },
-            { m: '33', route: '循環啓55' }
+            { m: '10', route: '65' },
+            { m: '33', route: '55' }
           ],
-          9: [{ m: '25', route: '循環啓65' }],
-          10: [{ m: '28', route: '循環啓55' }],
-          11: [{ m: '20', route: '循環啓65' }],
-          12: [{ m: '28', route: '循環啓55' }],
-          13: [{ m: '20', route: '循環啓65' }],
-          14: [{ m: '28', route: '循環啓55' }],
-          15: [{ m: '20', route: '循環啓65' }],
-          16: [{ m: '28', route: '循環啓55' }],
-          17: [{ m: '20', route: '循環啓65' }],
-          18: [{ m: '28', route: '循環啓55' }],
-          19: [{ m: '20', route: '循環啓65' }]
+          9: [{ m: '25', route: '65' }],
+          10: [{ m: '28', route: '55' }],
+          11: [{ m: '20', route: '65' }],
+          12: [{ m: '28', route: '55' }],
+          13: [{ m: '20', route: '65' }],
+          14: [{ m: '28', route: '55' }],
+          15: [{ m: '20', route: '65' }],
+          16: [{ m: '28', route: '55' }],
+          17: [{ m: '20', route: '65' }],
+          18: [{ m: '28', route: '55' }],
+          19: [{ m: '20', route: '65' }]
         },
         weekend: {
-          7: [{ m: '16', route: '循環啓65' }],
-          9: [{ m: '20', route: '循環啓65' }],
-          11: [{ m: '20', route: '循環啓65' }],
-          13: [{ m: '20', route: '循環啓65' }],
-          15: [{ m: '20', route: '循環啓65' }],
-          17: [{ m: '20', route: '循環啓65' }],
-          19: [{ m: '16', route: '循環啓65' }]
+          7: [{ m: '16', route: '65' }],
+          9: [{ m: '20', route: '65' }],
+          11: [{ m: '20', route: '65' }],
+          13: [{ m: '20', route: '65' }],
+          15: [{ m: '20', route: '65' }],
+          17: [{ m: '20', route: '65' }],
+          19: [{ m: '16', route: '65' }]
         }
       },
       {
@@ -299,30 +299,30 @@ const TRANSIT_DATA: TransitStation[] = [
         defaultOmitBoundSuffix: true,
         badgeColor: 'text-amber-400',
         weekday: {
-          6: [{ m: '58', route: '循環啓56' }],
+          6: [{ m: '58', route: '56' }],
           7: [
-            { m: '28', route: '循環啓56' },
-            { m: '38', route: '循環啓56' },
-            { m: '53', route: '循環啓56' }
+            { m: '28', route: '56' },
+            { m: '38', route: '56' },
+            { m: '53', route: '56' }
           ],
-          8: [{ m: '38', route: '循環啓66' }],
-          9: [{ m: '38', route: '循環啓56' }],
-          10: [{ m: '43', route: '循環啓66' }],
-          11: [{ m: '38', route: '循環啓56' }],
-          12: [{ m: '38', route: '循環啓66' }],
-          14: [{ m: '38', route: '循環啓66' }],
-          15: [{ m: '38', route: '循環啓56' }],
-          16: [{ m: '38', route: '循環啓66' }],
-          17: [{ m: '38', route: '循環啓56' }],
-          18: [{ m: '38', route: '循環啓66' }]
+          8: [{ m: '38', route: '66' }],
+          9: [{ m: '38', route: '56' }],
+          10: [{ m: '43', route: '66' }],
+          11: [{ m: '38', route: '56' }],
+          12: [{ m: '38', route: '66' }],
+          14: [{ m: '38', route: '66' }],
+          15: [{ m: '38', route: '56' }],
+          16: [{ m: '38', route: '66' }],
+          17: [{ m: '38', route: '56' }],
+          18: [{ m: '38', route: '66' }]
         },
         weekend: {
-          8: [{ m: '08', route: '循環啓56' }],
-          10: [{ m: '08', route: '循環啓66' }],
-          12: [{ m: '08', route: '循環啓66' }],
-          14: [{ m: '08', route: '循環啓66' }],
-          16: [{ m: '08', route: '循環啓56' }],
-          18: [{ m: '08', route: '循環啓66' }]
+          8: [{ m: '08', route: '56' }],
+          10: [{ m: '08', route: '66' }],
+          12: [{ m: '08', route: '66' }],
+          14: [{ m: '08', route: '66' }],
+          16: [{ m: '08', route: '56' }],
+          18: [{ m: '08', route: '66' }]
         }
       }
     ]
@@ -373,14 +373,6 @@ export const TransitBoard: React.FC = () => {
           ? (entry as { dest: string }).dest
           : dir.defaultDestination;
 
-        // 個別行き先（例: 中央図書館前）が指定された場合は原則「行」をつける
-        const omitBoundSuffix =
-          typeof entry !== 'string' && entry.omitBoundSuffix !== undefined
-            ? entry.omitBoundSuffix
-            : hasCustomDest
-            ? false
-            : Boolean(dir.defaultOmitBoundSuffix);
-
         const route = typeof entry === 'string' ? undefined : entry.route;
 
         const m = Number(minStr);
@@ -415,7 +407,7 @@ export const TransitBoard: React.FC = () => {
       <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-700/80 pb-3">
         <div>
           <div className="text-[11px] font-bold text-slate-400 tracking-wider">
-            REALTIME DEPARTURE BOARD / 発車案内
+            発車案内
           </div>
           <div className="text-sm sm:text-base font-black text-white flex items-center gap-2 mt-0.5">
             <span>{currentStation.name}</span>
@@ -492,7 +484,6 @@ export const TransitBoard: React.FC = () => {
             >
               <div className="text-xs font-bold text-slate-400 flex items-center justify-between">
                 <span>{dir.directionLabel}</span>
-                <span className="text-[10px] text-slate-500">標準時刻</span>
               </div>
 
               {departures.length === 0 ? (
@@ -555,14 +546,15 @@ export const TransitBoard: React.FC = () => {
 
       {/* フッター注釈＆公式リンク */}
       <div className="flex items-center justify-between flex-wrap gap-2 text-[11px] text-slate-400 pt-1">
-        <span>※標準時刻表に基づく目安です（天候・交通状況により前後します）</span>
+        <span>時刻表に基づく目安です</span>
+        <span>天候・交通状況により前後します</span>
         <a
           href={currentStation.officialUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1 text-sky-400 hover:underline font-bold"
         >
-          <span>公式運行情報</span>
+          <span>公式ウェブサイト</span>
           <ExternalLink className="w-3 h-3" />
         </a>
       </div>
