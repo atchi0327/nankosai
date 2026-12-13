@@ -1073,7 +1073,11 @@ export function subscribeToFestivalRealtime(callbacks: {
       const settings = await loadFestivalSettingsFromSupabase();
       if (settings) callbacks.onSettingsChange?.(settings);
     })
-    .subscribe();
+    .subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        syncAll();
+      }
+    });
 
   // スマホでタブ切り替え・スリープ復帰した瞬間に最新データを自動取得
   const handleVisibilityChange = () => {
