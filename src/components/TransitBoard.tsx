@@ -35,9 +35,9 @@ interface TransitStation {
 const TRANSIT_DATA: TransitStation[] = [
   {
     id: 'tram',
-    name: '市電「静修学園前」',
+    name: '札幌市電「静修学園前」',
     walkMinutes: '徒歩約3分',
-    officialUrl: 'https://www.city.sapporo.jp/st/shiden/',
+    officialUrl: 'https://www.stsp.or.jp/',
     directions: [
       {
         directionLabel: '内回り（中島公園通・すすきの方面）',
@@ -135,9 +135,9 @@ const TRANSIT_DATA: TransitStation[] = [
   },
   {
     id: 'subway',
-    name: '地下鉄南北線「幌平橋駅」',
+    name: '札幌市営地下鉄南北線「幌平橋駅」',
     walkMinutes: '徒歩約7分',
-    officialUrl: 'https://www.city.sapporo.jp/st/subway/',
+    officialUrl: 'https://www.city.sapporo.jp/st/index.html',
     directions: [
       {
         directionLabel: '1番ホーム（平岸・澄川・真駒内方面）',
