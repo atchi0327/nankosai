@@ -259,7 +259,7 @@ const TRANSIT_DATA: TransitStation[] = [
     directions: [
       {
         directionLabel: '啓明ターミナル方面（循環啓55・65）',
-        defaultDestination: '啓明ターミナル',
+        defaultDestination: '',
         badgeColor: 'text-sky-400',
         weekday: {
           7: [
@@ -295,7 +295,7 @@ const TRANSIT_DATA: TransitStation[] = [
       },
       {
         directionLabel: '中島公園方面（循環啓56・66）',
-        defaultDestination: '中島公園方面',
+        defaultDestination: '',
         defaultOmitBoundSuffix: true,
         badgeColor: 'text-amber-400',
         weekday: {
