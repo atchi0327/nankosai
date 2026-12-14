@@ -8,7 +8,6 @@ import {
   Clock,
   CheckCheck
 } from 'lucide-react';
-import { soundManager } from '../utils/soundEffects';
 
 interface NotificationCenterModalProps {
   isOpen: boolean;
@@ -97,7 +96,6 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
             {unreadCount > 0 && (
               <button
                 onClick={() => {
-                  soundManager.playPop();
                   onMarkAllAsRead();
                 }}
                 className="text-xs font-bold text-theme hover:text-[#ff5252] flex items-center gap-1 cursor-pointer"
