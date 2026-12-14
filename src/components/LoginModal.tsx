@@ -17,7 +17,6 @@ import {
   updateSupabaseUserPassword,
   isSupabaseConfigured
 } from '../lib/supabase';
-import { soundManager } from '../utils/soundEffects';
 
 interface LoginModalProps {
   isOpen: boolean;
@@ -57,7 +56,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   const [isUpdatingPw, setIsUpdatingPw] = useState(false);
 
   const triggerLoginSuccess = (session: UserSession) => {
-    soundManager.playLoginSuccess();
     if (typeof onLogin === 'function') {
       onLogin(session);
     }
@@ -143,7 +141,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({
     try {
       const res = await updateSupabaseUserPassword(newPassword);
       if (res.success) {
-        soundManager.playLoginSuccess();
         setPwMessage({ type: 'success', text: 'パスワードを変更しました！次回から新しいパスワードでログインできます。' });
         setNewPassword('');
         setConfirmPassword('');
