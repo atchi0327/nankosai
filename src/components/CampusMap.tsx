@@ -16,7 +16,6 @@ import {
   HelpCircle,
   Megaphone
 } from 'lucide-react';
-import { soundManager } from '../utils/soundEffects';
 import { computeCampusRoute } from '../utils/campusRouting';
 import { decorEmoji } from '../utils/themeColors';
 
@@ -428,7 +427,6 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                 key={floor}
                 id={`floor-btn-${floor}`}
                 onClick={() => {
-                  soundManager.playPop();
                   setSelectedView('building-1');
                   setSelectedFloor(floor);
                 }}
