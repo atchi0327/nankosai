@@ -446,7 +446,6 @@ export const CampusMap: React.FC<CampusMapProps> = ({
         <div className="flex items-center gap-1.5 flex-wrap">
           <button
             onClick={() => {
-              soundManager.playPop();
               setShowFacilities((prev) => !prev);
             }}
             className={`px-3 py-1.5 rounded-full text-[11px] font-extrabold flex items-center gap-1 shadow-md backdrop-blur-md transition-all cursor-pointer ${
@@ -461,7 +460,6 @@ export const CampusMap: React.FC<CampusMapProps> = ({
 
           <button
             onClick={() => {
-              soundManager.playPop();
               setShowEvacuationRoutes((prev) => !prev);
             }}
             className={`px-3 py-1.5 rounded-full text-[11px] font-extrabold flex items-center gap-1 shadow-md backdrop-blur-md transition-all cursor-pointer ${
@@ -941,7 +939,6 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                   transform={`translate(${svgX}, ${svgY}) scale(${isSelected ? 1.25 : 1})`}
                   onClick={(e) => {
                     e.stopPropagation();
-                    soundManager.playPop();
                     setSelectedRoom(null);
                     onSelectBooth(booth.id);
                   }}
@@ -1194,7 +1191,6 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                 <button
                   id="open-detail-from-map-btn"
                   onClick={() => {
-                    soundManager.playPop();
                     onSelectBoothForDetail(currentBooth);
                   }}
                   className="col-span-2 sm:flex-1 py-2.5 px-3.5 bg-theme hover:bg-theme-dark text-white rounded-xl text-xs font-black flex items-center justify-center gap-1.5 shadow-xs active:scale-95 cursor-pointer"
