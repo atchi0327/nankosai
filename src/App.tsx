@@ -62,7 +62,6 @@ import { NotificationCenterModal } from './components/NotificationCenterModal';
 import { LoginModal } from './components/LoginModal';
 import { BoothDetailModal } from './components/BoothDetailModal';
 import { StaffConsoleModal, StaffConsoleTab } from './components/StaffConsoleModal';
-import { soundManager } from './utils/soundEffects';
 import {
   Store,
   CalendarDays,
@@ -613,7 +612,6 @@ export default function App() {
 
   // Handlers
   const handleToggleFavorite = (boothId: string) => {
-    soundManager.playPop();
     const isFav = favorites.includes(boothId);
     const newFavs = isFav ? favorites.filter((id) => id !== boothId) : [...favorites, boothId];
     setFavorites(newFavs);
@@ -630,7 +628,6 @@ export default function App() {
   };
 
   const handleToggleMySchedule = (eventId: string) => {
-    soundManager.playPop();
     setMyScheduleIds((prev) =>
       prev.includes(eventId) ? prev.filter((id) => id !== eventId) : [...prev, eventId]
     );
@@ -727,7 +724,6 @@ export default function App() {
   };
 
   const handleToggleBulletinLike = (postId: string) => {
-    soundManager.playPop();
     let likedIds: string[] = [];
     try {
       likedIds = JSON.parse(localStorage.getItem('matsuri_liked_posts') || '[]');
@@ -994,7 +990,6 @@ export default function App() {
     if (activeTab === 'map') return;
     const el = scrollContainerRefs.current[activeTab];
     if (el) {
-      soundManager.playPop();
       el.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
@@ -1403,12 +1398,10 @@ export default function App() {
         onLogin={(session) => {
           setCurrentUser(session);
           setIsLoginModalOpen(false);
-          soundManager.playLoginSuccess();
         }}
         onLoginSuccess={(session) => {
           setCurrentUser(session);
           setIsLoginModalOpen(false);
-          soundManager.playLoginSuccess();
         }}
         onLogout={handleLogout}
       />
