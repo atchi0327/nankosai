@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Announcement } from '../types';
 import { AlertTriangle, Bell, ChevronRight, X, Volume2, ShieldAlert, Megaphone } from 'lucide-react';
-import { soundManager } from '../utils/soundEffects';
 
 interface EmergencyBannerProps {
   announcements: Announcement[];
