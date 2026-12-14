@@ -52,7 +52,6 @@ import {
   Square,
   Link2
 } from 'lucide-react';
-import { soundManager } from '../utils/soundEffects';
 import { decorEmoji } from '../utils/themeColors';
 
 export type StaffConsoleTab =
@@ -1106,7 +1105,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
 
       const normX = Math.min(Math.max(Math.round(((svgPt.x - 70) / 900) * 1000) / 10, 0), 100);
       const normY = Math.min(Math.max(Math.round(((svgPt.y - 50) / 560) * 1000) / 10, 0), 100);
-      soundManager.playPop();
       onChangeCoords({ x: normX, y: normY });
     };
 
@@ -1185,7 +1183,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                 onClick={() => {
                   const resolved = resolveAutoPinFromLocation(locationHint);
                   if (resolved) {
-                    soundManager.playPop();
                     onChangeFloor(resolved.floor);
                     onChangeCoords(resolved.coords);
                   } else {
@@ -1349,7 +1346,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
       computedDelay = event.delayMinutes || 0;
     }
 
-    soundManager.playPop();
     onUpdateStageEvent?.(event.id, {
       status: 'in_progress',
       delayMinutes: computedDelay,
@@ -1360,7 +1356,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   };
 
   const handleQuickEndStage = (event: TimelineEvent) => {
-    soundManager.playCelebration();
     onUpdateStageEvent?.(event.id, {
       status: 'ended',
       statusMessage: '本公演は終了いたしました。ありがとうございました！'
@@ -1438,7 +1433,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     setEditingStageId(null);
     setStageSaveSuccess('公演詳細（日程・時間・会場・ジャンル・紹介文）を保存しました');
     setTimeout(() => setStageSaveSuccess(''), 2500);
-    soundManager.playSuccess();
   };
 
   const handleCreateStageEvent = (e: React.FormEvent) => {
@@ -1486,14 +1480,12 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     setNewStageStatusMessage('');
     setStageSaveSuccess(`新規公演「${newEv.title}」を登録しました！`);
     setTimeout(() => setStageSaveSuccess(''), 3000);
-    soundManager.playSuccess();
   };
 
   // --- Handlers for Stamp Rally ---
   const handleAdjustPrizesRemaining = (delta: number) => {
     const nextVal = Math.max(0, (statPrizesRemaining || 0) + delta);
     setStatPrizesRemaining(nextVal);
-    soundManager.playPop();
     onUpdateStampStats?.({
       prizesRemaining: nextVal,
       totalPrizes: statTotalPrizes,
@@ -1740,7 +1732,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
       category: annCategory
     });
 
-    soundManager.playEmergencyAlert();
     setAnnTitle('');
     setAnnContent('');
     setAnnSuccess('全端末へアナウンスを発信しました');
@@ -3008,7 +2999,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                                       onUpdateBooth(targetId, { menuItems: updated });
                                     }
                                     setEditingMenuId(null);
-                                    soundManager.playPop();
                                   }}
                                   className="px-3 py-1 bg-theme hover:bg-theme-dark text-white rounded-lg font-black cursor-pointer"
                                 >
@@ -3309,7 +3299,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                               onClick={() => {
                                 venue.setMode('auto_schedule');
                                 onUpdateSettings?.({ [venue.settingKey]: 'auto_schedule' });
-                                soundManager.playPop();
                                 setStageSaveSuccess(`${venue.name}を「定刻自動進行モード」に設定しました`);
                                 setTimeout(() => setStageSaveSuccess(''), 2500);
                               }}
@@ -3326,7 +3315,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                               onClick={() => {
                                 venue.setMode('manual');
                                 onUpdateSettings?.({ [venue.settingKey]: 'manual' });
-                                soundManager.playPop();
                                 setStageSaveSuccess(`${venue.name}を「手動操作モード」に設定しました`);
                                 setTimeout(() => setStageSaveSuccess(''), 2500);
                               }}
@@ -3343,7 +3331,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                               onClick={() => {
                                 venue.setMode('paused');
                                 onUpdateSettings?.({ [venue.settingKey]: 'paused' });
-                                soundManager.playEmergencyAlert();
                                 setStageSaveSuccess(`${venue.name}の進行を一時停止しました`);
                                 setTimeout(() => setStageSaveSuccess(''), 2500);
                               }}
@@ -3956,7 +3943,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                                   onChange={(e) => {
                                     const nextStatus = e.target.value as StageStatus;
                                     onUpdateStageEvent?.(ev.id, { status: nextStatus });
-                                    soundManager.playPop();
                                     setStageSaveSuccess(`「${ev.title}」のステータスを更新しました`);
                                     setTimeout(() => setStageSaveSuccess(''), 2000);
                                   }}
@@ -3983,7 +3969,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                                     e.preventDefault();
                                     const val = (e.target as HTMLInputElement).value.trim();
                                     onUpdateStageEvent?.(ev.id, { statusMessage: val || '' });
-                                    soundManager.playPop();
                                     setStageSaveSuccess(`「${ev.title}」の進行・遅延メッセージを更新しました`);
                                     setTimeout(() => setStageSaveSuccess(''), 2500);
                                   }
@@ -3997,7 +3982,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                                   const inputEl = e.currentTarget.previousElementSibling as HTMLInputElement | null;
                                   const val = (inputEl ? inputEl.value : stageStatusMessage).trim();
                                   onUpdateStageEvent?.(ev.id, { statusMessage: val || '' });
-                                  soundManager.playPop();
                                   setStageSaveSuccess(`「${ev.title}」の進行・遅延メッセージを更新しました`);
                                   setTimeout(() => setStageSaveSuccess(''), 2500);
                                 }}
@@ -4541,7 +4525,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                               [mod.key]: !isVisible
                             };
                             onUpdateSettings({ moduleVisibility: updatedVisibility });
-                            soundManager.playToggle();
                           }}
                           className={`px-2.5 py-1.5 rounded-lg font-black text-[11px] shrink-0 cursor-pointer transition-all ${
                             isVisible
@@ -4969,7 +4952,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                         countdowns: countdownsList,
                         officialGuide: editableGuide
                       });
-                      soundManager.playCelebration();
                       setSettingsSuccess('全ポータル設定（開催時間・カウントダウン・基本情報）を保存・更新しました！');
                       setTimeout(() => setSettingsSuccess(''), 3000);
                     }}
@@ -5118,7 +5100,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     onClick={() => {
                       if (!onUpdateSettings) return;
                       onUpdateSettings({ officialGuide: editableGuide });
-                      soundManager.playCelebration();
                       setSettingsSuccess('観覧マナー・飲食・ゴミ・避難ルールを保存しました！');
                       setTimeout(() => setSettingsSuccess(''), 3000);
                     }}
