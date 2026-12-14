@@ -19,7 +19,6 @@ import {
   Instagram,
   Globe
 } from 'lucide-react';
-import { soundManager } from '../utils/soundEffects';
 
 interface BoothDetailModalProps {
   isOpen: boolean;
