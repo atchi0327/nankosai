@@ -21,7 +21,6 @@ import {
   Info,
   Link2
 } from 'lucide-react';
-import { soundManager } from '../utils/soundEffects';
 import { getThemePalette, decorEmoji } from '../utils/themeColors';
 
 interface BoothListProps {
