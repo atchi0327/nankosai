@@ -3471,12 +3471,13 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                             onChange={(e) => setNewStageCategory(e.target.value)}
                             className="flex-1 p-2.5 bg-white rounded-xl font-bold"
                           >
-                            <option value="吹奏楽">吹奏楽</option>
                             <option value="バンド">バンド</option>
+                            <option value="吹奏楽">吹奏楽</option>
+                            <option value="合唱">合唱</option>
                             <option value="ダンス">ダンス</option>
-                            <option value="ダンスと歌">ダンスと歌</option>
-                            <option value="ボイパ">ボイパ</option>
-                            <option value="漫才">漫才</option>
+                            <option value="演劇">演劇</option>
+                            <option value="アート">アート</option>
+                            <option value="その他">その他</option>
                           </select>
                         </div>
                       </div>
@@ -3803,12 +3804,13 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                                     onChange={(e) => setEditStageCategory(e.target.value)}
                                     className="flex-1 p-2 bg-white rounded-lg font-bold"
                                   >
-                                    <option value="吹奏楽">吹奏楽</option>
                                     <option value="バンド">バンド</option>
+                                    <option value="吹奏楽">吹奏楽</option>
+                                    <option value="合唱">合唱</option>
                                     <option value="ダンス">ダンス</option>
-                                    <option value="ダンスと歌">ダンスと歌</option>
-                                    <option value="ボイパ">ボイパ</option>
-                                    <option value="漫才">漫才</option>
+                                    <option value="演劇">演劇</option>
+                                    <option value="アート">アート</option>
+                                    <option value="その他">その他</option>
                                   </select>
                                 </div>
                               </div>
