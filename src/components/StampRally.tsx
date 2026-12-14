@@ -20,7 +20,6 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import jsQR from 'jsqr';
-import { soundManager } from '../utils/soundEffects';
 import { getThemePalette, decorEmoji } from '../utils/themeColors';
 
 interface StampRallyProps {
@@ -195,7 +194,6 @@ export const StampRally: React.FC<StampRallyProps> = ({
         const nextCollectedCount = collectedCount + 1;
         const willBeComplete = totalCount > 0 && nextCollectedCount >= totalCount;
 
-        soundManager.playStampSuccess();
         if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
           navigator.vibrate(willBeComplete ? [100, 60, 120, 60, 220] : 70);
         }
