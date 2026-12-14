@@ -25,7 +25,6 @@ import {
   Megaphone,
   MapPin
 } from 'lucide-react';
-import { soundManager } from '../utils/soundEffects';
 import { decorEmoji } from '../utils/themeColors';
 
 interface BulletinBoardProps {
@@ -294,7 +293,6 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
       localStorage.setItem(lastPostKey, String(Date.now()));
     } catch {}
 
-    soundManager.playPop();
     setContent('');
     setIsNewPostOpen(false);
   };
@@ -333,7 +331,6 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
       }
     });
 
-    soundManager.playClick();
     setTargetBanAuthor(null);
     alert(
       banDurationMinutes === 'infinite'
@@ -365,7 +362,6 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
         bannedAuthors: currentBanned
       }
     });
-    soundManager.playClick();
   };
 
   // Moderation: Change Global Rate Limit
@@ -377,7 +373,6 @@ export const BulletinBoard: React.FC<BulletinBoardProps> = ({
         globalRateLimitMinutes: mins
       }
     });
-    soundManager.playClick();
   };
 
   return (
