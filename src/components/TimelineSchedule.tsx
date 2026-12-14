@@ -107,12 +107,13 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
 
   const categories: { id: string; label: string; emoji?: string }[] = [
     { id: 'all', label: '全ジャンル' },
-    { id: '吹奏楽', label: '吹奏楽', emoji: '🎺' },
     { id: 'バンド', label: 'バンド', emoji: '🎸' },
+    { id: '吹奏楽', label: '吹奏楽', emoji: '🎺' },
+    { id: '合唱', label: '合唱', emoji: '🎶' },
     { id: 'ダンス', label: 'ダンス', emoji: '💃' },
-    { id: 'ダンスと歌', label: 'ダンスと歌', emoji: '🎤' },
-    { id: 'ボイパ', label: 'ボイパ', emoji: '🎙️' },
-    { id: '漫才', label: '漫才', emoji: '🎭' }
+    { id: '演劇', label: '演劇', emoji: '🎭' },
+    { id: 'アート', label: 'アート', emoji: '🎨' },
+    { id: 'その他', label: 'その他', emoji: '✨' }
   ];
 
   const currentInProgressEvent = useMemo(() => {
@@ -134,7 +135,14 @@ export const TimelineSchedule: React.FC<TimelineScheduleProps> = ({
       if (selectedVenue === 'hall' && !isHall) return false;
       if (selectedVenue === 'gym1' && isHall) return false;
 
-      if (selectedCategory !== 'all' && event.category !== selectedCategory) return false;
+      if (selectedCategory !== 'all') {
+        const mainCategories = ['バンド', '吹奏楽', '合唱', 'ダンス', '演劇', 'アート'];
+        if (selectedCategory === 'その他') {
+          if (mainCategories.includes(event.category)) return false;
+        } else if (event.category !== selectedCategory) {
+          return false;
+        }
+      }
       if (onlyMySchedule && !myScheduleIds.includes(event.id)) return false;
 
       if (searchQuery.trim()) {
