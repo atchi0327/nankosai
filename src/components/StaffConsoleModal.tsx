@@ -185,7 +185,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   settings,
   onUpdateSettings,
   onToggleBanAuthor,
-  triviaCards,
+  triviaCards = [],
   onSaveTriviaCard,
   onDeleteTriviaCard,
   onReorderTriviaCards
