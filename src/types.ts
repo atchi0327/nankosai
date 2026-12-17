@@ -321,3 +321,11 @@ export interface FestivalSettings {
   };
 }
 
+export interface TriviaCard {
+  id: string;
+  title: string;
+  content: string;
+  isSatsunanOnly: boolean; // true: "This is Satsunan!" / false: 高校の特色（中学との違い）
+  sortOrder: number;
+  updatedAt?: string;
+}
