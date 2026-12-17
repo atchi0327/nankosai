@@ -1231,6 +1231,7 @@ export default function App() {
                           onNavigate={(tab) => setActiveTab(tab)}
                           onOpenDetailModal={(booth) => setSelectedBoothForDetail(booth)}
                           onOpenNotifications={() => setIsNotificationOpen(true)}
+                          triviaCards={triviaCards}
                         />
                       )}
 
