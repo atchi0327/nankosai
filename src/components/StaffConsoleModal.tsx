@@ -55,6 +55,7 @@ import {
 import { decorEmoji } from '../utils/themeColors';
 import { TriviaCard } from '../types';
 import { TriviaConsoleSection } from './TriviaConsoleSection';
+import { StaffUserConsoleSection } from './StaffUserConsoleSection';
 
 export type StaffConsoleTab =
   | 'booth'
