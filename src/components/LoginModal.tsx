@@ -17,6 +17,7 @@ import {
   updateSupabaseUserPassword,
   isSupabaseConfigured
 } from '../lib/supabase';
+import { createStaffUser } from '../utils/authSupabase';
 
 interface LoginModalProps {
   isOpen: boolean;
@@ -163,8 +164,8 @@ export const LoginModal: React.FC<LoginModalProps> = ({
       setErrorMessage('有効なメールアドレスを入力してください');
       return;
     }
-    if (!password.trim() || password.length < 6) {
-      setErrorMessage('パスワードは6文字以上で入力してください');
+    if (!password.trim() || password.length < 8) {
+      setErrorMessage('パスワードは8文字以上で入力してください');
       return;
     }
 
@@ -200,30 +201,19 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
     setIsSubmitting(true);
     try {
-      const res = await signUpWithSupabaseAuth(
-        email,
+      await createStaffUser({
+        email: email.trim().toLowerCase(),
         password,
-        calculatedDisplayName,
+        displayName: calculatedDisplayName,
         role,
-        assignedInfo
-      );
+        assignedBoothId: role === 'booth_staff' ? assignedInfo.assignedBoothId ?? null : null
+      });
 
-      if (res.success) {
-        setSuccessMessage(`ユーザー「${calculatedDisplayName}」を新規登録しました`);
-        setEmail('');
-        setPassword('');
-        if (!currentUser && res.session) {
-          triggerLoginSuccess(res.session);
-          setTimeout(() => {
-            setSuccessMessage('');
-            onClose();
-          }, 600);
-        }
-      } else {
-        setErrorMessage(res.error || 'アカウント作成に失敗しました。');
-      }
+      setSuccessMessage(`ユーザー「${calculatedDisplayName}」を新規登録しました`);
+      setEmail('');
+      setPassword('');
     } catch (err: any) {
-      setErrorMessage(err.message || '新規登録処理中にエラーが発生しました。');
+      setErrorMessage(err?.message || 'アカウント作成に失敗しました。');
     } finally {
       setIsSubmitting(false);
     }
