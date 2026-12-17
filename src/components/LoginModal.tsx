@@ -130,7 +130,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
     setPwMessage(null);
 
     if (newPassword.trim().length < 6) {
-      setPwMessage({ type: 'error', text: '新しいパスワードは6文字以上で入力してください' });
+      setPwMessage({ type: 'error', text: '新しいパスワードは8文字以上で入力してください' });
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -304,7 +304,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                     minLength={6}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="新しいパスワード（6文字以上）"
+                    placeholder="新しいパスワード（8文字以上）"
                     className="w-full px-3 py-2 bg-white border border-amber-300 rounded-xl text-xs font-bold text-slate-800 focus:outline-hidden focus:border-amber-500"
                   />
                   <input
@@ -428,7 +428,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
                     <div className="space-y-1">
                       <label className="block text-xs font-bold text-slate-700">
-                        パスワード (6文字以上)
+                        パスワード (8文字以上)
                       </label>
                       <div className="relative">
                         <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -437,7 +437,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                           required
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
-                          placeholder="6文字以上のパスワードを入力"
+                          placeholder="8文字以上のパスワードを入力"
                           className="w-full pl-9 pr-3 py-2 bg-white border-2 border-slate-300 rounded-xl text-xs font-bold text-[#2F2F2F] focus:outline-hidden focus:border-[#4ECDC4]"
                         />
                       </div>
