@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { NavTabId } from './Sidebar';
 import { TransitBoard } from './TransitBoard';
+import { TriviaCardSlider } from './TriviaCardSlider';
 
 interface HomeViewProps {
   settings: FestivalSettings;
@@ -535,59 +536,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       })()}
 
       {/* ABOUT MINAMI：南高の魅力紹介（フレームレス・Web特設サイト風） */}
-      <section className="py-5 sm:py-8 border-t border-slate-200/80 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-          <div>
-            <p className="text-xs font-mono font-bold tracking-widest uppercase text-indigo-600">
-              ABOUT OUR SCHOOL
-            </p>
-            <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 mt-1">
-              南高ってどんな学校？
-            </h2>
-          </div>
-          <p className="text-xs sm:text-sm text-slate-500 font-medium">
-            中学生・受験生の皆さまへ、南高の日常と魅力をご紹介します
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-1">
-          <div className="group space-y-2 border-l-2 border-indigo-500 pl-4 py-1">
-            <div className="text-xs font-mono font-black text-indigo-600">
-              01 / SCHOOL SPIRIT
-            </div>
-            <h3 className="text-base sm:text-lg font-extrabold text-slate-900">
-              生徒が主役の自由で熱い校風
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              学校祭や体育大会など、企画から運営まで生徒自身がアイデアを出し合って作り上げます。「やってみたい」を全力で応援する空気があります。
-            </p>
-          </div>
-
-          <div className="group space-y-2 border-l-2 border-cyan-500 pl-4 py-1">
-            <div className="text-xs font-mono font-black text-cyan-600">
-              02 / CLUB & STUDY
-            </div>
-            <h3 className="text-base sm:text-lg font-extrabold text-slate-900">
-              勉強も部活も本気で打ち込む文武両道
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              日々の授業や進路実現への高い意識を持ちながら、運動部・文化部ともに放課後遅くまで仲間と切磋琢磨し、多くの部が全道・全国レベルで活躍しています。
-            </p>
-          </div>
-
-          <div className="group space-y-2 border-l-2 border-rose-500 pl-4 py-1">
-            <div className="text-xs font-mono font-black text-rose-500">
-              03 / FESTIVAL
-            </div>
-            <h3 className="text-base sm:text-lg font-extrabold text-slate-900">
-              伝統と新しい挑戦が詰まった南高祭
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              クラス展示やブース、迫力のステージ発表まで、全校生徒が一丸となって準備してきました。ぜひ各フロアを巡って南高生のエネルギーを感じてください！
-            </p>
-          </div>
-        </div>
-      </section>
+      <TriviaCardSlider cards={triviaCards} settings={settings} />
 
       {/* 実行委員会 公式Instagram バナー */}
       <section className="rounded-3xl bg-gradient-to-r from-amber-500 via-pink-500 to-purple-600 p-[1.5px] shadow-md">
