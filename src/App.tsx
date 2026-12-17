@@ -83,7 +83,6 @@ import {
   subscribeTriviaCards
 } from './utils/triviaSupabase';
 
-const [triviaCards, setTriviaCards] = useState<TriviaCard[]>([]);
 
 // 容量上限（QuotaExceededError）でも画面をクラッシュさせない安全な保存関数
 const safeSetItem = (key: string, value: string) => {
@@ -95,6 +94,8 @@ const safeSetItem = (key: string, value: string) => {
 };
 
 export default function App() {
+  const [triviaCards, setTriviaCards] = useState<TriviaCard[]>([]);
+  
   // 1. Persistent State Initialization with localStorage
   const [settings, setSettings] = useState<FestivalSettings>(() => {
     try {
