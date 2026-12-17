@@ -82,6 +82,8 @@ import {
   reorderTriviaCards,
   subscribeTriviaCards
 } from './utils/triviaSupabase';
+import { supabase } from './lib/supabase';
+import { fetchMyStaffRole } from './utils/authSupabase';
 
 
 // 容量上限（QuotaExceededError）でも画面をクラッシュさせない安全な保存関数
@@ -94,6 +96,58 @@ const safeSetItem = (key: string, value: string) => {
 };
 
 export default function App() {
+
+  const [authUserId, setAuthUserId] = useState<string | null>(null);
+
+useEffect(() => {
+  supabase.auth.getSession().then(({ data: { session } }) => {
+    setAuthUserId(session?.user?.id ?? null);
+  });
+
+  const {
+    data: { subscription },
+  } = supabase.auth.onAuthStateChange((_event, session) => {
+    setAuthUserId(session?.user?.id ?? null);
+  });
+
+  return () => {
+    subscription.unsubscribe();
+  };
+}, []);
+
+useEffect(() => {
+  if (!authUserId) {
+    setCurrentUser(null);
+    return;
+  }
+
+  let cancelled = false;
+  fetchMyStaffRole(authUserId)
+    .then((roleRow) => {
+      if (cancelled) return;
+      if (!roleRow) {
+        supabase.auth.signOut();
+        setCurrentUser(null);
+        return;
+      }
+      setCurrentUser({
+        userId: roleRow.user_id,
+        email: roleRow.email,
+        name: roleRow.display_name || roleRow.email,
+        role: roleRow.role,
+        assignedBoothId: roleRow.assigned_booth_id || undefined,
+      } as any);
+    })
+    .catch((err) => {
+      console.error('Failed to load staff role:', err);
+      if (!cancelled) setCurrentUser(null);
+    });
+
+  return () => {
+    cancelled = true;
+  };
+}, [authUserId]);
+  
   // 1. Persistent State Initialization with localStorage
   const [settings, setSettings] = useState<FestivalSettings>(() => {
     try {
@@ -1053,18 +1107,10 @@ export default function App() {
   };
 
   const handleLogout = async () => {
-    setCurrentUser(null);
-    setIsLoginModalOpen(false);
-    try {
-      localStorage.removeItem('matsuri_user_session');
-      Object.keys(localStorage).forEach((key) => {
-        if (key.startsWith('sb-') && key.endsWith('-auth-token')) {
-          localStorage.removeItem(key);
-        }
-      });
-    } catch {}
-    await signOutFromSupabase();
-  };
+  await supabase.auth.signOut();
+  setCurrentUser(null);
+  setIsStaffConsoleOpen(false);
+};
 
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-slate-100 text-slate-900 font-sans overscroll-none">
