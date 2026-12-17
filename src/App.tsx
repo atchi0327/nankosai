@@ -1448,6 +1448,10 @@ export default function App() {
         settings={settings}
         onUpdateSettings={handleUpdateSettings}
         onToggleBanAuthor={handleToggleBanAuthor}
+        triviaCards={triviaCards}
+        onSaveTriviaCard={handleSaveTriviaCard}
+        onDeleteTriviaCard={handleDeleteTriviaCard}
+        onReorderTriviaCards={handleReorderTriviaCards}
       />
     </div>
   );
