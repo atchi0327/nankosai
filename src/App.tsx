@@ -1452,3 +1452,50 @@ export default function App() {
     </div>
   );
 }
+
+import { TriviaCard } from './types';
+import {
+  fetchTriviaCards,
+  upsertTriviaCard,
+  deleteTriviaCard,
+  reorderTriviaCards,
+  subscribeTriviaCards
+} from './utils/triviaSupabase';
+
+// Appコンポーネント内
+const [triviaCards, setTriviaCards] = useState<TriviaCard[]>([]);
+
+useEffect(() => {
+  const load = () => {
+    fetchTriviaCards()
+      .then(setTriviaCards)
+      .catch((err) => console.error('Failed to fetch trivia cards:', err));
+  };
+  load();
+  const unsubscribe = subscribeTriviaCards(load);
+  return unsubscribe;
+}, []);
+
+const handleSaveTriviaCard = async (card: TriviaCard) => {
+  if (currentUser?.role !== 'admin') throw new Error('権限がありません');
+  const saved = await upsertTriviaCard(card);
+  setTriviaCards((prev) => {
+    const exists = prev.some((c) => c.id === saved.id);
+    const next = exists
+      ? prev.map((c) => (c.id === saved.id ? saved : c))
+      : [...prev, saved];
+    return next.sort((a, b) => a.sortOrder - b.sortOrder);
+  });
+};
+
+const handleDeleteTriviaCard = async (id: string) => {
+  if (currentUser?.role !== 'admin') throw new Error('権限がありません');
+  await deleteTriviaCard(id);
+  setTriviaCards((prev) => prev.filter((c) => c.id !== id));
+};
+
+const handleReorderTriviaCards = async (reordered: TriviaCard[]) => {
+  if (currentUser?.role !== 'admin') throw new Error('権限がありません');
+  await reorderTriviaCards(reordered);
+  setTriviaCards(reordered);
+};
