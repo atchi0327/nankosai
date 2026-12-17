@@ -53,6 +53,7 @@ import {
   Link2
 } from 'lucide-react';
 import { decorEmoji } from '../utils/themeColors';
+import { TriviaConsoleSection } from './TriviaConsoleSection';
 
 export type StaffConsoleTab =
   | 'booth'
@@ -5289,6 +5290,21 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                   })}
                 </div>
               </div>
+
+              {/* 4. Nanko Trivia Cards (Admin Only) */}
+              {currentUser?.role === 'admin' &&
+                onSaveTriviaCard &&
+                onDeleteTriviaCard &&
+                onReorderTriviaCards && (
+                  <div className="p-4 bg-slate-50 rounded-2xl space-y-3">
+                    <TriviaConsoleSection
+                      cards={triviaCards || []}
+                      onSaveCard={onSaveTriviaCard}
+                      onDeleteCard={onDeleteTriviaCard}
+                      onReorderCards={onReorderTriviaCards}
+                    />
+                  </div>
+                )}
             </div>
           )}
 
