@@ -274,55 +274,88 @@ export function formatAnnouncementDateTime(raw: string | undefined | null): stri
 // ==========================================
 // SUPABASE AUTH & ACCOUNT CREDENTIALS MANAGEMENT
 // ==========================================
-export const DEFAULT_ACCOUNTS: AccountCredential[] = [
-  {
-    id: 'acc-admin',
-    emailOrId: 't26221mv@sapporo-minami-hs.info',
-    password: '',
-    role: 'admin',
-    displayName: '南高祭運営委員会（本部）'
-  },
-  {
-    id: 'acc-booth-3c',
-    emailOrId: 'atchi0327@gmail.com',
-    password: '',
-    role: 'booth_staff',
-    displayName: '3年C組「戦慄の廃校舎〜呪われた理科室〜」',
-    assignedBoothId: 'booth-1',
-    assignedBoothName: '3年C組「戦慄の廃校舎〜呪われた理科室〜」'
-  }
-];
+export const DEFAULT_ACCOUNTS: AccountCredential[] = [];
 
 const LOCAL_ACCOUNTS_KEY = 'minami_fes_accounts_v1';
 
-export function getStoredAccountCredentials(fallbackSettings?: FestivalSettings): AccountCredential[] {
-  try {
-    if (fallbackSettings?.accountCredentials && fallbackSettings.accountCredentials.length > 0) {
-      return fallbackSettings.accountCredentials;
+export interface StaffRoleRow {
+  user_id: string;
+  email: string;
+  display_name: string;
+  role: 'admin' | 'booth_staff' | 'stage_staff';
+  assigned_booth_id: string | null;
+  assigned_booth_name: string | null;
+  assigned_stage_event_id: string | null;
+  assigned_stage_event_title: string | null;
+  created_at?: string;
+}
+
+function buildSessionFromStaffRole(
+  roleRow: StaffRoleRow,
+  fallbackEmail: string,
+  token: string
+): UserSession {
+  const defaultDisplayName =
+    roleRow.role === 'admin'
+      ? '南高祭運営委員会（本部）'
+      : roleRow.role === 'stage_staff'
+      ? 'ステージ担当者'
+      : 'ブース担当者';
+  const displayName = roleRow.display_name || defaultDisplayName;
+
+  return {
+    userId: roleRow.user_id,
+    name: displayName,
+    username: roleRow.email || fallbackEmail,
+    role: roleRow.role,
+    displayName,
+    assignedBoothId: roleRow.assigned_booth_id || undefined,
+    assignedBoothName: roleRow.assigned_booth_name || undefined,
+    assignedStageEventId: roleRow.assigned_stage_event_id || undefined,
+    assignedStageEventTitle: roleRow.assigned_stage_event_title || undefined,
+    token
+  };
+}
+
+export async function fetchStaffRoleRow(userId: string): Promise<StaffRoleRow | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from('staff_roles')
+    .select('*')
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  if (error) throw error;
+  return (data as StaffRoleRow | null) ?? null;
+}
+
+export async function extractEdgeFunctionError(error: unknown, fallback: string): Promise<string> {
+  const errObj = error as { context?: Response; message?: string };
+  if (errObj?.context && typeof errObj.context.json === 'function') {
+    try {
+      const body = await errObj.context.json();
+      if (body?.error) return String(body.error);
+    } catch {
+      // JSONでない場合はフォールバックへ
     }
-    const stored = localStorage.getItem(LOCAL_ACCOUNTS_KEY);
-    if (stored) {
-      const parsed = JSON.parse(stored);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed;
-      }
-    }
-  } catch (e) {
-    console.warn('Error reading accounts cache:', e);
   }
+  return errObj?.message || fallback;
+}
+
+export function getStoredAccountCredentials(_fallbackSettings?: FestivalSettings): AccountCredential[] {
   return DEFAULT_ACCOUNTS;
 }
 
-export function saveStoredAccountCredentials(accounts: AccountCredential[]): void {
+export function saveStoredAccountCredentials(_accounts: AccountCredential[]): void {
   try {
-    localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(accounts));
-  } catch (e) {
-    console.warn('Error storing accounts:', e);
+    localStorage.removeItem(LOCAL_ACCOUNTS_KEY);
+  } catch {
+    // 無視
   }
 }
 
 /**
- * Authenticate directly with Supabase Authentication
+ * Authenticate with Supabase Auth and resolve role strictly from staff_roles
  */
 export async function signInWithSupabaseAuth(
   email: string,
@@ -331,43 +364,56 @@ export async function signInWithSupabaseAuth(
   const cleanEmail = email.trim().toLowerCase();
   const cleanPass = password.trim();
 
-  if (supabase) {
-    try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: cleanEmail,
-        password: cleanPass
-      });
-
-      if (error) {
-        return { success: false, error: error.message };
-      }
-
-      if (data.user) {
-        const meta = data.user.user_metadata || {};
-        const role =
-          (meta.role as any) ||
-          (cleanEmail.includes('admin') || cleanEmail.includes('sapporo-minami') ? 'admin' : 'booth_staff');
-        const session: UserSession = {
-          name: meta.displayName || data.user.email || 'Supabaseユーザー',
-          username: data.user.email || cleanEmail,
-          role,
-          displayName: meta.displayName || (role === 'admin' ? '南高祭運営委員会（本部）' : '関係者スタッフ'),
-          assignedBoothId: meta.assignedBoothId,
-          assignedBoothName: meta.assignedBoothName,
-          assignedStageEventId: meta.assignedStageEventId,
-          assignedStageEventTitle: meta.assignedStageEventTitle,
-          token: data.session?.access_token || `sb_${Date.now()}`
-        };
-        return { success: true, session };
-      }
-    } catch (err: any) {
-      return { success: false, error: err.message || 'Supabase認証エラー' };
-    }
+  if (!supabase) {
+    return { success: false, error: 'Supabase環境が初期化されていません' };
   }
 
-  return { success: false, error: 'Supabase環境が初期化されていません' };
+  try {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: cleanEmail,
+      password: cleanPass
+    });
+
+    if (error) {
+      if (
+        error.message.includes('Invalid login credentials') ||
+        error.message.includes('invalid_credentials')
+      ) {
+        return { success: false, error: 'メールアドレスまたはパスワードが正しくありません。' };
+      }
+      if (error.message.includes('Email not confirmed')) {
+        return { success: false, error: 'メールアドレスの確認が完了していません。' };
+      }
+      return { success: false, error: error.message };
+    }
+
+    if (!data.user) {
+      return { success: false, error: 'ログイン情報の取得に失敗しました' };
+    }
+
+    const roleRow = await fetchStaffRoleRow(data.user.id);
+    if (!roleRow) {
+      await supabase.auth.signOut();
+      return {
+        success: false,
+        error: 'このアカウントにはスタッフ権限が登録されていません。運営委員会にお問い合わせください。'
+      };
+    }
+
+    const session = buildSessionFromStaffRole(
+      roleRow,
+      data.user.email || cleanEmail,
+      data.session?.access_token || ''
+    );
+    return { success: true, session };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Supabase認証エラー' };
+  }
 }
 
+/**
+ * Create a staff account securely via Edge Function (manage-staff-users)
+ */
 export async function signUpWithSupabaseAuth(
   email: string,
   password: string,
@@ -385,40 +431,38 @@ export async function signUpWithSupabaseAuth(
   }
 
   try {
-    const { data, error } = await supabase.auth.signUp({
-      email: email.trim().toLowerCase(),
-      password: password.trim(),
-      options: {
-        data: {
-          displayName: displayName.trim(),
-          role,
-          ...extraMetadata
-        }
+    const { data, error } = await supabase.functions.invoke('manage-staff-users', {
+      body: {
+        action: 'create',
+        email: email.trim().toLowerCase(),
+        password: password.trim(),
+        displayName: displayName.trim(),
+        role,
+        assignedBoothId: extraMetadata.assignedBoothId ?? null,
+        assignedBoothName: extraMetadata.assignedBoothName ?? null,
+        assignedStageEventId: extraMetadata.assignedStageEventId ?? null,
+        assignedStageEventTitle: extraMetadata.assignedStageEventTitle ?? null
       }
     });
 
     if (error) {
-      return { success: false, error: error.message };
+      return {
+        success: false,
+        error: await extractEdgeFunctionError(error, 'アカウント作成に失敗しました')
+      };
     }
 
-    if (data.user) {
-      const session: UserSession = {
-        name: displayName,
-        username: data.user.email || email,
-        role,
-        displayName,
-        ...extraMetadata,
-        token: data.session?.access_token || `sb_${Date.now()}`
-      };
-      return {
-        success: true,
-        session,
-        message: data.session ? '登録が完了しました！' : '確認メールを送信しました。メールをご確認ください。'
-      };
+    if (!data?.user) {
+      return { success: false, error: '作成されたユーザー情報の取得に失敗しました' };
     }
-    return { success: false, error: '登録に失敗しました' };
+
+    // 運営委員会でログイン中のまま別アカウントを追加するため、sessionは返さない（上書き防止）
+    return {
+      success: true,
+      message: 'アカウントを追加しました！'
+    };
   } catch (err: any) {
-    return { success: false, error: err.message || '新規登録エラー' };
+    return { success: false, error: err?.message || '新規登録エラー' };
   }
 }
 
@@ -431,7 +475,7 @@ export async function updateSupabaseUserPassword(
     if (error) return { success: false, error: error.message };
     return { success: true };
   } catch (err: any) {
-    return { success: false, error: err.message || 'パスワード変更エラー' };
+    return { success: false, error: err?.message || 'パスワード変更エラー' };
   }
 }
 
@@ -445,32 +489,55 @@ export async function signOutFromSupabase(): Promise<void> {
   }
 }
 
-export function subscribeToSupabaseAuth(onUserChange: (user: UserSession | null) => void): (() => void) | null {
+export function subscribeToSupabaseAuth(
+  onUserChange: (user: UserSession | null) => void
+): (() => void) | null {
   if (!supabase) return null;
 
+  const client = supabase;
+  let active = true;
+  let requestSeq = 0;
+
   try {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session?.user) {
-        const u = session.user;
-        const meta = u.user_metadata || {};
-        const role = (meta.role as any) || (u.email?.includes('admin') ? 'admin' : 'booth_staff');
-        onUserChange({
-          name: meta.displayName || u.email || 'Supabaseユーザー',
-          username: u.email || '',
-          role,
-          displayName: meta.displayName || (role === 'admin' ? '南高祭運営委員会（本部）' : '関係者スタッフ'),
-          assignedBoothId: meta.assignedBoothId,
-          assignedBoothName: meta.assignedBoothName,
-          assignedStageEventId: meta.assignedStageEventId,
-          assignedStageEventTitle: meta.assignedStageEventTitle,
-          token: session.access_token
-        });
-      } else {
-        onUserChange(null);
+    const {
+      data: { subscription }
+    } = client.auth.onAuthStateChange((_event, session) => {
+      const currentSeq = ++requestSeq;
+
+      if (!session?.user) {
+        if (active) onUserChange(null);
+        return;
       }
+
+      const userId = session.user.id;
+      const userEmail = session.user.email || '';
+      const accessToken = session.access_token;
+
+      // onAuthStateChange 内での直接 await による詰まりを回避
+      setTimeout(async () => {
+        if (!active || currentSeq !== requestSeq) return;
+        try {
+          const roleRow = await fetchStaffRoleRow(userId);
+          if (!active || currentSeq !== requestSeq) return;
+
+          if (!roleRow) {
+            await client.auth.signOut();
+            onUserChange(null);
+            return;
+          }
+
+          onUserChange(buildSessionFromStaffRole(roleRow, userEmail, accessToken));
+        } catch (err) {
+          console.error('Failed to load staff role:', err);
+          if (active && currentSeq === requestSeq) {
+            onUserChange(null);
+          }
+        }
+      }, 0);
     });
 
     return () => {
+      active = false;
       subscription.unsubscribe();
     };
   } catch (e) {
@@ -480,84 +547,16 @@ export function subscribeToSupabaseAuth(onUserChange: (user: UserSession | null)
 }
 
 /**
- * Authenticate with Email / ID & Password via Supabase Auth with intelligent role mapping
+ * Backward-compatible wrapper (no local password fallback)
  */
 export async function authenticateWithSupabaseOrLocal(
   emailOrId: string,
   passcode: string,
-  accounts: AccountCredential[],
+  _accounts: AccountCredential[],
   _booths: Booth[],
   _timeline: TimelineEvent[]
 ): Promise<{ success: boolean; session?: UserSession; error?: string }> {
-  const cleanId = emailOrId.trim().toLowerCase();
-  const cleanPass = passcode.trim();
-
-  if (supabase) {
-    try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: cleanId,
-        password: cleanPass
-      });
-
-      if (error) {
-        if (error.message.includes('Invalid login credentials') || error.message.includes('invalid_credentials')) {
-          return { success: false, error: 'メールアドレスまたはパスワードが正しくありません。' };
-        }
-        if (error.message.includes('Email not confirmed')) {
-          return { success: false, error: 'メールアドレスの確認が完了していません。' };
-        }
-        return { success: false, error: error.message };
-      }
-
-      if (data.user) {
-        const metadata = data.user.user_metadata || {};
-        const match = accounts.find((a) => a.emailOrId.toLowerCase() === cleanId);
-        const role: 'admin' | 'booth_staff' | 'stage_staff' =
-          metadata.role ||
-          (cleanId.includes('admin') || cleanId.includes('sapporo-minami') ? 'admin' : (match?.role || 'booth_staff'));
-
-        return {
-          success: true,
-          session: {
-            name: metadata.displayName || match?.displayName || data.user.email || '関係者ユーザー',
-            username: data.user.email || cleanId,
-            role,
-            displayName: metadata.displayName || match?.displayName || (role === 'admin' ? '南高祭運営委員会（本部）' : '関係者スタッフ'),
-            assignedBoothId: metadata.assignedBoothId || match?.assignedBoothId,
-            assignedBoothName: metadata.assignedBoothName || match?.assignedBoothName,
-            assignedStageEventId: metadata.assignedStageEventId || match?.assignedStageEventId,
-            assignedStageEventTitle: metadata.assignedStageEventTitle || match?.assignedStageEventTitle,
-            token: data.session?.access_token || `sb_${Date.now()}`
-          }
-        };
-      }
-    } catch (sbErr: any) {
-      return { success: false, error: sbErr.message || 'Supabase認証エラーが発生しました。' };
-    }
-  }
-
-  const matchedAccount = accounts.find((a) => a.emailOrId.toLowerCase() === cleanId);
-  if (matchedAccount && matchedAccount.password && matchedAccount.password === cleanPass) {
-    return {
-      success: true,
-      session: {
-        name: matchedAccount.displayName,
-        username: matchedAccount.emailOrId,
-        role: matchedAccount.role,
-        displayName: matchedAccount.displayName,
-        assignedBoothId: matchedAccount.assignedBoothId,
-        assignedBoothName: matchedAccount.assignedBoothName,
-        assignedStageEventId: matchedAccount.assignedStageEventId,
-        assignedStageEventTitle: matchedAccount.assignedStageEventTitle,
-        token: `usr_${Date.now()}`
-      }
-    };
-  }
-
-  return {
-    success: false,
-    error: '認証に失敗しました。Supabase Authenticationに登録されたメールアドレスとパスワードを入力してください。'
-  };
+  return signInWithSupabaseAuth(emailOrId, passcode);
 }
 
 // ==========================================
