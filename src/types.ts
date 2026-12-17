@@ -202,6 +202,7 @@ export interface UserSession {
   assignedStageEventId?: string;
   assignedStageEventTitle?: string;
   token?: string;
+  userId?: string;
 }
 
 // Countdown configuration
