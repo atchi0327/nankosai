@@ -4,7 +4,8 @@ import {
   FestivalSettings,
   Booth,
   TimelineEvent,
-  Announcement
+  Announcement,
+  TriviaCard
 } from '../types';
 import {
   Clock,
@@ -30,6 +31,7 @@ interface HomeViewProps {
   announcements: Announcement[];
   booths: Booth[];
   timeline: TimelineEvent[];
+  triviaCards?: TriviaCard[];
   bulletinPosts?: any[];
   onNavigateTab?: (tab: NavTabId) => void;
   onNavigate?: (tab: NavTabId) => void;
@@ -42,6 +44,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   settings,
   announcements,
   booths,
+  triviaCards = [],
   onNavigateTab,
   onNavigate,
   onOpenBoothDetail,
