@@ -1,29 +1,31 @@
 import React, { useEffect, useState } from 'react';
-import { Booth } from '../types';
+import { Booth, TimelineEvent } from '../types';
 import {
   StaffRoleRecord,
   StaffRoleType,
   listStaffRoles,
   createStaffUser,
   deleteStaffUser,
-  updateStaffRole,
+  updateStaffRole
 } from '../utils/authSupabase';
 import { UserPlus, Trash2, Shield, Check, X, Loader2, RefreshCw } from 'lucide-react';
 
 interface StaffUserConsoleSectionProps {
   currentUserId?: string;
   booths: Booth[];
+  timeline?: TimelineEvent[];
 }
 
 const ROLE_LABELS: Record<StaffRoleType, string> = {
   admin: '運営委員会（全権限）',
   booth_staff: 'ブース担当',
-  stage_staff: 'ステージ担当',
+  stage_staff: 'ステージ担当'
 };
 
 export const StaffUserConsoleSection: React.FC<StaffUserConsoleSectionProps> = ({
   currentUserId,
   booths,
+  timeline = []
 }) => {
   const [users, setUsers] = useState<StaffRoleRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -34,6 +36,7 @@ export const StaffUserConsoleSection: React.FC<StaffUserConsoleSectionProps> = (
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<StaffRoleType>('booth_staff');
   const [assignedBoothId, setAssignedBoothId] = useState('');
+  const [assignedStageEventId, setAssignedStageEventId] = useState('');
 
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(
     null
@@ -62,6 +65,18 @@ export const StaffUserConsoleSection: React.FC<StaffUserConsoleSectionProps> = (
     loadUsers();
   }, []);
 
+  const selectedBooth =
+    role === 'booth_staff' ? booths.find((b) => b.id === assignedBoothId) : undefined;
+  const selectedStage =
+    role === 'stage_staff' ? timeline.find((t) => t.id === assignedStageEventId) : undefined;
+
+  const autoDisplayName =
+    role === 'admin'
+      ? '運営委員会'
+      : role === 'booth_staff'
+      ? selectedBooth?.name || 'ブース名（自動）'
+      : selectedStage?.title || '公演名（自動）';
+
   const handleCreate = async () => {
     if (!email.trim() || !password) {
       showMessage('error', 'メールアドレスと初期パスワードを入力してください。');
@@ -71,19 +86,37 @@ export const StaffUserConsoleSection: React.FC<StaffUserConsoleSectionProps> = (
       showMessage('error', 'パスワードは8文字以上にしてください。');
       return;
     }
-    if (role === 'booth_staff' && !assignedBoothId) {
+    if (role === 'booth_staff' && !selectedBooth) {
       showMessage('error', 'ブース担当の担当ブースを選択してください。');
       return;
     }
+    if (role === 'stage_staff' && !selectedStage) {
+      showMessage('error', 'ステージ担当の担当公演を選択してください。');
+      return;
+    }
+
+    const resolvedDisplayName =
+      displayName.trim() ||
+      (role === 'admin'
+        ? '運営委員会'
+        : role === 'booth_staff'
+        ? selectedBooth!.name
+        : selectedStage!.title);
 
     setIsSubmitting(true);
     try {
       const created = await createStaffUser({
         email: email.trim().toLowerCase(),
         password,
-        displayName: displayName.trim(),
+        displayName: resolvedDisplayName,
         role,
-        assignedBoothId: role === 'booth_staff' ? assignedBoothId : null,
+        assignedBoothId: role === 'booth_staff' ? selectedBooth!.id : null,
+        assignedBoothName:
+          role === 'booth_staff'
+            ? `${selectedBooth!.organization}「${selectedBooth!.name}」`
+            : null,
+        assignedStageEventId: role === 'stage_staff' ? selectedStage!.id : null,
+        assignedStageEventTitle: role === 'stage_staff' ? selectedStage!.title : null
       });
       setUsers((prev) => [...prev, created]);
       setDisplayName('');
@@ -91,6 +124,7 @@ export const StaffUserConsoleSection: React.FC<StaffUserConsoleSectionProps> = (
       setPassword('');
       setRole('booth_staff');
       setAssignedBoothId('');
+      setAssignedStageEventId('');
       showMessage('success', `「${created.display_name}」を追加しました`);
     } catch (err) {
       showMessage('error', err instanceof Error ? err.message : '追加に失敗しました。');
@@ -101,15 +135,44 @@ export const StaffUserConsoleSection: React.FC<StaffUserConsoleSectionProps> = (
 
   const handleRoleChange = async (user: StaffRoleRecord, nextRole: StaffRoleType) => {
     if (user.user_id === currentUserId) return;
-    const nextBoothId =
-      nextRole === 'booth_staff' ? user.assigned_booth_id || booths[0]?.id || null : null;
+
+    const fallbackBooth =
+      nextRole === 'booth_staff'
+        ? booths.find((b) => b.id === user.assigned_booth_id) || booths[0]
+        : undefined;
+    const fallbackStage =
+      nextRole === 'stage_staff'
+        ? timeline.find((t) => t.id === user.assigned_stage_event_id) || timeline[0]
+        : undefined;
+
+    if (nextRole === 'booth_staff' && !fallbackBooth) {
+      showMessage('error', '選択できるブースがありません。');
+      return;
+    }
+    if (nextRole === 'stage_staff' && !fallbackStage) {
+      showMessage('error', '選択できるステージ公演がありません。');
+      return;
+    }
+
+    const nextDisplayName =
+      nextRole === 'admin'
+        ? '運営委員会'
+        : nextRole === 'booth_staff'
+        ? fallbackBooth!.name
+        : fallbackStage!.title;
 
     setIsSubmitting(true);
     try {
       const updated = await updateStaffRole(user.user_id, {
         role: nextRole,
-        assigned_booth_id: nextBoothId,
-        display_name: user.display_name,
+        display_name: nextDisplayName,
+        assigned_booth_id: nextRole === 'booth_staff' ? fallbackBooth!.id : null,
+        assigned_booth_name:
+          nextRole === 'booth_staff'
+            ? `${fallbackBooth!.organization}「${fallbackBooth!.name}」`
+            : null,
+        assigned_stage_event_id: nextRole === 'stage_staff' ? fallbackStage!.id : null,
+        assigned_stage_event_title: nextRole === 'stage_staff' ? fallbackStage!.title : null
       });
       setUsers((prev) => prev.map((u) => (u.user_id === user.user_id ? updated : u)));
       showMessage('success', '権限を更新しました');
@@ -121,17 +184,46 @@ export const StaffUserConsoleSection: React.FC<StaffUserConsoleSectionProps> = (
   };
 
   const handleBoothChange = async (user: StaffRoleRecord, nextBoothId: string) => {
+    const booth = booths.find((b) => b.id === nextBoothId);
+    if (!booth) return;
+
     setIsSubmitting(true);
     try {
       const updated = await updateStaffRole(user.user_id, {
-        role: user.role,
-        assigned_booth_id: nextBoothId || null,
-        display_name: user.display_name,
+        role: 'booth_staff',
+        display_name: booth.name,
+        assigned_booth_id: booth.id,
+        assigned_booth_name: `${booth.organization}「${booth.name}」`,
+        assigned_stage_event_id: null,
+        assigned_stage_event_title: null
       });
       setUsers((prev) => prev.map((u) => (u.user_id === user.user_id ? updated : u)));
       showMessage('success', '担当ブースを更新しました');
     } catch {
       showMessage('error', '担当ブースの更新に失敗しました。');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleStageChange = async (user: StaffRoleRecord, nextStageId: string) => {
+    const stage = timeline.find((t) => t.id === nextStageId);
+    if (!stage) return;
+
+    setIsSubmitting(true);
+    try {
+      const updated = await updateStaffRole(user.user_id, {
+        role: 'stage_staff',
+        display_name: stage.title,
+        assigned_booth_id: null,
+        assigned_booth_name: null,
+        assigned_stage_event_id: stage.id,
+        assigned_stage_event_title: stage.title
+      });
+      setUsers((prev) => prev.map((u) => (u.user_id === user.user_id ? updated : u)));
+      showMessage('success', '担当公演を更新しました');
+    } catch {
+      showMessage('error', '担当公演の更新に失敗しました。');
     } finally {
       setIsSubmitting(false);
     }
@@ -194,7 +286,7 @@ export const StaffUserConsoleSection: React.FC<StaffUserConsoleSectionProps> = (
         </div>
       )}
 
-      {/* ユーザー追加フォーム（<form>干渉を避けるためボタン送信） */}
+      {/* ユーザー追加フォーム */}
       <div className="p-4 rounded-2xl bg-white ring-1 ring-slate-200 space-y-3">
         <div className="text-xs font-black text-slate-700 flex items-center gap-1.5">
           <UserPlus className="w-4 h-4 text-indigo-600" />
@@ -204,13 +296,28 @@ export const StaffUserConsoleSection: React.FC<StaffUserConsoleSectionProps> = (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
             <label className="text-[11px] font-bold text-slate-600 block mb-1">
-              表示名
+              権限ロール
+            </label>
+            <select
+              value={role}
+              onChange={(e) => setRole(e.target.value as StaffRoleType)}
+              className="w-full px-3 py-2 bg-slate-100 rounded-xl text-xs font-bold text-slate-800"
+            >
+              <option value="booth_staff">ブース担当（自ブースのみ更新可）</option>
+              <option value="stage_staff">ステージ担当（自公演のみ更新可）</option>
+              <option value="admin">運営委員会（全権限・ユーザー追加可）</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="text-[11px] font-bold text-slate-600 block mb-1">
+              表示名（任意・空欄なら自動設定）
             </label>
             <input
               type="text"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
-              placeholder="例：1-A 焼きそば担当"
+              placeholder={`空欄で「${autoDisplayName}」`}
               className="w-full px-3 py-2 bg-slate-100 rounded-xl text-xs font-bold text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-400"
             />
           </div>
@@ -240,21 +347,6 @@ export const StaffUserConsoleSection: React.FC<StaffUserConsoleSectionProps> = (
               className="w-full px-3 py-2 bg-slate-100 rounded-xl text-xs font-bold text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-400"
             />
           </div>
-
-          <div>
-            <label className="text-[11px] font-bold text-slate-600 block mb-1">
-              権限ロール
-            </label>
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value as StaffRoleType)}
-              className="w-full px-3 py-2 bg-slate-100 rounded-xl text-xs font-bold text-slate-800"
-            >
-              <option value="booth_staff">ブース担当（自ブースのみ更新可）</option>
-              <option value="stage_staff">ステージ担当</option>
-              <option value="admin">運営委員会（全権限・ユーザー追加可）</option>
-            </select>
-          </div>
         </div>
 
         {role === 'booth_staff' && (
@@ -274,6 +366,32 @@ export const StaffUserConsoleSection: React.FC<StaffUserConsoleSectionProps> = (
                 </option>
               ))}
             </select>
+          </div>
+        )}
+
+        {role === 'stage_staff' && (
+          <div>
+            <label className="text-[11px] font-bold text-slate-600 block mb-1">
+              担当ステージ公演
+            </label>
+            {timeline.length === 0 ? (
+              <p className="text-[11px] font-bold text-amber-700 bg-amber-50 px-3 py-2 rounded-xl">
+                公演リストが渡されていません。StaffConsoleModal.tsx で timeline を渡してください。
+              </p>
+            ) : (
+              <select
+                value={assignedStageEventId}
+                onChange={(e) => setAssignedStageEventId(e.target.value)}
+                className="w-full px-3 py-2 bg-slate-100 rounded-xl text-xs font-bold text-slate-800"
+              >
+                <option value="">担当公演を選択してください</option>
+                {timeline.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    Day{t.day} {t.startTime}〜 {t.performer}「{t.title}」
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
         )}
 
@@ -313,7 +431,10 @@ export const StaffUserConsoleSection: React.FC<StaffUserConsoleSectionProps> = (
                 <div className="min-w-0 space-y-0.5">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="text-xs font-black text-slate-900">
-                      {u.display_name || '名称未設定'}
+                      {u.display_name ||
+                        u.assigned_booth_name ||
+                        u.assigned_stage_event_title ||
+                        '名称未設定'}
                     </span>
                     <span
                       className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
@@ -321,7 +442,7 @@ export const StaffUserConsoleSection: React.FC<StaffUserConsoleSectionProps> = (
                           ? 'bg-indigo-100 text-indigo-700'
                           : u.role === 'booth_staff'
                           ? 'bg-amber-100 text-amber-800'
-                          : 'bg-slate-100 text-slate-700'
+                          : 'bg-cyan-100 text-cyan-800'
                       }`}
                     >
                       {ROLE_LABELS[u.role]}
@@ -333,6 +454,16 @@ export const StaffUserConsoleSection: React.FC<StaffUserConsoleSectionProps> = (
                     )}
                   </div>
                   <div className="text-[11px] font-medium text-slate-500 truncate">{u.email}</div>
+                  {u.role === 'booth_staff' && u.assigned_booth_name && (
+                    <div className="text-[10px] font-bold text-amber-700 truncate">
+                      担当: {u.assigned_booth_name}
+                    </div>
+                  )}
+                  {u.role === 'stage_staff' && u.assigned_stage_event_title && (
+                    <div className="text-[10px] font-bold text-cyan-700 truncate">
+                      担当: {u.assigned_stage_event_title}
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-1.5 flex-wrap shrink-0">
@@ -357,6 +488,21 @@ export const StaffUserConsoleSection: React.FC<StaffUserConsoleSectionProps> = (
                       {booths.map((b) => (
                         <option key={b.id} value={b.id}>
                           {b.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+
+                  {u.role === 'stage_staff' && timeline.length > 0 && (
+                    <select
+                      disabled={isSubmitting}
+                      value={u.assigned_stage_event_id || ''}
+                      onChange={(e) => handleStageChange(u, e.target.value)}
+                      className="px-2 py-1 rounded-lg bg-slate-100 text-[11px] font-bold text-slate-700 max-w-[160px]"
+                    >
+                      {timeline.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          Day{t.day} {t.startTime}〜 {t.title}
                         </option>
                       ))}
                     </select>
