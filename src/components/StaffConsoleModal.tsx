@@ -5321,6 +5321,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                   <StaffUserConsoleSection
                     currentUserId={(currentUser as any)?.userId}
                     booths={booths}
+                    timeline={timeline}
                   />
                 </div>
               )}
