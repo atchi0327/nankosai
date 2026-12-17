@@ -94,8 +94,6 @@ const safeSetItem = (key: string, value: string) => {
 };
 
 export default function App() {
-  const [triviaCards, setTriviaCards] = useState<TriviaCard[]>([]);
-  
   // 1. Persistent State Initialization with localStorage
   const [settings, setSettings] = useState<FestivalSettings>(() => {
     try {
