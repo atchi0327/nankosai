@@ -53,6 +53,7 @@ import {
   Link2
 } from 'lucide-react';
 import { decorEmoji } from '../utils/themeColors';
+import { TriviaCard } from '../types';
 import { TriviaConsoleSection } from './TriviaConsoleSection';
 
 export type StaffConsoleTab =
@@ -129,6 +130,10 @@ interface StaffConsoleModalProps {
   settings?: FestivalSettings;
   onUpdateSettings?: (updated: Partial<FestivalSettings>) => void;
   onToggleBanAuthor?: (authorName: string) => void;
+  triviaCards?: TriviaCard[];
+  onSaveTriviaCard?: (card: TriviaCard) => Promise<void>;
+  onDeleteTriviaCard?: (id: string) => Promise<void>;
+  onReorderTriviaCards?: (reordered: TriviaCard[]) => Promise<void>;
 }
 
 const normalizeHexColor = (raw?: string): string => {
@@ -179,7 +184,11 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   onDeleteAnnouncement,
   settings,
   onUpdateSettings,
-  onToggleBanAuthor
+  onToggleBanAuthor,
+  triviaCards,
+  onSaveTriviaCard,
+  onDeleteTriviaCard,
+  onReorderTriviaCards
 }) => {
   const showEmoji = Boolean(settings?.showDecorativeEmojis);
 
