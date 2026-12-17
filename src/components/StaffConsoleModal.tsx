@@ -5314,6 +5314,15 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     />
                   </div>
                 )}
+              {/* 5. Staff User Management (Admin Only) */}
+              {currentUser?.role === 'admin' && (
+                <div className="p-4 bg-slate-50 rounded-2xl space-y-3">
+                  <StaffUserConsoleSection
+                    currentUserId={(currentUser as any)?.userId}
+                    booths={booths}
+                  />
+                </div>
+              )}
             </div>
           )}
 
