@@ -89,7 +89,6 @@ export const BoothList: React.FC<BoothListProps> = ({
   const theme = getThemePalette(settings?.themeColor || themeColor);
 
   const handleViewMap = (boothId: string) => {
-    soundManager.playPop();
     if (typeof onViewOnMap === 'function') onViewOnMap(boothId);
     else if (typeof onViewBoothOnMap === 'function') onViewBoothOnMap(boothId);
   };
