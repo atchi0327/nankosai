@@ -1140,7 +1140,10 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
       logoIcon: '🎪',
       congestion: newBoothCongestion,
       statusMessage: newBoothStatusMessage.trim() || 'オープンしました！ぜひお越しください！',
-      lastUpdated: new Date().toISOString(),
+      lastUpdated: new Date().toLocaleTimeString('ja-JP', {
+      hour: '2-digit',
+      minute: '2-digit',
+      }),
       hasStamp: newBoothHasStamp,
       stampSecretCode: `ST-${Math.floor(1000 + Math.random() * 9000)}`,
       favoriteCount: 0,
