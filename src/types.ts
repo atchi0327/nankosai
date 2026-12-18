@@ -1,7 +1,7 @@
 export type CongestionLevel = 'vacant' | 'moderate' | 'crowded' | 'very_crowded' | 'sold_out';
 
 // Specific booth categories requested by user
-export type BoothCategory = 
+export type BoothCategory =
   | '屋台'
   | 'クラブ'
   | '有志団体'
@@ -24,8 +24,7 @@ export interface MenuItem {
 export interface BoothSNS {
   instagram?: string;
   twitter?: string;
-  website?: string;
-  website?: string; // ← 追加（公式HP・オンライン注文・予約サイトなど）
+  website?: string; // 公式HP・オンライン注文・予約サイトなど
 }
 
 export interface Booth {
@@ -55,11 +54,7 @@ export interface Booth {
   favoriteCount: number;
   imageUrl?: string;
   passcode?: string;
-  sns?: {
-    instagram?: string;
-    twitter?: string;
-    website?: string;
-  };
+  sns?: BoothSNS;
 }
 
 export interface Building {
@@ -164,7 +159,6 @@ export interface StampSpot {
   rewardTag: string;
 }
 
-
 export interface StampRallyStats {
   totalParticipants: number;
   totalCompletions: number;
@@ -265,7 +259,6 @@ export function checkIsBanned(
   return false;
 }
 
-
 export interface AccountCredential {
   id: string; // e.g. "acc-admin", "acc-booth-3c"
   emailOrId: string; // e.g. "admin@festival.local" or "booth-3c"
@@ -301,7 +294,6 @@ export interface FestivalSettings {
   gymCustomName?: string;
   courtyardCustomName?: string;
   hallCustomName?: string;
-  hallOperationMode?: 'auto' | 'manual' | 'paused';
   gymOperationMode?: 'auto_schedule' | 'manual' | 'paused';
   courtyardOperationMode?: 'auto_schedule' | 'manual' | 'paused';
   hallOperationMode?: 'auto_schedule' | 'manual' | 'paused';
