@@ -1,5 +1,5 @@
 /* =========================================================
-   古いブラウザ向け 自動簡易版スタイル
+   古いブラウザ向け 自動簡易版スタイル（改訂版）
    ※ html.legacy-browser が付いた端末でのみ適用されます
    ========================================================= */
 
@@ -70,7 +70,7 @@ html.legacy-browser img {
   height: auto;
 }
 
-/* 必須の表示・非表示制御（タブの縦並び・閉じた要素の露出を防止） */
+/* 必須の表示・非表示制御 */
 html.legacy-browser .hidden {
   display: none !important;
 }
@@ -115,7 +115,7 @@ html.legacy-browser aside.translate-x-0 {
   box-shadow: 0 4px 20px rgba(15, 23, 42, 0.25);
 }
 
-/* 全体レイアウト（h-dvh / overflow-hidden のロックを解除して普通に通しスクロール） */
+/* 全体レイアウト（h-dvh のロック解除） */
 html.legacy-browser .h-dvh {
   height: auto !important;
   min-height: 100vh;
@@ -123,7 +123,7 @@ html.legacy-browser .h-dvh {
 
 html.legacy-browser main {
   display: block;
-  padding: 12px 12px 84px 12px;
+  padding: 12px 12px 78px 12px;
 }
 
 /* SVGアイコンのサイズ補正 */
@@ -137,21 +137,27 @@ html.legacy-browser svg.w-5 { width: 20px; height: 20px; }
 html.legacy-browser svg.w-6 { width: 24px; height: 24px; }
 html.legacy-browser svg.w-8 { width: 32px; height: 32px; }
 
-/* 色・テーマのフォールバック（oklch非対応端末での潰れ・白文字化を防ぐ） */
+/* 色・テーマのフォールバック（アプリ側のcolor-mix等より優先させる） */
 html.legacy-browser .bg-theme {
-  background-color: #3a87fe;
-  background-color: var(--theme-color, #3a87fe);
-  color: #ffffff;
+  background-color: #3a87fe !important;
+  background-color: var(--theme-color, #3a87fe) !important;
+  color: #ffffff !important;
 }
 
 html.legacy-browser .text-theme {
-  color: #2563eb;
-  color: var(--theme-color, #2563eb);
+  color: #2563eb !important;
+  color: var(--theme-color, #2563eb) !important;
 }
 
-html.legacy-browser .bg-theme-soft {
-  background-color: #e8f1ff;
-  color: #1d4ed8;
+html.legacy-browser .bg-theme-soft,
+html.legacy-browser .bg-theme-soft.text-theme {
+  background-color: #e8f1ff !important;
+  color: #1d4ed8 !important;
+}
+
+html.legacy-browser .bg-white\/20 {
+  background-color: rgba(255, 255, 255, 0.28) !important;
+  color: #ffffff !important;
 }
 
 html.legacy-browser .bg-white {
@@ -172,13 +178,13 @@ html.legacy-browser .bg-slate-200 {
 
 html.legacy-browser .bg-slate-900 {
   background-color: #0f172a;
-  color: #ffffff;
+  color: #f8fafc;
 }
 
 html.legacy-browser .bg-amber-50,
 html.legacy-browser .bg-amber-100 {
-  background-color: #fef3c7;
-  color: #92400e;
+  background-color: #fef3c7 !important;
+  color: #92400e !important;
 }
 
 html.legacy-browser .text-white {
@@ -200,10 +206,100 @@ html.legacy-browser .text-slate-400 {
   color: #64748b;
 }
 
-/* カード風の余白と枠線 */
+/* ヘッダーまわりの余白・アイコン間隔の最小限補正 */
+html.legacy-browser header {
+  display: block;
+  padding: 8px 10px !important;
+  border-bottom: 1px solid #e2e8f0;
+  overflow: hidden;
+}
+
+html.legacy-browser header button {
+  display: inline-block;
+  vertical-align: middle;
+  padding: 5px 7px;
+  margin: 2px 4px 2px 0;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+html.legacy-browser header button svg {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* スマホ上部サブナビ（スタンプ・落とし物）を float で確実に横2等分 */
+html.legacy-browser div.md\:hidden.bg-white\/95 {
+  display: block !important;
+  width: 100% !important;
+  padding: 6px 8px !important;
+  margin: 0 !important;
+  background-color: #ffffff !important;
+  border-bottom: 1px solid #e2e8f0;
+  overflow: hidden !important;
+}
+
+html.legacy-browser div.md\:hidden.bg-white\/95::after {
+  content: "";
+  display: table;
+  clear: both;
+}
+
+html.legacy-browser div.md\:hidden.bg-white\/95 > button {
+  display: block !important;
+  float: left !important;
+  width: 48.5% !important;
+  margin: 0 !important;
+  padding: 8px 4px !important;
+  text-align: center !important;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid #e2e8f0;
+  background-color: #f1f5f9 !important;
+  color: #334155 !important;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+html.legacy-browser div.md\:hidden.bg-white\/95 > button + button {
+  margin-left: 3% !important;
+}
+
+html.legacy-browser div.md\:hidden.bg-white\/95 > button.bg-theme {
+  background-color: #3a87fe !important;
+  background-color: var(--theme-color, #3a87fe) !important;
+  border-color: #3a87fe !important;
+  border-color: var(--theme-color, #3a87fe) !important;
+  color: #ffffff !important;
+}
+
+html.legacy-browser div.md\:hidden.bg-white\/95 > button > * {
+  display: inline-block;
+  vertical-align: middle;
+  margin: 0 2px;
+}
+
+html.legacy-browser div.md\:hidden.bg-white\/95 > button .rounded-full {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+/* カード風の余白と枠線（暗い bg-slate-900 カードも含む） */
 html.legacy-browser main .bg-white.rounded-2xl,
 html.legacy-browser main .bg-white.rounded-3xl {
   border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+html.legacy-browser main .bg-slate-900.rounded-2xl,
+html.legacy-browser main .bg-slate-900.rounded-3xl {
   border-radius: 12px;
   padding: 14px;
   margin-bottom: 12px;
@@ -217,35 +313,7 @@ html.legacy-browser main .bg-slate-50.rounded-2xl {
   margin-bottom: 10px;
 }
 
-/* スマホ上部サブナビ（スタンプ・落とし物）を2等分の押しやすいボタンに */
-html.legacy-browser div.md\:hidden.bg-white\/95 {
-  display: table;
-  width: 100%;
-  table-layout: fixed;
-  border-spacing: 8px 0;
-  padding: 8px 4px;
-  background-color: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
-}
-
-html.legacy-browser div.md\:hidden.bg-white\/95 > button {
-  display: table-cell;
-  width: 50%;
-  text-align: center;
-  vertical-align: middle;
-  padding: 8px 6px;
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 700;
-  border: 1px solid #e2e8f0;
-}
-
-html.legacy-browser div.md\:hidden.bg-white\/95 > button.bg-theme {
-  border-color: #3a87fe;
-  border-color: var(--theme-color, #3a87fe);
-}
-
-/* 記事内ボタン（市電・地下鉄・バス 等）を押しやすいチップ風に */
+/* 記事内ボタン（文字色を明示して白潰れを防止） */
 html.legacy-browser main button {
   display: inline-block;
   padding: 6px 10px;
@@ -253,19 +321,45 @@ html.legacy-browser main button {
   border: 1px solid #cbd5e1;
   border-radius: 8px;
   background-color: #ffffff;
+  color: #0f172a;
   font-size: 12px;
   font-weight: 700;
   text-align: center;
   vertical-align: middle;
+  white-space: nowrap;
 }
 
 html.legacy-browser main button.bg-theme,
 html.legacy-browser main button.bg-slate-900 {
-  border-color: transparent;
-  color: #ffffff;
+  border-color: transparent !important;
+  color: #ffffff !important;
 }
 
-/* サイドバー内のナビボタンは横並びにならないよう1行1ボタンに整理 */
+/* 暗いカード（発車案内など）の中の切り替えボタン対策 */
+html.legacy-browser main .bg-slate-900 button {
+  background-color: #1e293b;
+  border-color: #475569;
+  color: #f8fafc;
+}
+
+html.legacy-browser main .bg-slate-900 button.bg-white,
+html.legacy-browser main .bg-slate-900 button.text-slate-900 {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #ffffff !important;
+}
+
+html.legacy-browser main .bg-slate-900 button.bg-theme,
+html.legacy-browser main .bg-slate-900 button.bg-emerald-500,
+html.legacy-browser main .bg-slate-900 button.bg-sky-500,
+html.legacy-browser main .bg-slate-900 button.bg-amber-500,
+html.legacy-browser main .bg-slate-900 button.bg-blue-600,
+html.legacy-browser main .bg-slate-900 button.bg-indigo-600 {
+  color: #ffffff !important;
+  border-color: transparent !important;
+}
+
+/* サイドバー内のナビボタンは1行1ボタンに整理 */
 html.legacy-browser aside button {
   display: block;
   width: 100%;
@@ -274,74 +368,99 @@ html.legacy-browser aside button {
   border: 1px solid #e2e8f0;
   border-radius: 8px;
   background-color: #f8fafc;
+  color: #0f172a;
 }
 
 html.legacy-browser aside button.bg-theme {
-  background-color: #3a87fe;
-  background-color: var(--theme-color, #3a87fe);
-  color: #ffffff;
-  border-color: transparent;
+  background-color: #3a87fe !important;
+  background-color: var(--theme-color, #3a87fe) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
 }
 
-/* 下部固定5タブバー（display: table で超古い端末でも5等分を維持） */
+/* 下部固定5タブバー（float で確実に横5等分・高さ58px固定） */
 html.legacy-browser nav[aria-label="メインナビゲーション"] {
   position: fixed !important;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  height: 58px !important;
   z-index: 40;
-  background-color: #ffffff;
-  border-top: 1px solid #cbd5e1;
+  background-color: #ffffff !important;
+  border-top: 1px solid #cbd5e1 !important;
   box-shadow: 0 -2px 8px rgba(15, 23, 42, 0.08);
+  padding: 0 !important;
+  margin: 0 !important;
 }
 
 html.legacy-browser nav[aria-label="メインナビゲーション"] > div {
+  display: block !important;
+  width: 100% !important;
+  height: 58px !important;
+  overflow: hidden !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+html.legacy-browser nav[aria-label="メインナビゲーション"] > div::after {
+  content: "";
   display: table;
-  width: 100%;
-  table-layout: fixed;
-  height: 58px;
+  clear: both;
 }
 
 html.legacy-browser nav[aria-label="メインナビゲーション"] button {
-  display: table-cell;
-  width: 20%;
-  height: 58px;
-  text-align: center;
-  vertical-align: middle;
-  padding: 4px 2px;
-  background-color: transparent;
-  color: #475569;
-  font-size: 10px;
-  font-weight: 700;
-  border-top: 3px solid transparent;
+  display: block !important;
+  float: left !important;
+  width: 20% !important;
+  height: 58px !important;
+  margin: 0 !important;
+  padding: 6px 2px 4px 2px !important;
+  text-align: center !important;
+  background-color: transparent !important;
+  color: #475569 !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  border: 0 !important;
+  border-top: 3px solid transparent !important;
+  border-radius: 0 !important;
+  overflow: hidden;
 }
 
 html.legacy-browser nav[aria-label="メインナビゲーション"] button.text-theme {
-  color: #2563eb;
-  color: var(--theme-color, #2563eb);
-  border-top-color: #3a87fe;
-  border-top-color: var(--theme-color, #3a87fe);
-  background-color: #f0f6ff;
+  color: #2563eb !important;
+  color: var(--theme-color, #2563eb) !important;
+  border-top-color: #3a87fe !important;
+  border-top-color: var(--theme-color, #3a87fe) !important;
+  background-color: #f0f6ff !important;
 }
 
-/* ホームのタブバー内の細い上ライン（position: absolute崩れ防止）とアイコン潰れ防止 */
 html.legacy-browser nav[aria-label="メインナビゲーション"] button > span.absolute {
   display: none !important;
 }
 
 html.legacy-browser nav[aria-label="メインナビゲーション"] button > div {
-  display: block;
-  width: 30px;
-  height: 24px;
-  line-height: 24px;
-  margin: 0 auto 2px auto;
-  border-radius: 8px;
+  display: block !important;
+  width: 28px !important;
+  height: 24px !important;
+  line-height: 24px !important;
+  margin: 0 auto 2px auto !important;
+  padding: 0 !important;
   background-color: transparent !important;
+  text-align: center !important;
+}
+
+html.legacy-browser nav[aria-label="メインナビゲーション"] button > div > svg {
+  display: inline-block !important;
+  width: 20px !important;
+  height: 20px !important;
+  vertical-align: middle !important;
 }
 
 html.legacy-browser nav[aria-label="メインナビゲーション"] button > span {
-  display: block;
-  line-height: 1.1;
+  display: block !important;
+  text-align: center !important;
+  line-height: 1.2 !important;
+  white-space: nowrap;
 }
 
 /* モーダル（開いているときだけ全画面で上に重ねる） */
