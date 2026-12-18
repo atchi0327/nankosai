@@ -287,11 +287,14 @@ export const BoothList: React.FC<BoothListProps> = ({
     moderate: 2,
     crowded: 3,
     very_crowded: 4,
-    sold_out: 6
+    sold_out: 5
   };
 
-  const getRecommendedPriority = (b: Booth) =>
-    isCongestionHidden(b) ? 5 : congestionPriority[b.congestion] ?? 99;
+  const getRecommendedPriority = (b: Booth) => {
+    // 自動販売機だけおすすめ順で一番後ろに配置（完売 / 終了より前にしたい場合は sold_out を 6、ここを 5 に変更）
+    if (normalizeBoothCategory(b.category) === '自動販売機') return 100;
+    return congestionPriority[b.congestion] ?? 99;
+  };
 
   const sortedBooths = [...filteredBooths].sort((a, b) => {
     // アレルギー絞り込み中は、対応メニュー登録済みの団体を未登録団体より先に表示
