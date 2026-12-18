@@ -101,7 +101,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     {
       id: 'home',
       label: 'ホーム',
-      description: '総合案内・ルール・aboutMINAMI・ご挨拶',
+      description: '総合案内・ルール・豆知識',
       icon: Home
     },
     {
