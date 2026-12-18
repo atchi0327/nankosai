@@ -46,6 +46,46 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+    <script>
+      (function () {
+        function enableLegacy() {
+          var html = document.documentElement;
+          if (!/(^|\s)legacy-browser(\s|$)/.test(html.className)) {
+            html.className = (html.className ? html.className + ' ' : '') + 'legacy-browser';
+          }
+        }
+    
+        try {
+          // URL末尾に ?legacy=1 を付けると新しいスマホ/PCでも簡易版を確認できます
+          var forceLegacy = window.location.search.indexOf('legacy=1') !== -1;
+          var supportsLayer = typeof CSSLayerBlockRule !== 'undefined';
+          var supportsOklch =
+            typeof CSS !== 'undefined' &&
+            typeof CSS.supports === 'function' &&
+            CSS.supports('color', 'oklch(0% 0 0)');
+    
+          if (forceLegacy || !supportsLayer || !supportsOklch) {
+            enableLegacy();
+            return;
+          }
+    
+          // 追加保険：読み込み後に実際の .hidden クラスが効いているか確認
+          window.addEventListener('DOMContentLoaded', function () {
+            var test = document.createElement('div');
+            test.className = 'hidden';
+            test.style.position = 'absolute';
+            document.body.appendChild(test);
+            var display = window.getComputedStyle(test).display;
+            document.body.removeChild(test);
+            if (display !== 'none') {
+              enableLegacy();
+            }
+          });
+        } catch (e) {
+          enableLegacy();
+        }
+      })();
+    </script>
   </head>
   <body class="bg-[#F7FFF7] text-[#2F2F2F] antialiased">
     <!-- index.html の <body> 内 -->
