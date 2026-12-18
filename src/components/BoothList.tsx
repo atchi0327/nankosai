@@ -1,5 +1,11 @@
 import React, { useState } from 'react';
-import { Booth, Building, UserSession, FestivalSettings } from '../types';
+import {
+  Booth,
+  Building,
+  UserSession,
+  FestivalSettings,
+  isCongestionHidden
+} from '../types';
 import { FESTIVAL_OFFICIAL_GUIDE } from '../data/initialData';
 import { CongestionBadge } from './CongestionBadge';
 import { matchFuzzyText } from '../utils/searchFuzzy';
@@ -105,7 +111,8 @@ export const BoothList: React.FC<BoothListProps> = ({
       '縁日': '🎯',
       'アトラクション': '🎪',
       'カジノ': '♠️',
-      '脱出ゲーム': '🧪'
+      '脱出ゲーム': '🧪',
+      '自動販売機': '🥤'
     };
     return iconMap[normalized] || '🎪';
   };
@@ -186,7 +193,8 @@ export const BoothList: React.FC<BoothListProps> = ({
     { id: '縁日', label: '縁日', emoji: '🎯' },
     { id: 'アトラクション', label: 'アトラクション', emoji: '🎪' },
     { id: 'カジノ', label: 'カジノ', emoji: '♠️' },
-    { id: '脱出ゲーム', label: '脱出ゲーム', emoji: '🧪' }
+    { id: '脱出ゲーム', label: '脱出ゲーム', emoji: '🧪' },
+    { id: '自動販売機', label: '自動販売機', emoji: '🥤' }
   ];
 
   // Filtering with Intelligent Japanese Fuzzy Search
@@ -195,7 +203,7 @@ export const BoothList: React.FC<BoothListProps> = ({
       const query = searchTerm.trim();
       const targets = [
         booth.name,
-        booth.organization,
+        booth.organization || '',
         booth.description,
         booth.locationName,
         normalizeBoothCategory(booth.category),
@@ -222,8 +230,10 @@ export const BoothList: React.FC<BoothListProps> = ({
       return false;
     }
 
-    if (selectedCongestionFilter !== 'all' && booth.congestion !== selectedCongestionFilter) {
-      return false;
+    if (selectedCongestionFilter !== 'all') {
+      if (isCongestionHidden(booth) || booth.congestion !== selectedCongestionFilter) {
+        return false;
+      }
     }
 
     if (onlyFavorites && !favorites.includes(booth.id)) {
@@ -260,11 +270,13 @@ export const BoothList: React.FC<BoothListProps> = ({
 
   const calculateRecommendedScore = (b: Booth) => {
     let score = 0;
-    if (b.congestion === 'vacant') score += 100;
-    else if (b.congestion === 'moderate') score += 60;
-    else if (b.congestion === 'crowded') score += 20;
-    else if (b.congestion === 'very_crowded') score += 5;
-    else if (b.congestion === 'sold_out') score -= 50;
+    if (!isCongestionHidden(b)) {
+      if (b.congestion === 'vacant') score += 100;
+      else if (b.congestion === 'moderate') score += 60;
+      else if (b.congestion === 'crowded') score += 20;
+      else if (b.congestion === 'very_crowded') score += 5;
+      else if (b.congestion === 'sold_out') score -= 50;
+    }
 
     score += (b.favoriteCount || 0) * 0.5;
     return score;
@@ -275,8 +287,11 @@ export const BoothList: React.FC<BoothListProps> = ({
     moderate: 2,
     crowded: 3,
     very_crowded: 4,
-    sold_out: 5
+    sold_out: 6
   };
+
+  const getRecommendedPriority = (b: Booth) =>
+    isCongestionHidden(b) ? 5 : congestionPriority[b.congestion] ?? 99;
 
   const sortedBooths = [...filteredBooths].sort((a, b) => {
     // アレルギー絞り込み中は、対応メニュー登録済みの団体を未登録団体より先に表示
@@ -289,8 +304,8 @@ export const BoothList: React.FC<BoothListProps> = ({
     }
 
     if (sortBy === 'recommended') {
-      const pA = congestionPriority[a.congestion] ?? 99;
-      const pB = congestionPriority[b.congestion] ?? 99;
+      const pA = getRecommendedPriority(a);
+      const pB = getRecommendedPriority(b);
       if (pA !== pB) {
         return pA - pB;
       }
@@ -479,7 +494,9 @@ export const BoothList: React.FC<BoothListProps> = ({
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
-              <Heart className={`w-3.5 h-3.5 shrink-0 ${onlyFavorites ? 'fill-rose-600 text-rose-600' : ''}`} />
+              <Heart
+                className={`w-3.5 h-3.5 shrink-0 ${onlyFavorites ? 'fill-rose-600 text-rose-600' : ''}`}
+              />
               <span>お気に入り ({favorites.length})</span>
             </button>
 
@@ -508,8 +525,12 @@ export const BoothList: React.FC<BoothListProps> = ({
               onChange={(e) => setSortBy(e.target.value as SortOption)}
               className="px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-theme"
             >
-              <option value="recommended">{decorEmoji('✨', showEmoji)}おすすめ順（空き状況・人気度）</option>
-              <option value="favorites">{decorEmoji('★', showEmoji)}お気に入り数が多い順</option>
+              <option value="recommended">
+                {decorEmoji('✨', showEmoji)}おすすめ順（空き状況・人気度）
+              </option>
+              <option value="favorites">
+                {decorEmoji('★', showEmoji)}お気に入り数が多い順
+              </option>
               <option value="name">50音順</option>
             </select>
           </div>
@@ -607,6 +628,8 @@ export const BoothList: React.FC<BoothListProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {sortedBooths.map((booth) => {
             const isFav = favorites.includes(booth.id);
+            const hideCongestion = isCongestionHidden(booth);
+            const orgLabel = (booth.organization || '').trim();
             const canStaffEdit =
               currentUser &&
               (currentUser.role === 'admin' ||
@@ -644,7 +667,7 @@ export const BoothList: React.FC<BoothListProps> = ({
                         <div className="w-24 h-12 rounded-xl bg-slate-50 flex items-center justify-center overflow-hidden shrink-0 group-hover:scale-105 transition-transform">
                           <img
                             src={booth.logoUrl}
-                            alt={`${booth.organization} ロゴ`}
+                            alt={`${orgLabel || booth.name} ロゴ`}
                             className="w-full h-full object-contain"
                           />
                         </div>
@@ -662,9 +685,11 @@ export const BoothList: React.FC<BoothListProps> = ({
                           <span className="text-[11px] font-black px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 whitespace-nowrap">
                             {normalizedCat}
                           </span>
-                          <span className="text-[11px] font-bold text-slate-400">
-                            {booth.organization}
-                          </span>
+                          {orgLabel && (
+                            <span className="text-[11px] font-bold text-slate-400">
+                              {orgLabel}
+                            </span>
+                          )}
                           {booth.hasStamp && (
                             <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 inline-flex items-center gap-0.5 whitespace-nowrap">
                               <Award className="w-3 h-3 text-amber-600 shrink-0" /> スタンプ
@@ -748,9 +773,14 @@ export const BoothList: React.FC<BoothListProps> = ({
                   </p>
 
                   {/* Allergen Filter Status Banner */}
-                  {excludedAllergens.length > 0 && (
-                    isUnregistered ? (
-                      isFoodCategory ? (
+                  {excludedAllergens.length > 0 &&
+                    (isUnregistered ? (
+                      hideCongestion ? (
+                        <div className="text-[11px] font-bold text-slate-600 bg-slate-100 px-3 py-2 rounded-xl flex items-center gap-1.5">
+                          <Info className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                          <span>商品・アレルゲン未登録（各商品のパッケージ表示をご確認ください）</span>
+                        </div>
+                      ) : isFoodCategory ? (
                         <div className="text-[11px] font-bold text-amber-800 bg-amber-50 px-3 py-2 rounded-xl flex items-center gap-1.5">
                           <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
                           <span>メニュー・アレルゲン未登録（店頭でご確認ください）</span>
@@ -768,8 +798,7 @@ export const BoothList: React.FC<BoothListProps> = ({
                           対応メニューあり: {safeMenuItems.map((m) => m.name).join('、')}
                         </span>
                       </div>
-                    ) : null
-                  )}
+                    ) : null)}
 
                   {/* Highlights / Menu Preview Tags */}
                   {booth.menuOrHighlights && booth.menuOrHighlights.length > 0 && (
@@ -790,17 +819,19 @@ export const BoothList: React.FC<BoothListProps> = ({
                     </div>
                   )}
 
-                  {/* Congestion Status & Wait Time Badge */}
-                  <div className="p-3 rounded-xl bg-slate-50 flex items-center justify-between gap-2">
-                    <CongestionBadge
-                      level={booth.congestion}
-                      waitTimeMinutes={booth.waitTimeMinutes}
-                      size="sm"
-                    />
-                    <div className="text-[11px] text-slate-500 font-medium whitespace-nowrap">
-                      更新: {formatLastUpdated(booth.lastUpdated)}
+                  {/* Congestion Status & Wait Time Badge (auto-hidden for vending machines) */}
+                  {!hideCongestion && (
+                    <div className="p-3 rounded-xl bg-slate-50 flex items-center justify-between gap-2">
+                      <CongestionBadge
+                        level={booth.congestion}
+                        waitTimeMinutes={booth.waitTimeMinutes}
+                        size="sm"
+                      />
+                      <div className="text-[11px] text-slate-500 font-medium whitespace-nowrap">
+                        更新: {formatLastUpdated(booth.lastUpdated)}
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                   {booth.statusMessage && (
                     <div className="text-xs font-bold text-slate-700 bg-slate-100/80 px-3 py-2 rounded-xl flex items-center gap-2">
@@ -832,7 +863,7 @@ export const BoothList: React.FC<BoothListProps> = ({
                         className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] flex items-center gap-1 shadow-xs whitespace-nowrap cursor-pointer"
                       >
                         <Sliders className="w-3 h-3 shrink-0" />
-                        <span>混雑編集</span>
+                        <span>{hideCongestion ? '詳細編集' : '混雑編集'}</span>
                       </button>
                     )}
 
