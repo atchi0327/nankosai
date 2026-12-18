@@ -995,6 +995,33 @@ export async function toggleBoothFavoriteViaRpc(
     return null;
   }
 }
+export async function loadStampStatsFromSupabase(): Promise<StampRallyStats | null> {
+  if (!supabase) return null;
+  try {
+    const { data, error } = await supabase
+      .from('stamp_rally_stats')
+      .select('*')
+      .eq('id', 'global_stats')
+      .maybeSingle();
+
+    if (error || !data) {
+      if (error) console.warn('Supabase fetch stamp_rally_stats error:', error.message);
+      return null;
+    }
+
+    return {
+      totalParticipants: data.totalParticipants ?? 0,
+      totalCompletions: data.totalCompletions ?? 0,
+      prizesRemaining: data.prizesRemaining ?? 0,
+      totalPrizes: data.totalPrizes ?? 200,
+      prizeAlertThreshold: data.prizeAlertThreshold ?? 15,
+      lastUpdated: formatTimestampDisplay(data.lastUpdated)
+    };
+  } catch (err) {
+    console.warn('Supabase loadStampStats failed:', err);
+    return null;
+  }
+}
 
 /**
  * 来場者のスタンプラリー統計（参加数 / 達成数）を +1 する（RPC経由）
