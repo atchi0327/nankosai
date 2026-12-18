@@ -19,7 +19,8 @@ import {
   LostItemStatus,
   UserSession,
   FestivalSettings,
-  TriviaCard
+  TriviaCard,
+  isCongestionHidden
 } from './types';
 import {
   supabase,
@@ -482,9 +483,9 @@ export default function App() {
 
   useEffect(() => {
     if (!currentUser && settings.moduleVisibility) {
-      const vis = settings.moduleVisibility;
-      if (vis.congestionList === false) setBooths([]);
-      if (vis.timelineSchedule === false) setTimeline([]);
+      const vis = settings.moduleVisibility as any;
+      if (vis.boothList === false || vis.congestionList === false) setBooths([]);
+      if (vis.timetable === false || vis.timelineSchedule === false) setTimeline([]);
       if (vis.stampRally === false) setStampSpots([]);
       if (vis.lostAndFound === false) setLostItems([]);
     }
@@ -771,7 +772,7 @@ export default function App() {
   const handleCloseAllBooths = () => {
     const nowTime = `${new Date().getHours()}:${String(new Date().getMinutes()).padStart(2, '0')} 更新`;
     const updated = booths.map((b) => {
-      if ((b as any).category === 'vending' || (b as any).hideCongestion) {
+      if (isCongestionHidden(b)) {
         return b;
       }
       const nb: Booth = {
@@ -797,11 +798,14 @@ export default function App() {
 
     const updated = booths.map((b) => {
       if (b.id === boothId) {
-        const nb: Booth = {
+        const merged: Booth = {
           ...b,
           ...normalizedUpdates,
           lastUpdated: `${new Date().getHours()}:${String(new Date().getMinutes()).padStart(2, '0')} 更新`
         };
+        const nb: Booth = isCongestionHidden(merged)
+          ? { ...merged, organization: '' }
+          : merged;
         saveBoothToSupabase(nb);
         return nb;
       }
@@ -811,8 +815,11 @@ export default function App() {
   };
 
   const handleAddNewBooth = (newBooth: Booth) => {
-    setBooths((prev) => [newBooth, ...prev]);
-    saveBoothToSupabase(newBooth);
+    const normalizedBooth: Booth = isCongestionHidden(newBooth)
+      ? { ...newBooth, organization: '' }
+      : newBooth;
+    setBooths((prev) => [normalizedBooth, ...prev]);
+    saveBoothToSupabase(normalizedBooth);
   };
 
   const handleDeleteBooth = (boothId: string) => {
