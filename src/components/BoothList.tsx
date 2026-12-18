@@ -23,6 +23,31 @@ import {
 } from 'lucide-react';
 import { getThemePalette, decorEmoji } from '../utils/themeColors';
 
+type SortOption = 'recommended' | 'favorites' | 'name';
+
+const toSafeExternalUrl = (url?: string): string | null => {
+  if (!url) return null;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (/^[a-z]+:/i.test(trimmed)) return null;
+  return `https://${trimmed}`;
+};
+
+const formatLastUpdated = (value?: string): string => {
+  if (!value) return '-';
+  if (/^\d{4}-\d{2}-\d{2}T/.test(value)) {
+    const date = new Date(value);
+    if (!Number.isNaN(date.getTime())) {
+      return date.toLocaleTimeString('ja-JP', {
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+  }
+  return value;
+};
+
 interface BoothListProps {
   booths: Booth[];
   buildings?: Building[];
@@ -43,7 +68,6 @@ interface BoothListProps {
 
 export const BoothList: React.FC<BoothListProps> = ({
   booths,
-  buildings = [],
   favorites = [],
   currentUser,
   themeColor,
@@ -108,14 +132,14 @@ export const BoothList: React.FC<BoothListProps> = ({
   const [excludedAllergens, setExcludedAllergens] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem('nankosai_excluded_allergens');
-      return saved ? JSON.parse(saved) : [];
+      if (!saved) return [];
+      const parsed = JSON.parse(saved);
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
       return [];
     }
   });
-  const [sortBy, setSortBy] = useState<'recommended' | 'waitTimeAsc' | 'favorites' | 'name'>(
-    'recommended'
-  );
+  const [sortBy, setSortBy] = useState<SortOption>('recommended');
 
   const allergenOptions = ['卵', '乳', '小麦', 'そば', '落花生', 'えび', 'かに', 'くるみ', '大豆'];
 
@@ -127,18 +151,6 @@ export const BoothList: React.FC<BoothListProps> = ({
     setSelectedCategories((prev) =>
       prev.includes(catId) ? prev.filter((c) => c !== catId) : [...prev, catId]
     );
-  };
-
-  const isFoodQuickSelected =
-    selectedCategories.includes('屋台') && selectedCategories.includes('飲食店');
-
-  const toggleFoodCategories = () => {
-    setSelectedCategories((prev) => {
-      if (prev.includes('屋台') && prev.includes('飲食店')) {
-        return prev.filter((c) => c !== '屋台' && c !== '飲食店');
-      }
-      return Array.from(new Set([...prev, '屋台', '飲食店']));
-    });
   };
 
   const toggleExcludedAllergen = (allergen: string) => {
@@ -186,11 +198,11 @@ export const BoothList: React.FC<BoothListProps> = ({
         booth.organization,
         booth.description,
         booth.locationName,
-        booth.category,
+        normalizeBoothCategory(booth.category),
         booth.priceRange || '',
-        ...booth.menuOrHighlights,
+        ...(booth.menuOrHighlights || []),
         ...(booth.menuItems || []).map(
-          (m) => `${m.name} ${m.description || ''} ${m.allergens.join(' ')}`
+          (m) => `${m.name} ${m.description || ''} ${(m.allergens || []).join(' ')}`
         )
       ].join(' ');
 
@@ -199,7 +211,10 @@ export const BoothList: React.FC<BoothListProps> = ({
       }
     }
 
-    if (selectedCategories.length > 0 && !selectedCategories.includes(booth.category)) {
+    if (
+      selectedCategories.length > 0 &&
+      !selectedCategories.includes(normalizeBoothCategory(booth.category))
+    ) {
       return false;
     }
 
@@ -295,6 +310,7 @@ export const BoothList: React.FC<BoothListProps> = ({
       {/* 1. FOOD & WASTE RULES ACCORDION */}
       <div className="bg-white rounded-2xl shadow-xs overflow-hidden">
         <button
+          type="button"
           onClick={() => setIsGuideOpen(!isGuideOpen)}
           className="w-full px-5 py-3.5 flex items-center justify-between bg-slate-50/70 hover:bg-slate-100/80 transition-colors text-left cursor-pointer"
         >
@@ -318,6 +334,7 @@ export const BoothList: React.FC<BoothListProps> = ({
           <div className="p-4 sm:p-5 bg-white space-y-3.5">
             <div className="flex flex-wrap gap-2 pb-1">
               <button
+                type="button"
                 onClick={() => setOpenGuideSection('food')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                   openGuideSection === 'food'
@@ -328,6 +345,7 @@ export const BoothList: React.FC<BoothListProps> = ({
                 {decorEmoji('🍔', showEmoji)}ブース・飲食ルール
               </button>
               <button
+                type="button"
                 onClick={() => setOpenGuideSection('waste')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                   openGuideSection === 'waste'
@@ -377,6 +395,7 @@ export const BoothList: React.FC<BoothListProps> = ({
           />
           {searchTerm && (
             <button
+              type="button"
               onClick={() => setSearchTerm('')}
               className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500 hover:text-slate-700 bg-slate-200/80 px-2 py-0.5 rounded-md cursor-pointer"
             >
@@ -452,6 +471,7 @@ export const BoothList: React.FC<BoothListProps> = ({
 
             {/* Toggle Favorites Only */}
             <button
+              type="button"
               onClick={() => setOnlyFavorites(!onlyFavorites)}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
                 onlyFavorites
@@ -465,6 +485,7 @@ export const BoothList: React.FC<BoothListProps> = ({
 
             {/* Toggle Stamp Spots Only */}
             <button
+              type="button"
               onClick={() => setOnlyStamps(!onlyStamps)}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
                 onlyStamps
@@ -484,7 +505,7 @@ export const BoothList: React.FC<BoothListProps> = ({
             </span>
             <select
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
+              onChange={(e) => setSortBy(e.target.value as SortOption)}
               className="px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-theme"
             >
               <option value="recommended">{decorEmoji('✨', showEmoji)}おすすめ順（空き状況・人気度）</option>
@@ -567,6 +588,7 @@ export const BoothList: React.FC<BoothListProps> = ({
             検索キーワードやフィルター条件を変更してお試しください。
           </p>
           <button
+            type="button"
             onClick={() => {
               setSearchTerm('');
               setSelectedCategories([]);
@@ -590,8 +612,9 @@ export const BoothList: React.FC<BoothListProps> = ({
               (currentUser.role === 'admin' ||
                 (currentUser.role === 'booth_staff' && currentUser.assignedBoothId === booth.id));
 
+            const normalizedCat = normalizeBoothCategory(booth.category);
             const items = booth.menuItems || [];
-            const isFoodCategory = booth.category === '屋台' || booth.category === '飲食店';
+            const isFoodCategory = normalizedCat === '屋台' || normalizedCat === '飲食店';
             const safeMenuItems =
               excludedAllergens.length > 0
                 ? items.filter((item) => {
@@ -603,6 +626,9 @@ export const BoothList: React.FC<BoothListProps> = ({
                   })
                 : [];
             const isUnregistered = excludedAllergens.length > 0 && items.length === 0;
+            const instagramUrl = toSafeExternalUrl(booth.sns?.instagram);
+            const twitterUrl = toSafeExternalUrl(booth.sns?.twitter);
+            const websiteUrl = toSafeExternalUrl(booth.sns?.website);
 
             return (
               <div
@@ -634,7 +660,7 @@ export const BoothList: React.FC<BoothListProps> = ({
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-[11px] font-black px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 whitespace-nowrap">
-                            {booth.category}
+                            {normalizedCat}
                           </span>
                           <span className="text-[11px] font-bold text-slate-400">
                             {booth.organization}
@@ -656,9 +682,9 @@ export const BoothList: React.FC<BoothListProps> = ({
                       className="flex items-center gap-1.5 shrink-0"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      {booth.sns?.instagram && (
+                      {instagramUrl && (
                         <a
-                          href={booth.sns.instagram}
+                          href={instagramUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                           title="公式Instagram"
@@ -670,9 +696,9 @@ export const BoothList: React.FC<BoothListProps> = ({
                           </svg>
                         </a>
                       )}
-                      {booth.sns?.twitter && (
+                      {twitterUrl && (
                         <a
-                          href={booth.sns.twitter}
+                          href={twitterUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                           title="公式X"
@@ -684,13 +710,9 @@ export const BoothList: React.FC<BoothListProps> = ({
                           </svg>
                         </a>
                       )}
-                      {booth.sns?.website && (
+                      {websiteUrl && (
                         <a
-                          href={
-                            /^https?:\/\//i.test(booth.sns.website)
-                              ? booth.sns.website
-                              : `https://${booth.sns.website}`
-                          }
+                          href={websiteUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                           title="公式サイト・外部リンク"
@@ -702,6 +724,7 @@ export const BoothList: React.FC<BoothListProps> = ({
                       )}
 
                       <button
+                        type="button"
                         onClick={() => onToggleFavorite(booth.id)}
                         className={`px-2.5 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1 whitespace-nowrap transition-all cursor-pointer ${
                           isFav
@@ -775,7 +798,7 @@ export const BoothList: React.FC<BoothListProps> = ({
                       size="sm"
                     />
                     <div className="text-[11px] text-slate-500 font-medium whitespace-nowrap">
-                      更新: {booth.lastUpdated}
+                      更新: {formatLastUpdated(booth.lastUpdated)}
                     </div>
                   </div>
 
