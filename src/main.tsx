@@ -2,6 +2,7 @@ import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
+import './legacy.css';
 
 // デプロイ更新後などに古いキャッシュファイルを読んで白画面になるのを防ぐ自動リロード
 window.addEventListener('vite:preloadError', () => {
