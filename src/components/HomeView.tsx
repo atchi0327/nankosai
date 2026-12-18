@@ -20,7 +20,18 @@ import {
   ExternalLink,
   MessageSquareQuote,
   ShieldCheck,
-  Award
+  Award,
+  MessageSquareQuote,
+  GraduationCap,
+  User,
+  Users,
+  Building2,
+  Leaf,
+  Sparkles,
+  ShieldCheck,
+  Music,
+  Megaphone,
+  Info
 } from 'lucide-react';
 import { NavTabId } from './Sidebar';
 import { TransitBoard } from './TransitBoard';
@@ -38,6 +49,67 @@ interface HomeViewProps {
   onOpenBoothDetail?: (booth: Booth) => void;
   onOpenDetailModal?: (booth: Booth) => void;
   onOpenNotifications?: () => void;
+}
+
+const LEGACY_GREETING_ICON_MAP: Record<string, string> = {
+  '👨‍🏫': 'graduation',
+  '🧑‍🎓': 'users',
+  '🎓': 'graduation',
+  '🎤': 'music',
+  '🎪': 'sparkles'
+};
+
+function resolveGreetingIconKey(
+  rawIcon: string | undefined,
+  title: string,
+  roleText: string,
+  authorName: string
+): string {
+  if (rawIcon === 'none') return 'none';
+  if (rawIcon && rawIcon !== 'auto') {
+    return LEGACY_GREETING_ICON_MAP[rawIcon] || rawIcon;
+  }
+
+  const combined = `${title} ${roleText}`;
+  if (/環境|美化|ごみ|ゴミ|清掃|エコ/.test(combined)) return 'leaf';
+  if (/警備|広報|接待|安全|救護|防災/.test(combined)) return 'shield';
+  if (/全校企画|装飾|アーチ|アート/.test(combined)) return 'sparkles';
+  if (/総務|統括|本部|運営|管理/.test(combined)) return 'building';
+  if (/音楽|ピアノ|ステージ|放送|六華|ライブ/.test(combined)) return 'music';
+  if (/校長|教頭|先生|教諭|教員|顧問|事務/.test(combined)) return 'graduation';
+  if (/部|課|係|委員会|企画|生徒会/.test(combined)) return 'users';
+  if (authorName.trim()) return 'user';
+  return 'message';
+}
+
+function renderGreetingIcon(iconKey: string, className = 'w-4 h-4') {
+  const props = { className, strokeWidth: 1.8 };
+  switch (iconKey) {
+    case 'none':
+      return null;
+    case 'graduation':
+      return <GraduationCap {...props} />;
+    case 'user':
+      return <User {...props} />;
+    case 'users':
+      return <Users {...props} />;
+    case 'building':
+      return <Building2 {...props} />;
+    case 'leaf':
+      return <Leaf {...props} />;
+    case 'sparkles':
+      return <Sparkles {...props} />;
+    case 'shield':
+      return <ShieldCheck {...props} />;
+    case 'music':
+      return <Music {...props} />;
+    case 'megaphone':
+      return <Megaphone {...props} />;
+    case 'info':
+      return <Info {...props} />;
+    default:
+      return <MessageSquareQuote {...props} />;
+  }
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
@@ -711,7 +783,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200 space-y-4">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-            <MessageSquareQuote className="w-5 h-5 text-indigo-600" />
+            <MessageSquareQuote className="w-5 h-5 text-slate-700" strokeWidth={1.8} />
             ご挨拶・各部署からのメッセージ
           </h2>
           <span className="text-xs text-slate-400 font-medium">
@@ -722,49 +794,83 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {(settings.greetings || []).map((greet) => {
             const g = greet as any;
-            const roleLabel = g.roleTitle || g.authorRole || '';
-            const isTeacherRole = /校長|教頭|先生|教諭|教員|顧問|事務/.test(roleLabel);
-            const resolvedIcon =
-              g.avatarIcon === 'none'
-                ? null
-                : g.avatarIcon || (roleLabel ? (isTeacherRole ? '👨‍🏫' : '🧑‍🎓') : '🎓');
+            const titleText = (g.title || '').trim();
+            const roleLabel = (g.roleTitle || g.authorRole || '').trim();
+            const authorName = (g.authorName || '').trim();
+            const hasAuthorInfo = Boolean(roleLabel || authorName);
+            const hasHeader = Boolean(titleText || hasAuthorInfo);
+
+            const iconKey = resolveGreetingIconKey(
+              g.avatarIcon,
+              titleText,
+              roleLabel,
+              authorName
+            );
+            const iconNode = renderGreetingIcon(iconKey, 'w-4 h-4');
 
             return (
               <div
                 key={greet.id}
-                className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2"
+                className="p-4 sm:p-5 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col gap-3"
               >
-                <div className="flex items-center gap-3">
-                  {resolvedIcon && (
-                    <span className="text-2xl p-2 bg-white rounded-xl shadow-xs border border-slate-200 shrink-0">
-                      {resolvedIcon}
-                    </span>
-                  )}
-                  <div className="min-w-0">
-                    {roleLabel && (
-                      <div className="text-xs font-bold text-indigo-600">
-                        {roleLabel}
+                {hasHeader ? (
+                  <>
+                    <div className="flex items-center gap-3 pb-2.5 border-b border-slate-200/70">
+                      {iconNode && (
+                        <span className="w-8 h-8 rounded-lg bg-white border border-slate-200/80 text-slate-700 flex items-center justify-center shrink-0">
+                          {iconNode}
+                        </span>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        {titleText ? (
+                          <>
+                            <div className="text-sm font-extrabold text-slate-900 leading-snug">
+                              {titleText}
+                            </div>
+                            {hasAuthorInfo && (
+                              <div className="text-[11px] font-bold text-slate-500 mt-0.5">
+                                {[roleLabel, authorName].filter(Boolean).join(' ')}
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <>
+                            {roleLabel && (
+                              <div className="text-[11px] font-bold text-slate-500 leading-tight">
+                                {roleLabel}
+                              </div>
+                            )}
+                            {authorName && (
+                              <div className="text-sm font-extrabold text-slate-900 leading-snug">
+                                {authorName}
+                              </div>
+                            )}
+                          </>
+                        )}
                       </div>
-                    )}
-                    <div className="text-sm font-extrabold text-slate-900">
-                      {greet.authorName}
                     </div>
-                  </div>
-                </div>
-                {g.title && (
-                  <div className="text-xs font-extrabold text-slate-800 pt-0.5">
-                    {g.title}
+                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-wrap">
+                      {greet.message}
+                    </p>
+                  </>
+                ) : (
+                  <div className="flex items-start gap-3">
+                    {iconNode && (
+                      <span className="w-8 h-8 rounded-lg bg-white border border-slate-200/80 text-slate-700 flex items-center justify-center shrink-0 mt-0.5">
+                        {iconNode}
+                      </span>
+                    )}
+                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-wrap min-w-0 flex-1">
+                      {greet.message}
+                    </p>
                   </div>
                 )}
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed pt-0.5">
-                  {greet.message}
-                </p>
               </div>
             );
           })}
         </div>
       </div>
-
+      
       {/* 6. ACCESS & REALTIME TRANSIT BOARD */}
       <section className="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200 space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-100 pb-3">
