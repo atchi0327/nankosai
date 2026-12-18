@@ -30,6 +30,8 @@ import {
   saveTimelineEventToSupabase,
   deleteTimelineEventFromSupabase,
   loadBulletinPostsFromSupabase,
+  createBulletinPostToSupabase,
+  toggleBulletinLikeViaRpc,
   saveBulletinPostToSupabase,
   deleteBulletinPostFromSupabase,
   loadLostItemsFromSupabase,
@@ -46,7 +48,7 @@ import {
   saveSettingsToSupabase,
   subscribeToFestivalRealtime,
   subscribeToSupabaseAuth,
-  signOutFromSupabase
+  signOutFromSupabase,
 } from './lib/supabase';
 import { Sidebar, NavTabId } from './components/Sidebar';
 import { HeaderMobile } from './components/HeaderMobile';
@@ -804,19 +806,24 @@ useEffect(() => {
     deleteTimelineEventFromSupabase(eventId);
   };
 
-  const handleAddBulletinPost = (
-    newPostData: Omit<BulletinPost, 'id' | 'timestamp' | 'likes' | 'likedByMe'>
-  ) => {
-    const newPost: BulletinPost = {
-      ...newPostData,
-      id: `post-${Date.now()}`,
-      timestamp: `${new Date().getHours()}:${String(new Date().getMinutes()).padStart(2, '0')}`,
-      likes: 0,
-      likedByMe: false
-    };
-    setBulletinPosts((prev) => [newPost, ...prev]);
-    saveBulletinPostToSupabase(newPost);
+  const handleAddBulletinPost = async (
+  newPostData: Omit<BulletinPost, 'id' | 'timestamp' | 'likes' | 'likedByMe'>
+) => {
+  const newPost: BulletinPost = {
+    ...newPostData,
+    id: `post-${Date.now()}`,
+    timestamp: `${new Date().getHours()}:${String(new Date().getMinutes()).padStart(2, '0')}`,
+    likes: 0,
+    likedByMe: false
   };
+  setBulletinPosts((prev) => [newPost, ...prev]);
+
+  const ok = await createBulletinPostToSupabase(newPost);
+  if (!ok) {
+    setBulletinPosts((prev) => prev.filter((p) => p.id !== newPost.id));
+    console.error('掲示板への投稿保存に失敗しました');
+  }
+};
 
   const handleDeleteBulletinPost = (postId: string) => {
     setBulletinPosts((prev) => prev.filter((p) => p.id !== postId));
@@ -835,22 +842,43 @@ useEffect(() => {
       : [...likedIds, postId];
     safeSetItem('matsuri_liked_posts', JSON.stringify(nextLikedIds));
 
-    const updated = bulletinPosts.map((p) => {
-      if (p.id === postId) {
-        const nextLikes = alreadyLiked ? Math.max(0, (p.likes || 0) - 1) : (p.likes || 0) + 1;
-        const dbPost: BulletinPost = {
-          ...p,
-          likes: nextLikes,
-          likedByMe: false
-        };
-        saveBulletinPostToSupabase(dbPost);
-        return { ...dbPost, likedByMe: !alreadyLiked };
-      }
-      return p;
-    });
-    setBulletinPosts(updated);
-  };
+    const targetPost = bulletinPosts.find((p) => p.id === postId);
+const delta: 1 | -1 = alreadyLiked ? -1 : 1;
 
+const updated = bulletinPosts.map((p) => {
+  if (p.id === postId) {
+    const nextLikes = alreadyLiked
+      ? Math.max(0, (p.likes || 0) - 1)
+      : (p.likes || 0) + 1;
+    return {
+      ...p,
+      likes: nextLikes,
+      likedByMe: !alreadyLiked
+    };
+  }
+  return p;
+});
+
+if (targetPost) {
+  void toggleBulletinLikeViaRpc(postId, delta).then((serverLikes) => {
+    if (serverLikes === null) {
+      setBulletinPosts((prev) =>
+        prev.map((p) =>
+          p.id === postId
+            ? { ...p, likes: targetPost.likes, likedByMe: alreadyLiked }
+            : p
+        )
+      );
+      return;
+    }
+
+    setBulletinPosts((prev) =>
+      prev.map((p) =>
+        p.id === postId ? { ...p, likes: serverLikes } : p
+      )
+    );
+  });
+}
   const handleAddAnnouncement = (
     newAnnData: Omit<Announcement, 'id' | 'timestamp' | 'read'>
   ) => {
