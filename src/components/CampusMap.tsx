@@ -1,6 +1,13 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { CampusFloorBlueprint, SelectedMapRoom } from './CampusFloorBlueprint';
-import { Booth, Building, FacilityMarker, FestivalSettings, UserSession } from '../types';
+import {
+  Booth,
+  Building,
+  FacilityMarker,
+  FestivalSettings,
+  UserSession,
+  isCongestionHidden
+} from '../types';
 import { CongestionBadge } from './CongestionBadge';
 import {
   Navigation,
@@ -45,7 +52,8 @@ const GENRE_META_MAP: Record<
   'お化け屋敷': { label: 'お化け屋敷', emoji: '👻', shortLabel: '怖', badgeClass: 'bg-indigo-50 text-indigo-900' },
   'アトラクション': { label: 'アトラクション', emoji: '🎪', shortLabel: '企', badgeClass: 'bg-blue-50 text-blue-900' },
   'カジノ': { label: 'カジノ', emoji: '♠️', shortLabel: '遊', badgeClass: 'bg-violet-50 text-violet-900' },
-  '脱出ゲーム': { label: '脱出ゲーム', emoji: '🧪', shortLabel: '謎', badgeClass: 'bg-cyan-50 text-cyan-900' }
+  '脱出ゲーム': { label: '脱出ゲーム', emoji: '🧪', shortLabel: '謎', badgeClass: 'bg-cyan-50 text-cyan-900' },
+  '自動販売機': { label: '自動販売機', emoji: '🥤', shortLabel: '販', badgeClass: 'bg-cyan-50 text-cyan-900' }
 };
 
 const getBoothGenreMeta = (category?: string) => {
@@ -685,6 +693,10 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                 <span className="w-2.5 h-2.5 rounded-full bg-slate-500" />
                 完売・終了
               </span>
+              <span className="flex items-center gap-1.5 col-span-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-cyan-600" />
+                自動販売機（混雑表示なし）
+              </span>
             </div>
           </div>
           <div className="space-y-1 pt-1">
@@ -701,6 +713,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                   <span>🎪企画</span>
                   <span>♠️カジノ</span>
                   <span>🧪脱出</span>
+                  <span>🥤自販機</span>
                 </>
               ) : (
                 <>
@@ -713,6 +726,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                   <span>[企] 企画</span>
                   <span>[遊] カジノ</span>
                   <span>[謎] 脱出</span>
+                  <span>[販] 自販機</span>
                 </>
               )}
             </div>
@@ -974,26 +988,33 @@ export const CampusMap: React.FC<CampusMapProps> = ({
               const svgX = 70 + (booth.mapCoordinates.x / 100) * 900;
               const svgY = 50 + (booth.mapCoordinates.y / 100) * 560;
               const isSelected = selectedBoothId === booth.id;
+              const hideCongestion = isCongestionHidden(booth);
 
-              const crowd = String(booth.congestion || '').trim();
               let pinColor = '#10B981';
               let pinStroke = '#065F46';
               let isBusy = false;
 
-              if (/完売|終了|休止|closed|ended|sold/i.test(crowd)) {
-                pinColor = '#64748B';
-                pinStroke = '#334155';
-              } else if (/大行列|満員|非常に混雑|激混み|very|full|jam/i.test(crowd)) {
-                pinColor = '#DC2626';
-                pinStroke = '#7F1D1D';
-                isBusy = true;
-              } else if (/混雑|混み|high|crowded|red/i.test(crowd)) {
-                pinColor = '#EF4444';
-                pinStroke = '#991B1B';
-                isBusy = true;
-              } else if (/やや|少し|普通|並|medium|moderate|yellow/i.test(crowd)) {
-                pinColor = '#F59E0B';
-                pinStroke = '#92400E';
+              if (hideCongestion) {
+                pinColor = '#0891B2';
+                pinStroke = '#155E75';
+                isBusy = false;
+              } else {
+                const crowd = String(booth.congestion || '').trim();
+                if (/完売|終了|休止|closed|ended|sold/i.test(crowd)) {
+                  pinColor = '#64748B';
+                  pinStroke = '#334155';
+                } else if (/大行列|満員|非常に混雑|激混み|very|full|jam/i.test(crowd)) {
+                  pinColor = '#DC2626';
+                  pinStroke = '#7F1D1D';
+                  isBusy = true;
+                } else if (/混雑|混み|high|crowded|red/i.test(crowd)) {
+                  pinColor = '#EF4444';
+                  pinStroke = '#991B1B';
+                  isBusy = true;
+                } else if (/やや|少し|普通|並|medium|moderate|yellow/i.test(crowd)) {
+                  pinColor = '#F59E0B';
+                  pinStroke = '#92400E';
+                }
               }
 
               const genreMeta = getBoothGenreMeta(booth.category);
@@ -1141,6 +1162,8 @@ export const CampusMap: React.FC<CampusMapProps> = ({
       {/* 5. BOTTOM SHEET: ブースタップ時のスライドアップシート */}
       {currentBooth && (() => {
         const selectedGenreMeta = getBoothGenreMeta(currentBooth.category);
+        const hideCongestion = isCongestionHidden(currentBooth);
+        const orgLabel = (currentBooth.organization || '').trim();
         return (
           <div
             id="map-selected-booth-card"
@@ -1154,9 +1177,11 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                     {decorEmoji(selectedGenreMeta.emoji, showEmoji)}
                     {selectedGenreMeta.label}
                   </span>
-                  <span className="text-[11px] font-bold text-slate-700 bg-slate-100 px-2.5 py-0.5 rounded-md">
-                    {currentBooth.organization}
-                  </span>
+                  {orgLabel && (
+                    <span className="text-[11px] font-bold text-slate-700 bg-slate-100 px-2.5 py-0.5 rounded-md">
+                      {orgLabel}
+                    </span>
+                  )}
                   <span className="text-[11px] px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 font-bold">
                     {decorEmoji('📍', showEmoji)}
                     {currentBooth.locationName}
@@ -1201,29 +1226,33 @@ export const CampusMap: React.FC<CampusMapProps> = ({
               </div>
             </div>
 
-            {/* 混雑状況＆ひとことメモ */}
-            <div className="p-2.5 bg-slate-50 rounded-2xl flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div className="flex items-center gap-2">
-                <CongestionBadge
-                  level={currentBooth.congestion}
-                  waitTimeMinutes={currentBooth.waitTimeMinutes}
-                  size="sm"
-                />
-                <span className="text-[11px] text-slate-400">
-                  ({formatLastUpdated(currentBooth.lastUpdated)})
-                </span>
+            {/* 混雑状況＆ひとことメモ（自動販売機は混雑状況・更新時刻を自動で非表示） */}
+            {(!hideCongestion || currentBooth.statusMessage) && (
+              <div className="p-2.5 bg-slate-50 rounded-2xl flex flex-wrap items-center justify-between gap-2 text-xs">
+                {!hideCongestion && (
+                  <div className="flex items-center gap-2">
+                    <CongestionBadge
+                      level={currentBooth.congestion}
+                      waitTimeMinutes={currentBooth.waitTimeMinutes}
+                      size="sm"
+                    />
+                    <span className="text-[11px] text-slate-400">
+                      ({formatLastUpdated(currentBooth.lastUpdated)})
+                    </span>
+                  </div>
+                )}
+                {currentBooth.statusMessage && (
+                  <div className="font-bold text-slate-800 bg-white px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1.5 shadow-2xs">
+                    {showEmoji ? (
+                      <span>📢</span>
+                    ) : (
+                      <Megaphone className="w-3 h-3 text-theme shrink-0" />
+                    )}
+                    <span>{currentBooth.statusMessage}</span>
+                  </div>
+                )}
               </div>
-              {currentBooth.statusMessage && (
-                <div className="font-bold text-slate-800 bg-white px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1.5 shadow-2xs">
-                  {showEmoji ? (
-                    <span>📢</span>
-                  ) : (
-                    <Megaphone className="w-3 h-3 text-theme shrink-0" />
-                  )}
-                  <span>{currentBooth.statusMessage}</span>
-                </div>
-              )}
-            </div>
+            )}
 
             {/* アクションボタン行 */}
             <div className="grid grid-cols-2 sm:flex items-center gap-2 pt-1">
@@ -1276,7 +1305,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                   className="col-span-2 sm:flex-1 py-2.5 px-3.5 bg-theme hover:bg-theme-dark text-white rounded-xl text-xs font-black flex items-center justify-center gap-1.5 shadow-xs active:scale-95 cursor-pointer"
                 >
                   <Info className="w-3.5 h-3.5" />
-                  <span>詳細・メニューを見る</span>
+                  <span>{hideCongestion ? '詳細・商品を見る' : '詳細・メニューを見る'}</span>
                 </button>
               )}
 
@@ -1288,7 +1317,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                   className="col-span-2 sm:w-auto py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1 active:scale-95 cursor-pointer"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
-                  <span>更新</span>
+                  <span>{hideCongestion ? '編集' : '更新'}</span>
                 </button>
               )}
             </div>
