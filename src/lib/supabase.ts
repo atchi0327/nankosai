@@ -687,6 +687,9 @@ export async function deleteTimelineEventFromSupabase(eventId: string): Promise<
 // ==========================================
 // BULLETIN BOARD SYNC & REALTIME
 // ==========================================
+// ==========================================
+// BULLETIN BOARD SYNC & REALTIME
+// ==========================================
 export async function loadBulletinPostsFromSupabase(): Promise<BulletinPost[] | null> {
   if (!supabase) return null;
   try {
@@ -706,6 +709,75 @@ export async function loadBulletinPostsFromSupabase(): Promise<BulletinPost[] | 
   }
 }
 
+/**
+ * 来場者・運営の新規投稿用（INSERT のみ行うため、UPDATE を閉じた RLS でも動作）
+ */
+export async function createBulletinPostToSupabase(post: BulletinPost): Promise<boolean> {
+  if (!supabase) return false;
+  try {
+    const convertedPost = await replaceBase64WithStorageUrls(post, 'bulletin', 1000);
+    const { error } = await supabase
+      .from('bulletin_posts')
+      .insert(convertedPost);
+    if (error) throw error;
+    return true;
+  } catch (err) {
+    console.error('Supabase createBulletinPost error:', err);
+    return false;
+  }
+}
+
+/**
+ * 運営委員会の編集用（UPDATE のみ・admin 権限が必要）
+ */
+export async function updateBulletinPostToSupabase(
+  postId: string,
+  updates: Partial<BulletinPost>
+): Promise<boolean> {
+  if (!supabase) return false;
+  try {
+    const convertedUpdates = await replaceBase64WithStorageUrls(updates, 'bulletin', 1000);
+    const { id: _id, ...payload } = convertedUpdates;
+    const { error } = await supabase
+      .from('bulletin_posts')
+      .update(payload)
+      .eq('id', postId);
+    if (error) throw error;
+    return true;
+  } catch (err) {
+    console.error('Supabase updateBulletinPost error:', err);
+    return false;
+  }
+}
+
+/**
+ * 来場者の「いいね」数を +1 / -1 する（RPC経由・RLSを閉じたままで安全に動作）
+ */
+export async function toggleBulletinLikeViaRpc(
+  postId: string,
+  delta: 1 | -1
+): Promise<number | null> {
+  if (!supabase) return null;
+  try {
+    const { data, error } = await supabase.rpc('toggle_bulletin_like', {
+      p_post_id: postId,
+      p_delta: delta
+    });
+    if (error) {
+      console.error('Supabase toggle_bulletin_like error:', error);
+      return null;
+    }
+    return typeof data === 'number' ? data : null;
+  } catch (err) {
+    console.error('toggleBulletinLikeViaRpc failed:', err);
+    return null;
+  }
+}
+
+/**
+ * 既存呼び出し元との互換用（運営の編集など upsert が必要な場合向け）
+ * ※ 来場者の新規投稿は createBulletinPostToSupabase、いいねは toggleBulletinLikeViaRpc を使用
+ */
 export async function saveBulletinPostToSupabase(post: BulletinPost): Promise<boolean> {
   if (!supabase) return false;
   try {
@@ -900,32 +972,80 @@ export async function deleteStampSpotFromSupabase(spotId: string): Promise<boole
 // ==========================================
 // STAMP RALLY STATS SYNC & REALTIME
 // ==========================================
-export async function loadStampStatsFromSupabase(): Promise<StampRallyStats | null> {
+/**
+ * 来場者のお気に入り数を +1 / -1 する（RPC経由・RLSを閉じたままで安全に動作）
+ */
+export async function toggleBoothFavoriteViaRpc(
+  boothId: string,
+  delta: 1 | -1
+): Promise<number | null> {
   if (!supabase) return null;
   try {
-    const { data, error } = await supabase
-      .from('stamp_rally_stats')
-      .select('*')
-      .eq('id', 'global_stats')
-      .single();
-
+    const { data, error } = await supabase.rpc('toggle_booth_favorite', {
+      p_booth_id: boothId,
+      p_delta: delta
+    });
     if (error) {
-      console.warn('Supabase fetch stamp stats error:', error.message);
+      console.error('Supabase toggle_booth_favorite error:', error);
       return null;
     }
-    if (data) {
-      return {
-        totalParticipants: data.totalParticipants ?? 0,
-        totalCompletions: data.totalCompletions ?? 0,
-        prizesRemaining: data.prizesRemaining ?? 0,
-        totalPrizes: data.totalPrizes ?? 200,
-        prizeAlertThreshold: data.prizeAlertThreshold ?? 15,
-        lastUpdated: formatTimestampDisplay(data.lastUpdated)
-      };
-    }
-    return null;
+    return typeof data === 'number' ? data : null;
   } catch (err) {
-    console.warn('Supabase loadStampStats failed:', err);
+    console.error('toggleBoothFavoriteViaRpc failed:', err);
+    return null;
+  }
+}
+
+/**
+ * 来場者のスタンプラリー統計（参加数 / 達成数）を +1 する（RPC経由）
+ */
+export async function incrementStampStatViaRpc(
+  metric: 'participants' | 'completions'
+): Promise<StampRallyStats | null> {
+  if (!supabase) return null;
+  try {
+    const { data, error } = await supabase.rpc('increment_stamp_stat', {
+      p_metric: metric
+    });
+    if (error || !data) {
+      console.error('Supabase increment_stamp_stat error:', error);
+      return null;
+    }
+    return {
+      totalParticipants: data.totalParticipants ?? 0,
+      totalCompletions: data.totalCompletions ?? 0,
+      prizesRemaining: data.prizesRemaining ?? 0,
+      totalPrizes: data.totalPrizes ?? 200,
+      prizeAlertThreshold: data.prizeAlertThreshold ?? 15,
+      lastUpdated: formatTimestampDisplay(data.lastUpdated)
+    };
+  } catch (err) {
+    console.error('incrementStampStatViaRpc failed:', err);
+    return null;
+  }
+}
+
+/**
+ * 運営委員会用：景品残数を安全に -1 する（admin専用RPC・同時操作対策済み）
+ */
+export async function redeemStampPrizeViaRpc(): Promise<StampRallyStats | null> {
+  if (!supabase) return null;
+  try {
+    const { data, error } = await supabase.rpc('redeem_stamp_prize');
+    if (error || !data) {
+      console.error('Supabase redeem_stamp_prize error:', error);
+      return null;
+    }
+    return {
+      totalParticipants: data.totalParticipants ?? 0,
+      totalCompletions: data.totalCompletions ?? 0,
+      prizesRemaining: data.prizesRemaining ?? 0,
+      totalPrizes: data.totalPrizes ?? 200,
+      prizeAlertThreshold: data.prizeAlertThreshold ?? 15,
+      lastUpdated: formatTimestampDisplay(data.lastUpdated)
+    };
+  } catch (err) {
+    console.error('redeemStampPrizeViaRpc failed:', err);
     return null;
   }
 }
