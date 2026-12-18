@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { TriviaCard } from '../types';
 import {
   Plus,
@@ -36,9 +36,15 @@ export const TriviaConsoleSection: React.FC<TriviaConsoleSectionProps> = ({
   const [isSatsunanOnly, setIsSatsunanOnly] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const formRef = useRef<HTMLDivElement | null>(null);
 
-  const sortedCards = [...cards].sort((a, b) => a.sortOrder - b.sortOrder);
+  const sortedCards = [...cards].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
 
+  const scrollToForm = () => {
+    setTimeout(() => {
+      formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 0);
+  };
   const showMessage = (type: 'success' | 'error', text: string) => {
     setFeedback({ type, text });
     if (type === 'success') {
@@ -52,14 +58,16 @@ export const TriviaConsoleSection: React.FC<TriviaConsoleSectionProps> = ({
     setContent('');
     setIsSatsunanOnly(true);
     setFeedback(null);
+    scrollToForm();
   };
 
   const startEdit = (card: TriviaCard) => {
     setEditingId(card.id);
-    setTitle(card.title);
-    setContent(card.content);
-    setIsSatsunanOnly(card.isSatsunanOnly);
+    setTitle(card.title ?? '');
+    setContent(card.content ?? '');
+    setIsSatsunanOnly(Boolean(card.isSatsunanOnly));
     setFeedback(null);
+    scrollToForm();
   };
 
   const cancelEdit = () => {
@@ -106,8 +114,10 @@ export const TriviaConsoleSection: React.FC<TriviaConsoleSectionProps> = ({
       await onSaveCard(targetCard);
       cancelEdit();
       showMessage('success', '豆知識カードを保存・同期しました');
-    } catch {
-      showMessage('error', '保存に失敗しました。通信状況やSupabase権限を確認してください。');
+    } catch (err) {
+      console.error('豆知識カード保存エラー:', err);
+      const detail = err instanceof Error && err.message ? `（${err.message}）` : '';
+      showMessage('error', `保存に失敗しました${detail}。通信状況やSupabase権限を確認してください。`);
     } finally {
       setIsSaving(false);
     }
@@ -188,8 +198,11 @@ export const TriviaConsoleSection: React.FC<TriviaConsoleSectionProps> = ({
       )}
 
       {/* 追加・編集フォーム */}
-      {editingId && (
-        <div className="p-4 rounded-2xl bg-slate-50 ring-1 ring-slate-200 space-y-3">
+      {editingId !== null && (
+        <div
+          ref={formRef}
+          className="p-4 rounded-2xl bg-slate-50 ring-1 ring-slate-200 space-y-3"
+        >
           <div className="text-xs font-black text-slate-700">
             {editingId === '__new__' ? '新規豆知識カードを作成' : '豆知識カードを編集'}
           </div>
