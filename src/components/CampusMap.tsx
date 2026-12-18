@@ -19,6 +19,20 @@ import {
 import { computeCampusRoute } from '../utils/campusRouting';
 import { decorEmoji } from '../utils/themeColors';
 
+const formatLastUpdated = (value?: string): string => {
+  if (!value) return '-';
+  if (/^\d{4}-\d{2}-\d{2}T/.test(value)) {
+    const date = new Date(value);
+    if (!Number.isNaN(date.getTime())) {
+      return date.toLocaleTimeString('ja-JP', {
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+  }
+  return value;
+};
+
 const GENRE_META_MAP: Record<
   string,
   { label: string; emoji: string; shortLabel: string; badgeClass: string }
@@ -92,9 +106,14 @@ export const CampusMap: React.FC<CampusMapProps> = ({
   const transformRef = useRef(transform);
   transformRef.current = transform;
 
+  const boothsRef = useRef(booths);
+  boothsRef.current = booths;
+
   const [isInteracting, setIsInteracting] = useState<boolean>(false);
   const dragStartRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const pointerDownPosRef = useRef<{ x: number; y: number } | null>(null);
+  const didDragRef = useRef<boolean>(false);
+  const roomJustSelectedRef = useRef<boolean>(false);
   const pinchStartRef = useRef<{
     dist: number;
     startScale: number;
@@ -108,6 +127,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
   const transformLayerRef = useRef<HTMLDivElement>(null);
 
   const currentBooth = booths.find((b) => b.id === selectedBoothId);
+  const hasTargetBooth = Boolean(selectedBoothId && currentBooth);
 
   const [selectedRoom, setSelectedRoom] = useState<SelectedMapRoom | null>(null);
   const [routeStart, setRouteStart] = useState<{
@@ -135,14 +155,14 @@ export const CampusMap: React.FC<CampusMapProps> = ({
 
   // 外部（ブース一覧等）からの「マップで確認」遷移時に階を切り替え、ピン位置へフォーカス
   useEffect(() => {
-    if (!selectedBoothId) return;
-    const targetBooth = booths.find((b) => b.id === selectedBoothId);
+    if (!selectedBoothId || !hasTargetBooth) return;
+    const targetBooth = boothsRef.current.find((b) => b.id === selectedBoothId);
     if (!targetBooth) return;
 
     setSelectedRoom(null);
 
     // 1. 該当ブースの階・建物へ切り替え
-    if (targetBooth.buildingId === 'gym' || targetBooth.locationName.includes('体育館')) {
+    if (targetBooth.buildingId === 'gym' || (targetBooth.locationName || '').includes('体育館')) {
       setSelectedView('gym');
     } else {
       setSelectedView('building-1');
@@ -151,6 +171,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
 
     // 2. 座標がある場合は該当ピンが画面中央（シートに被らない位置）に来るようズーム＆移動
     if (!targetBooth.mapCoordinates) return;
+    const { x: coordX, y: coordY } = targetBooth.mapCoordinates;
 
     let cancelled = false;
     let attempts = 0;
@@ -170,12 +191,13 @@ export const CampusMap: React.FC<CampusMapProps> = ({
         return;
       }
 
-      const svgX = 70 + (targetBooth.mapCoordinates!.x / 100) * 900;
-      const svgY = 50 + (targetBooth.mapCoordinates!.y / 100) * 560;
+      const svgX = 70 + (coordX / 100) * 900;
+      const svgY = 50 + (coordY / 100) * 560;
 
       // viewBox="0 0 1040 680" がコンテナ内で object-contain 表示される基準スケール
       const baseScale = Math.min(rect.width / 1040, rect.height / 680);
-      const targetScale = focusTrigger > 0 ? Math.max(transformRef.current.scale, 1.65) : transformRef.current.scale;
+      const targetScale =
+        focusTrigger > 0 ? Math.max(transformRef.current.scale, 1.65) : transformRef.current.scale;
 
       const dx = (svgX - 520) * baseScale;
       const dy = (svgY - 340) * baseScale;
@@ -197,7 +219,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [selectedBoothId, focusTrigger, booths]);
+  }, [selectedBoothId, focusTrigger, hasTargetBooth]);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -265,6 +287,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
   const handleMouseDown = (e: React.MouseEvent) => {
     if (e.button !== 0) return;
     setIsInteracting(true);
+    didDragRef.current = false;
     pointerDownPosRef.current = { x: e.clientX, y: e.clientY };
     dragStartRef.current = {
       x: e.clientX - transformRef.current.x,
@@ -274,6 +297,15 @@ export const CampusMap: React.FC<CampusMapProps> = ({
 
   const handleMouseMove = (e: React.MouseEvent) => {
     if (!isInteracting || pinchStartRef.current) return;
+    if (pointerDownPosRef.current) {
+      const moved = Math.hypot(
+        e.clientX - pointerDownPosRef.current.x,
+        e.clientY - pointerDownPosRef.current.y
+      );
+      if (moved >= 6) {
+        didDragRef.current = true;
+      }
+    }
     applyTransformToDom({
       x: e.clientX - dragStartRef.current.x,
       y: e.clientY - dragStartRef.current.y,
@@ -281,22 +313,19 @@ export const CampusMap: React.FC<CampusMapProps> = ({
     });
   };
 
-  const handleMouseUp = (e: React.MouseEvent) => {
+  const handleMouseUp = () => {
     if (!isInteracting) return;
     setIsInteracting(false);
     setTransform({ ...transformRef.current });
+    pointerDownPosRef.current = null;
+  };
 
-    if (pointerDownPosRef.current) {
-      const moved = Math.hypot(
-        e.clientX - pointerDownPosRef.current.x,
-        e.clientY - pointerDownPosRef.current.y
-      );
-      if (moved < 6) {
-        onSelectBooth(null);
-        setSelectedRoom(null);
-      }
-      pointerDownPosRef.current = null;
-    }
+  const handleMouseLeave = () => {
+    if (!isInteracting) return;
+    setIsInteracting(false);
+    setTransform({ ...transformRef.current });
+    pointerDownPosRef.current = null;
+    didDragRef.current = false;
   };
 
   // Touch Handlers
@@ -304,6 +333,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
     setIsInteracting(true);
     if (e.touches.length === 1) {
       pinchStartRef.current = null;
+      didDragRef.current = false;
       pointerDownPosRef.current = {
         x: e.touches[0].clientX,
         y: e.touches[0].clientY
@@ -313,6 +343,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
         y: e.touches[0].clientY - transformRef.current.y
       };
     } else if (e.touches.length === 2 && containerRef.current) {
+      didDragRef.current = true;
       pointerDownPosRef.current = null;
       const rect = containerRef.current.getBoundingClientRect();
       const t1 = e.touches[0];
@@ -334,6 +365,15 @@ export const CampusMap: React.FC<CampusMapProps> = ({
 
   const handleTouchMove = (e: React.TouchEvent) => {
     if (e.touches.length === 1 && !pinchStartRef.current) {
+      if (pointerDownPosRef.current) {
+        const moved = Math.hypot(
+          e.touches[0].clientX - pointerDownPosRef.current.x,
+          e.touches[0].clientY - pointerDownPosRef.current.y
+        );
+        if (moved >= 8) {
+          didDragRef.current = true;
+        }
+      }
       applyTransformToDom({
         x: e.touches[0].clientX - dragStartRef.current.x,
         y: e.touches[0].clientY - dragStartRef.current.y,
@@ -370,22 +410,11 @@ export const CampusMap: React.FC<CampusMapProps> = ({
       pinchStartRef.current = null;
       setIsInteracting(false);
       setTransform({ ...transformRef.current });
-
-      if (pointerDownPosRef.current && e.changedTouches.length > 0) {
-        const t = e.changedTouches[0];
-        const moved = Math.hypot(
-          t.clientX - pointerDownPosRef.current.x,
-          t.clientY - pointerDownPosRef.current.y
-        );
-        if (moved < 8) {
-          onSelectBooth(null);
-          setSelectedRoom(null);
-        }
-      }
       pointerDownPosRef.current = null;
     } else if (e.touches.length === 1) {
       pinchStartRef.current = null;
       pointerDownPosRef.current = null;
+      didDragRef.current = true;
       dragStartRef.current = {
         x: e.touches[0].clientX - transformRef.current.x,
         y: e.touches[0].clientY - transformRef.current.y
@@ -393,10 +422,23 @@ export const CampusMap: React.FC<CampusMapProps> = ({
     }
   };
 
+  const handleBackgroundClick = () => {
+    if (didDragRef.current) {
+      didDragRef.current = false;
+      return;
+    }
+    if (roomJustSelectedRef.current) {
+      roomJustSelectedRef.current = false;
+      return;
+    }
+    onSelectBooth(null);
+    setSelectedRoom(null);
+  };
+
   const visibleBooths = booths.filter((booth) => {
     if (!booth.mapCoordinates) return false;
     if (selectedView === 'gym') {
-      return booth.buildingId === 'gym' || booth.locationName.includes('体育館');
+      return booth.buildingId === 'gym' || (booth.locationName || '').includes('体育館');
     }
     return (booth.floor || 1) === selectedFloor;
   });
@@ -425,6 +467,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
             return (
               <button
                 key={floor}
+                type="button"
                 id={`floor-btn-${floor}`}
                 onClick={() => {
                   setSelectedView('building-1');
@@ -445,6 +488,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
         {/* 設備・避難経路コンパクトチップ */}
         <div className="flex items-center gap-1.5 flex-wrap">
           <button
+            type="button"
             onClick={() => {
               setShowFacilities((prev) => !prev);
             }}
@@ -459,6 +503,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
           </button>
 
           <button
+            type="button"
             onClick={() => {
               setShowEvacuationRoutes((prev) => !prev);
             }}
@@ -482,6 +527,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                 <span>経路案内</span>
               </div>
               <button
+                type="button"
                 onClick={() => {
                   setRouteStart(null);
                   setRouteGoal(null);
@@ -525,7 +571,11 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                 {activeRoute.fromFloor !== activeRoute.toFloor && (
                   <div className="flex items-center gap-1.5 pt-1">
                     <button
-                      onClick={() => setSelectedFloor(activeRoute.fromFloor)}
+                      type="button"
+                      onClick={() => {
+                        setSelectedView('building-1');
+                        setSelectedFloor(activeRoute.fromFloor);
+                      }}
                       className={`px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer ${
                         selectedFloor === activeRoute.fromFloor
                           ? 'bg-sky-600 text-white'
@@ -535,7 +585,11 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                       出発階 ({activeRoute.fromFloor}F)
                     </button>
                     <button
-                      onClick={() => setSelectedFloor(activeRoute.toFloor)}
+                      type="button"
+                      onClick={() => {
+                        setSelectedView('building-1');
+                        setSelectedFloor(activeRoute.toFloor);
+                      }}
                       className={`px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer ${
                         selectedFloor === activeRoute.toFloor
                           ? 'bg-orange-600 text-white'
@@ -555,6 +609,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
       {/* 2. TOP-RIGHT FLOATING CONTROLS: ズーム・リセット・凡例ヘルプ */}
       <div className="absolute top-3 right-3 z-30 flex flex-col items-center gap-1.5 bg-slate-900/85 backdrop-blur-md p-1.5 rounded-2xl shadow-lg text-white">
         <button
+          type="button"
           id="map-zoom-in-btn"
           onClick={handleZoomIn}
           className="p-2 hover:bg-white/20 active:bg-white/30 rounded-xl transition-colors cursor-pointer"
@@ -563,6 +618,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
           <ZoomIn className="w-4 h-4 text-amber-300" />
         </button>
         <button
+          type="button"
           id="map-zoom-out-btn"
           onClick={handleZoomOut}
           className="p-2 hover:bg-white/20 active:bg-white/30 rounded-xl transition-colors cursor-pointer"
@@ -572,6 +628,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
         </button>
         <div className="w-full h-px bg-white/15 my-0.5" />
         <button
+          type="button"
           id="map-zoom-reset-btn"
           onClick={handleResetZoom}
           className="p-2 hover:bg-white/20 active:bg-white/30 rounded-xl transition-colors cursor-pointer"
@@ -584,6 +641,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
         </span>
         <div className="w-full h-px bg-white/15 my-0.5" />
         <button
+          type="button"
           onClick={() => setIsLegendOpen((prev) => !prev)}
           className={`p-2 rounded-xl transition-colors cursor-pointer ${
             isLegendOpen ? 'bg-amber-300 text-slate-900' : 'hover:bg-white/20 text-white'
@@ -600,8 +658,10 @@ export const CampusMap: React.FC<CampusMapProps> = ({
           <div className="flex items-center justify-between pb-1">
             <span className="font-black text-slate-800">マップピンの見方</span>
             <button
+              type="button"
               onClick={() => setIsLegendOpen(false)}
               className="p-1 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer"
+              aria-label="凡例を閉じる"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -666,12 +726,13 @@ export const CampusMap: React.FC<CampusMapProps> = ({
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
-        onMouseLeave={handleMouseUp}
+        onMouseLeave={handleMouseLeave}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        className={`w-full h-full flex items-center justify-center overflow-hidden touch-none select-none cursor-${
-          isInteracting ? 'grabbing' : 'grab'
+        onClick={handleBackgroundClick}
+        className={`w-full h-full flex items-center justify-center overflow-hidden touch-none select-none ${
+          isInteracting ? 'cursor-grabbing' : 'cursor-grab'
         }`}
       >
         <div
@@ -715,7 +776,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
 
             {/* Floor Header */}
             <text x="46" y="64" fill="#0F172A" fontSize="32" fontWeight="900">
-              {selectedFloor}F
+              {selectedView === 'gym' ? '体育館' : `${selectedFloor}F`}
             </text>
 
             {/* Legend Strip */}
@@ -745,8 +806,12 @@ export const CampusMap: React.FC<CampusMapProps> = ({
               showFacilities={showFacilities}
               selectedRoomId={selectedRoom?.id}
               onSelectRoom={(room) => {
+                roomJustSelectedRef.current = true;
                 onSelectBooth(null);
                 setSelectedRoom(room);
+                setTimeout(() => {
+                  roomJustSelectedRef.current = false;
+                }, 0);
               }}
             />
 
@@ -862,7 +927,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
             )}
 
             {/* 経路案内ルート線の描画 */}
-            {activeRoute && activeRoute.pointsByFloor[selectedFloor]?.length >= 2 && (
+            {activeRoute && (activeRoute.pointsByFloor[selectedFloor]?.length ?? 0) >= 2 && (
               <g className="pointer-events-none">
                 <polyline
                   points={activeRoute.pointsByFloor[selectedFloor]
@@ -939,6 +1004,10 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                   transform={`translate(${svgX}, ${svgY}) scale(${isSelected ? 1.25 : 1})`}
                   onClick={(e) => {
                     e.stopPropagation();
+                    if (didDragRef.current) {
+                      didDragRef.current = false;
+                      return;
+                    }
                     setSelectedRoom(null);
                     onSelectBooth(booth.id);
                   }}
@@ -952,6 +1021,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                       fill={pinColor}
                       opacity="0.32"
                       className="animate-ping"
+                      style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
                     />
                   )}
 
@@ -1025,6 +1095,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
               </span>
             </div>
             <button
+              type="button"
               onClick={() => setSelectedRoom(null)}
               className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 shrink-0 cursor-pointer"
               aria-label="閉じる"
@@ -1034,6 +1105,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
           </div>
           <div className="grid grid-cols-2 gap-2">
             <button
+              type="button"
               onClick={() => {
                 setRouteStart({
                   label: selectedRoom.label,
@@ -1048,6 +1120,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
               {decorEmoji('🚩', showEmoji)}ここから出発
             </button>
             <button
+              type="button"
               onClick={() => {
                 setRouteGoal({
                   label: selectedRoom.label,
@@ -1105,6 +1178,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
 
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
+                  type="button"
                   id="toggle-fav-btn"
                   onClick={() => onToggleFavorite(currentBooth.id)}
                   className={`p-2 rounded-xl transition-all cursor-pointer ${
@@ -1117,6 +1191,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                   <Heart className={`w-4 h-4 ${favorites.includes(currentBooth.id) ? 'fill-rose-500 text-rose-500' : ''}`} />
                 </button>
                 <button
+                  type="button"
                   onClick={() => onSelectBooth(null)}
                   className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors cursor-pointer"
                   aria-label="閉じる"
@@ -1134,7 +1209,9 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                   waitTimeMinutes={currentBooth.waitTimeMinutes}
                   size="sm"
                 />
-                <span className="text-[11px] text-slate-400">({currentBooth.lastUpdated})</span>
+                <span className="text-[11px] text-slate-400">
+                  ({formatLastUpdated(currentBooth.lastUpdated)})
+                </span>
               </div>
               {currentBooth.statusMessage && (
                 <div className="font-bold text-slate-800 bg-white px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1.5 shadow-2xs">
@@ -1153,6 +1230,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
               {currentBooth.mapCoordinates && (
                 <>
                   <button
+                    type="button"
                     onClick={() => {
                       const svgX = 70 + (currentBooth.mapCoordinates!.x / 100) * 900;
                       const svgY = 50 + (currentBooth.mapCoordinates!.y / 100) * 560;
@@ -1169,6 +1247,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                     {decorEmoji('🚩', showEmoji)}ここから出発
                   </button>
                   <button
+                    type="button"
                     onClick={() => {
                       const svgX = 70 + (currentBooth.mapCoordinates!.x / 100) * 900;
                       const svgY = 50 + (currentBooth.mapCoordinates!.y / 100) * 560;
@@ -1189,6 +1268,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
 
               {onSelectBoothForDetail && (
                 <button
+                  type="button"
                   id="open-detail-from-map-btn"
                   onClick={() => {
                     onSelectBoothForDetail(currentBooth);
@@ -1202,6 +1282,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
 
               {canEditCurrentBooth && (
                 <button
+                  type="button"
                   id="open-manager-from-map-btn"
                   onClick={() => onOpenBoothManager?.(currentBooth.id)}
                   className="col-span-2 sm:w-auto py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1 active:scale-95 cursor-pointer"
