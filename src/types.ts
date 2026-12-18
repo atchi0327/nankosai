@@ -10,7 +10,8 @@ export type BoothCategory =
   | '縁日'
   | 'アトラクション'
   | 'カジノ'
-  | '脱出ゲーム';
+  | '脱出ゲーム'
+  | '自動販売機';
 
 export interface MenuItem {
   id: string;
@@ -30,7 +31,7 @@ export interface BoothSNS {
 export interface Booth {
   id: string;
   name: string;
-  organization: string; // e.g. "3年A組", "軽音楽部", "美術部"
+  organization: string; // e.g. "3年A組", "軽音楽部", "美術部"（自動販売機など団体名なしは ""）
   category: BoothCategory;
   buildingId: string; // "building-1", "building-2", "gym", "courtyard"
   floor: number; // 1, 2, 3
@@ -55,6 +56,13 @@ export interface Booth {
   imageUrl?: string;
   passcode?: string;
   sns?: BoothSNS;
+}
+
+// 自動販売機は混雑情報・一括終了・混雑絞り込みの対象から自動で除外する
+export function isCongestionHidden(
+  booth?: Pick<Booth, 'category'> | null
+): boolean {
+  return booth?.category === '自動販売機';
 }
 
 export interface Building {
