@@ -1,0 +1,364 @@
+/* =========================================================
+   古いブラウザ向け 自動簡易版スタイル
+   ※ html.legacy-browser が付いた端末でのみ適用されます
+   ========================================================= */
+
+html.legacy-browser,
+html.legacy-browser body {
+  margin: 0;
+  padding: 0;
+  background-color: #f1f5f9;
+  color: #0f172a;
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN",
+    "Hiragino Sans", Meiryo, sans-serif;
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+  overflow-x: hidden;
+}
+
+html.legacy-browser *,
+html.legacy-browser *::before,
+html.legacy-browser *::after {
+  box-sizing: border-box;
+}
+
+/* 簡易版で表示していることを上端に控えめに表示（不要なら削除可） */
+html.legacy-browser body::before {
+  content: "軽量モードで表示中（お使いのブラウザに合わせた簡易表示です）";
+  display: block;
+  background-color: #1e293b;
+  color: #f8fafc;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  padding: 4px 8px;
+}
+
+/* 素のHTMLボタン・リンク・入力欄のリセット */
+html.legacy-browser button {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  text-align: left;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+html.legacy-browser a {
+  color: #2563eb;
+  text-decoration: underline;
+}
+
+html.legacy-browser input,
+html.legacy-browser select,
+html.legacy-browser textarea {
+  font: inherit;
+  color: #0f172a;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 8px 10px;
+  max-width: 100%;
+}
+
+html.legacy-browser img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* 必須の表示・非表示制御（タブの縦並び・閉じた要素の露出を防止） */
+html.legacy-browser .hidden {
+  display: none !important;
+}
+
+html.legacy-browser .block {
+  display: block !important;
+}
+
+@media (max-width: 767px) {
+  html.legacy-browser .hidden.md\:block,
+  html.legacy-browser .hidden.md\:flex,
+  html.legacy-browser .hidden.md\:inline-flex,
+  html.legacy-browser .hidden.md\:grid {
+    display: none !important;
+  }
+}
+
+@media (min-width: 768px) {
+  html.legacy-browser .md\:hidden {
+    display: none !important;
+  }
+}
+
+/* 閉じているサイドバーをしっかり隠す */
+html.legacy-browser .-translate-x-full {
+  display: none !important;
+}
+
+html.legacy-browser aside.translate-x-0 {
+  display: block !important;
+  position: fixed !important;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 82%;
+  max-width: 300px;
+  overflow-y: auto;
+  z-index: 60;
+  background-color: #ffffff;
+  border-right: 1px solid #cbd5e1;
+  padding: 12px;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.25);
+}
+
+/* 全体レイアウト（h-dvh / overflow-hidden のロックを解除して普通に通しスクロール） */
+html.legacy-browser .h-dvh {
+  height: auto !important;
+  min-height: 100vh;
+}
+
+html.legacy-browser main {
+  display: block;
+  padding: 12px 12px 84px 12px;
+}
+
+/* SVGアイコンのサイズ補正 */
+html.legacy-browser svg {
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+html.legacy-browser svg.w-3\.5 { width: 14px; height: 14px; }
+html.legacy-browser svg.w-4 { width: 16px; height: 16px; }
+html.legacy-browser svg.w-5 { width: 20px; height: 20px; }
+html.legacy-browser svg.w-6 { width: 24px; height: 24px; }
+html.legacy-browser svg.w-8 { width: 32px; height: 32px; }
+
+/* 色・テーマのフォールバック（oklch非対応端末での潰れ・白文字化を防ぐ） */
+html.legacy-browser .bg-theme {
+  background-color: #3a87fe;
+  background-color: var(--theme-color, #3a87fe);
+  color: #ffffff;
+}
+
+html.legacy-browser .text-theme {
+  color: #2563eb;
+  color: var(--theme-color, #2563eb);
+}
+
+html.legacy-browser .bg-theme-soft {
+  background-color: #e8f1ff;
+  color: #1d4ed8;
+}
+
+html.legacy-browser .bg-white {
+  background-color: #ffffff;
+}
+
+html.legacy-browser .bg-slate-50 {
+  background-color: #f8fafc;
+}
+
+html.legacy-browser .bg-slate-100 {
+  background-color: #f1f5f9;
+}
+
+html.legacy-browser .bg-slate-200 {
+  background-color: #e2e8f0;
+}
+
+html.legacy-browser .bg-slate-900 {
+  background-color: #0f172a;
+  color: #ffffff;
+}
+
+html.legacy-browser .bg-amber-50,
+html.legacy-browser .bg-amber-100 {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+html.legacy-browser .text-white {
+  color: #ffffff;
+}
+
+html.legacy-browser .text-slate-900,
+html.legacy-browser .text-slate-800 {
+  color: #0f172a;
+}
+
+html.legacy-browser .text-slate-700,
+html.legacy-browser .text-slate-600 {
+  color: #334155;
+}
+
+html.legacy-browser .text-slate-500,
+html.legacy-browser .text-slate-400 {
+  color: #64748b;
+}
+
+/* カード風の余白と枠線 */
+html.legacy-browser main .bg-white.rounded-2xl,
+html.legacy-browser main .bg-white.rounded-3xl {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+html.legacy-browser main .bg-slate-50.rounded-xl,
+html.legacy-browser main .bg-slate-50.rounded-2xl {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+
+/* スマホ上部サブナビ（スタンプ・落とし物）を2等分の押しやすいボタンに */
+html.legacy-browser div.md\:hidden.bg-white\/95 {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 8px 0;
+  padding: 8px 4px;
+  background-color: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+html.legacy-browser div.md\:hidden.bg-white\/95 > button {
+  display: table-cell;
+  width: 50%;
+  text-align: center;
+  vertical-align: middle;
+  padding: 8px 6px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid #e2e8f0;
+}
+
+html.legacy-browser div.md\:hidden.bg-white\/95 > button.bg-theme {
+  border-color: #3a87fe;
+  border-color: var(--theme-color, #3a87fe);
+}
+
+/* 記事内ボタン（市電・地下鉄・バス 等）を押しやすいチップ風に */
+html.legacy-browser main button {
+  display: inline-block;
+  padding: 6px 10px;
+  margin: 2px 4px 2px 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background-color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  vertical-align: middle;
+}
+
+html.legacy-browser main button.bg-theme,
+html.legacy-browser main button.bg-slate-900 {
+  border-color: transparent;
+  color: #ffffff;
+}
+
+/* サイドバー内のナビボタンは横並びにならないよう1行1ボタンに整理 */
+html.legacy-browser aside button {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  margin-bottom: 6px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background-color: #f8fafc;
+}
+
+html.legacy-browser aside button.bg-theme {
+  background-color: #3a87fe;
+  background-color: var(--theme-color, #3a87fe);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+/* 下部固定5タブバー（display: table で超古い端末でも5等分を維持） */
+html.legacy-browser nav[aria-label="メインナビゲーション"] {
+  position: fixed !important;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  background-color: #ffffff;
+  border-top: 1px solid #cbd5e1;
+  box-shadow: 0 -2px 8px rgba(15, 23, 42, 0.08);
+}
+
+html.legacy-browser nav[aria-label="メインナビゲーション"] > div {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+  height: 58px;
+}
+
+html.legacy-browser nav[aria-label="メインナビゲーション"] button {
+  display: table-cell;
+  width: 20%;
+  height: 58px;
+  text-align: center;
+  vertical-align: middle;
+  padding: 4px 2px;
+  background-color: transparent;
+  color: #475569;
+  font-size: 10px;
+  font-weight: 700;
+  border-top: 3px solid transparent;
+}
+
+html.legacy-browser nav[aria-label="メインナビゲーション"] button.text-theme {
+  color: #2563eb;
+  color: var(--theme-color, #2563eb);
+  border-top-color: #3a87fe;
+  border-top-color: var(--theme-color, #3a87fe);
+  background-color: #f0f6ff;
+}
+
+/* ホームのタブバー内の細い上ライン（position: absolute崩れ防止）とアイコン潰れ防止 */
+html.legacy-browser nav[aria-label="メインナビゲーション"] button > span.absolute {
+  display: none !important;
+}
+
+html.legacy-browser nav[aria-label="メインナビゲーション"] button > div {
+  display: block;
+  width: 30px;
+  height: 24px;
+  line-height: 24px;
+  margin: 0 auto 2px auto;
+  border-radius: 8px;
+  background-color: transparent !important;
+}
+
+html.legacy-browser nav[aria-label="メインナビゲーション"] button > span {
+  display: block;
+  line-height: 1.1;
+}
+
+/* モーダル（開いているときだけ全画面で上に重ねる） */
+html.legacy-browser .fixed.inset-0 {
+  position: fixed !important;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 70;
+  background-color: rgba(15, 23, 42, 0.55);
+  overflow-y: auto;
+  padding: 16px;
+}
+
+/* よくある余白・文字サイズの最小限補完 */
+html.legacy-browser h1 { font-size: 20px; font-weight: 900; margin: 8px 0; }
+html.legacy-browser h2 { font-size: 16px; font-weight: 800; margin: 6px 0; }
+html.legacy-browser h3 { font-size: 14px; font-weight: 800; margin: 4px 0; }
+html.legacy-browser p { margin: 4px 0; }
