@@ -553,10 +553,11 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
 
   // In-line confirmation states
   const [confirmingDeleteBooth, setConfirmingDeleteBooth] = useState(false);
-  const [confirmingDeleteStage, setConfirmingDeleteStage] = useState(false);
+  const [confirmingDeleteStageId, setConfirmingDeleteStageId] = useState<string | null>(null);
   const [confirmingDeletePostId, setConfirmingDeletePostId] = useState<string | null>(null);
   const [confirmingDeleteSpotId, setConfirmingDeleteSpotId] = useState<string | null>(null);
   const [confirmingDeleteGreetingId, setConfirmingDeleteGreetingId] = useState<string | null>(null);
+  const [stageMessageDrafts, setStageMessageDrafts] = useState<Record<string, string>>({});
 
   // New greeting form states
   const [isAddingGreeting, setIsAddingGreeting] = useState(false);
@@ -747,7 +748,13 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   // Mini-map zoom & pan state
   const [pickerZoom, setPickerZoom] = useState<number>(1);
   const [pickerPan, setPickerPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
-  const pickerDragRef = useRef<{ startX: number; startY: number; moved: boolean } | null>(null);
+  const pickerDragRef = useRef<{
+    startX: number;
+    startY: number;
+    downX: number;
+    downY: number;
+    moved: boolean;
+  } | null>(null);
 
   const mapViewportRef = useRef<HTMLDivElement | null>(null);
   const pinchStartDistRef = useRef<number | null>(null);
@@ -822,12 +829,14 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
           </p>
           <div className="flex gap-2 pt-2">
             <button
+              type="button"
               onClick={onClose}
               className="w-full py-2.5 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl hover:bg-slate-200 cursor-pointer"
             >
               閉じる
             </button>
             <button
+              type="button"
               onClick={() => {
                 onClose();
                 onOpenLogin();
@@ -862,6 +871,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
           </p>
           <div className="flex gap-2 pt-2">
             <button
+              type="button"
               onClick={onClose}
               className="w-full py-2.5 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 cursor-pointer"
             >
@@ -872,6 +882,19 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
       </div>
     );
   }
+
+  // --- Shared helpers ---
+  const resetMenuDraft = () => {
+    setNewMenuName('');
+    setNewMenuPrice('');
+    setNewMenuAllergensText('');
+    setNewMenuDesc('');
+  };
+
+  const parseNonNegativeInt = (raw: string, fallback: number) => {
+    const parsed = parseInt(raw, 10);
+    return Number.isNaN(parsed) ? fallback : Math.max(0, parsed);
+  };
 
   // --- Handlers for Booth management ---
   const handleSaveBooth = () => {
@@ -915,17 +938,19 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   };
 
   const handleToggleSoldOut = (menuId: string) => {
+    if (!currentBooth) return;
     const updated = menuItems.map((m) =>
       m.id === menuId ? { ...m, isSoldOut: !m.isSoldOut } : m
     );
     setMenuItems(updated);
-    onUpdateBooth(selectedBoothId, { menuItems: updated });
+    onUpdateBooth(currentBooth.id, { menuItems: updated });
   };
 
   const handleDeleteMenuItem = (menuId: string) => {
+    if (!currentBooth) return;
     const updated = menuItems.filter((m) => m.id !== menuId);
     setMenuItems(updated);
-    onUpdateBooth(selectedBoothId, { menuItems: updated });
+    onUpdateBooth(currentBooth.id, { menuItems: updated });
   };
 
   const formatPriceWithYen = (raw: string) => {
@@ -936,7 +961,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
 
   const handleAddNewMenuItem = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newMenuName.trim()) return;
+    if (!currentBooth || !newMenuName.trim()) return;
 
     const parsedAllergens = newMenuAllergensText
       .split(/[,、]/)
@@ -954,12 +979,9 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
 
     const updated = [...menuItems, newItem];
     setMenuItems(updated);
-    onUpdateBooth(selectedBoothId, { menuItems: updated });
+    onUpdateBooth(currentBooth.id, { menuItems: updated });
 
-    setNewMenuName('');
-    setNewMenuPrice('');
-    setNewMenuAllergensText('');
-    setNewMenuDesc('');
+    resetMenuDraft();
     setIsAddingMenu(false);
   };
 
@@ -981,10 +1003,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     };
 
     setNewBoothMenuItems((prev) => [...prev, newItem]);
-    setNewMenuName('');
-    setNewMenuPrice('');
-    setNewMenuAllergensText('');
-    setNewMenuDesc('');
+    resetMenuDraft();
     setIsAddingNewBoothMenu(false);
   };
 
@@ -1141,9 +1160,10 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
       congestion: newBoothCongestion,
       statusMessage: newBoothStatusMessage.trim() || 'オープンしました！ぜひお越しください！',
       lastUpdated: new Date().toLocaleTimeString('ja-JP', {
-      hour: '2-digit',
-      minute: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
       }),
+      waitTimeMinutes: 0,
       hasStamp: newBoothHasStamp,
       stampSecretCode: `ST-${Math.floor(1000 + Math.random() * 9000)}`,
       favoriteCount: 0,
@@ -1175,6 +1195,8 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     setNewBoothWebsiteUrl('');
     setNewBoothHasStamp(false);
     setNewBoothMenuItems([]);
+    setIsAddingNewBoothMenu(false);
+    resetMenuDraft();
     setIsCreatingBooth(false);
     setBoothSaveSuccess('新規ブースを登録しました');
     setTimeout(() => setBoothSaveSuccess(''), 2500);
@@ -1184,11 +1206,10 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     if (!currentBooth || !onDeleteBooth) return;
     onDeleteBooth(currentBooth.id);
     const remaining = booths.filter((b) => b.id !== currentBooth.id);
-    if (remaining.length > 0) {
-      setSelectedBoothId(remaining[0].id);
-    }
+    setSelectedBoothId(remaining.length > 0 ? remaining[0].id : '');
     setConfirmingDeleteBooth(false);
     setBoothSaveSuccess('ブースを削除しました');
+    setTimeout(() => setBoothSaveSuccess(''), 2500);
   };
 
   // Mini-map schematic renderer for pin placement in Staff Console
@@ -1216,14 +1237,16 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
       pickerDragRef.current = {
         startX: e.clientX - pickerPan.x,
         startY: e.clientY - pickerPan.y,
+        downX: e.clientX,
+        downY: e.clientY,
         moved: false
       };
     };
 
     const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
       if (!pickerDragRef.current) return;
-      const dx = e.clientX - (pickerDragRef.current.startX + pickerPan.x);
-      const dy = e.clientY - (pickerDragRef.current.startY + pickerPan.y);
+      const dx = e.clientX - pickerDragRef.current.downX;
+      const dy = e.clientY - pickerDragRef.current.downY;
       if (Math.hypot(dx, dy) > 5) {
         pickerDragRef.current.moved = true;
       }
@@ -1435,16 +1458,18 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
 
   // --- Handlers for Stage Event management ---
   const handleQuickStartStage = (event: TimelineEvent) => {
-    let computedDelay = 0;
+    let computedDelay = event.delayMinutes || 0;
     try {
       const parts = event.startTime.split(':');
       if (parts.length >= 2) {
         const schedH = parseInt(parts[0], 10);
         const schedM = parseInt(parts[1], 10);
-        const now = new Date();
-        const currentTotal = now.getHours() * 60 + now.getMinutes();
-        const schedTotal = schedH * 60 + schedM;
-        computedDelay = Math.max(0, currentTotal - schedTotal);
+        if (!Number.isNaN(schedH) && !Number.isNaN(schedM)) {
+          const now = new Date();
+          const currentTotal = now.getHours() * 60 + now.getMinutes();
+          const schedTotal = schedH * 60 + schedM;
+          computedDelay = Math.max(0, currentTotal - schedTotal);
+        }
       }
     } catch {
       computedDelay = event.delayMinutes || 0;
@@ -1522,7 +1547,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
       endTime: editStageEndTime.trim(),
       stageId: venueInfo.id,
       stageLocation: venueInfo.label,
-      category: editStageCategory as any,
+      category: editStageCategory as TimelineEvent['category'],
       description: editStageDesc.trim(),
       highlights: parsedHighlights,
       sns:
@@ -1554,7 +1579,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
       endTime: newStageEndTime,
       stageId: venueInfo.id,
       stageLocation: venueInfo.label,
-      category: newStageCategory as any,
+      category: newStageCategory as TimelineEvent['category'],
       description: newStageDesc.trim(),
       highlights: newStageHighlights
         .split(/[,、]/)
@@ -1584,6 +1609,18 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     setNewStageStatusMessage('');
     setStageSaveSuccess(`新規公演「${newEv.title}」を登録しました！`);
     setTimeout(() => setStageSaveSuccess(''), 3000);
+  };
+
+  const commitStageMessage = (event: TimelineEvent) => {
+    const val = (stageMessageDrafts[event.id] ?? event.statusMessage ?? '').trim();
+    onUpdateStageEvent?.(event.id, { statusMessage: val });
+    setStageMessageDrafts((prev) => {
+      const next = { ...prev };
+      delete next[event.id];
+      return next;
+    });
+    setStageSaveSuccess(`「${event.title}」の進行・遅延メッセージを更新しました`);
+    setTimeout(() => setStageSaveSuccess(''), 2500);
   };
 
   // --- Handlers for Stamp Rally ---
@@ -1690,6 +1727,19 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   };
 
   // --- Handlers for Bulletin Post ---
+  const currentBulletinAuthorName =
+    currentUser.role === 'admin'
+      ? '南高祭運営委員会'
+      : currentUser.role === 'booth_staff'
+      ? currentBooth
+        ? `${currentBooth.organization}「${currentBooth.name}」`
+        : currentUser.displayName
+      : currentUser.role === 'stage_staff'
+      ? currentStageEvent
+        ? currentStageEvent.performer
+        : currentUser.displayName
+      : '関係者スタッフ';
+
   const handleSubmitBulletin = (e: React.FormEvent) => {
     e.preventDefault();
     if (!bulletinContent.trim()) return;
@@ -1736,7 +1786,10 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
       if (limitMins > 0) {
         const limitMs = limitMins * 60 * 1000;
         const lastPostKey = `minami_last_post_${currentUser.username || currentUser.name}`;
-        const lastPostTime = Number(localStorage.getItem(lastPostKey) || '0');
+        let lastPostTime = 0;
+        try {
+          lastPostTime = Number(localStorage.getItem(lastPostKey) || '0');
+        } catch {}
         const now = Date.now();
         if (now - lastPostTime < limitMs) {
           const remainingSec = Math.ceil((limitMs - (now - lastPostTime)) / 1000);
@@ -1749,19 +1802,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
         }
       }
     }
-
-    const authorName =
-      currentUser.role === 'admin'
-        ? '南高祭運営委員会'
-        : currentUser.role === 'booth_staff'
-        ? currentBooth
-          ? `${currentBooth.organization}「${currentBooth.name}」`
-          : currentUser.displayName
-        : currentUser.role === 'stage_staff'
-        ? currentStageEvent
-          ? currentStageEvent.performer
-          : currentUser.displayName
-        : '関係者スタッフ';
 
     const role: 'admin' | 'booth_member' | 'stage_member' =
       currentUser.role === 'admin'
@@ -1784,7 +1824,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
       : '';
 
     onAddBulletinPost({
-      authorName,
+      authorName: currentBulletinAuthorName,
       posterType: currentUser.role === 'admin' ? 'admin' : currentUser.role === 'booth_staff' ? 'booth' : 'stage',
       role,
       category,
@@ -1904,6 +1944,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
           </div>
 
           <button
+            type="button"
             onClick={onClose}
             className="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 transition-colors shrink-0 cursor-pointer"
             aria-label="閉じる"
@@ -1912,11 +1953,11 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
           </button>
         </div>
 
-        
         {/* Tab Navigation */}
         <div className="bg-slate-100 px-3 sm:px-5 py-2 flex md:flex-wrap items-center gap-1.5 overflow-x-auto md:overflow-x-visible whitespace-nowrap shrink-0 text-xs font-black">
           {(currentUser.role === 'admin' || currentUser.role === 'booth_staff') && (
             <button
+              type="button"
               onClick={() => setActiveTab('booth')}
               className={`shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-all cursor-pointer ${
                 activeTab === 'booth'
@@ -1931,6 +1972,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
 
           {(currentUser.role === 'admin' || currentUser.role === 'stage_staff') && (
             <button
+              type="button"
               onClick={() => setActiveTab('schedule')}
               className={`shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-all cursor-pointer ${
                 activeTab === 'schedule'
@@ -1944,6 +1986,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
           )}
 
           <button
+            type="button"
             onClick={() => setActiveTab('bulletin')}
             className={`shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-all cursor-pointer ${
               activeTab === 'bulletin'
@@ -1958,6 +2001,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
           {currentUser.role === 'admin' ? (
             <>
               <button
+                type="button"
                 onClick={() => setActiveTab('settings')}
                 className={`shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-all cursor-pointer ${
                   activeTab === 'settings'
@@ -1970,6 +2014,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
               </button>
 
               <button
+                type="button"
                 onClick={() => setActiveTab('moderation')}
                 className={`shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-all cursor-pointer ${
                   activeTab === 'moderation'
@@ -1982,6 +2027,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
               </button>
 
               <button
+                type="button"
                 onClick={() => setActiveTab('stamp')}
                 className={`shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-all cursor-pointer ${
                   activeTab === 'stamp'
@@ -1994,6 +2040,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
               </button>
 
               <button
+                type="button"
                 onClick={() => setActiveTab('lost_item')}
                 className={`shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-all cursor-pointer ${
                   activeTab === 'lost_item'
@@ -2006,6 +2053,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
               </button>
 
               <button
+                type="button"
                 onClick={() => setActiveTab('emergency')}
                 className={`shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-all cursor-pointer ${
                   activeTab === 'emergency'
@@ -2041,7 +2089,12 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                   </label>
                   {currentUser.role === 'admin' && !isDirectBoothEdit && (
                     <button
-                      onClick={() => setIsCreatingBooth((p) => !p)}
+                      type="button"
+                      onClick={() => {
+                        setIsCreatingBooth((p) => !p);
+                        setIsAddingNewBoothMenu(false);
+                        resetMenuDraft();
+                      }}
                       className="px-2.5 py-1 bg-slate-900 text-white hover:bg-slate-800 rounded-lg text-xs font-bold flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5 shrink-0" />
@@ -2107,17 +2160,13 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                 )}
               </div>
 
-              
               {/* New Booth Form for Admin (編集フォームと全項目・UI統一) */}
               {isCreatingBooth && currentUser.role === 'admin' && (
                 <form
                   onSubmit={handleCreateBooth}
                   className="p-4 sm:p-5 bg-amber-50/70 border border-amber-200/80 rounded-2xl space-y-4 animate-in fade-in"
                 >
-                  <div
-                    id="staff-booth-editor"
-                    className="font-black text-xs sm:text-sm text-amber-900 flex items-center gap-1.5"
-                  >
+                  <div className="font-black text-xs sm:text-sm text-amber-900 flex items-center gap-1.5">
                     <Plus className="w-4 h-4" />
                     <span>新規出展団体（ブース）登録</span>
                   </div>
@@ -2407,7 +2456,10 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                       </label>
                       <button
                         type="button"
-                        onClick={() => setIsAddingNewBoothMenu((p) => !p)}
+                        onClick={() => {
+                          setIsAddingNewBoothMenu((p) => !p);
+                          resetMenuDraft();
+                        }}
                         className="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer"
                       >
                         <Plus className="w-3 h-3" />
@@ -2462,7 +2514,10 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                         <div className="flex justify-end gap-2 pt-1">
                           <button
                             type="button"
-                            onClick={() => setIsAddingNewBoothMenu(false)}
+                            onClick={() => {
+                              setIsAddingNewBoothMenu(false);
+                              resetMenuDraft();
+                            }}
                             className="px-3 py-1.5 bg-slate-200 text-slate-600 rounded-lg font-bold cursor-pointer"
                           >
                             キャンセル
@@ -2540,7 +2595,11 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                   <div className="flex justify-end gap-2 pt-1">
                     <button
                       type="button"
-                      onClick={() => setIsCreatingBooth(false)}
+                      onClick={() => {
+                        setIsCreatingBooth(false);
+                        setIsAddingNewBoothMenu(false);
+                        resetMenuDraft();
+                      }}
                       className="px-3.5 py-2 bg-slate-200 text-slate-700 text-xs font-bold rounded-xl cursor-pointer"
                     >
                       キャンセル
@@ -2583,7 +2642,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
               )}
 
               {/* Edit Booth Basic Info */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div id="staff-booth-editor" className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
                   <label className="text-xs font-black text-slate-700">ブース名</label>
                   <input
@@ -2643,15 +2702,12 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                       key={level.id}
                       type="button"
                       onClick={() => {
-                        const targetId = currentBooth?.id || selectedBoothId;
+                        if (!currentBooth) return;
                         const nextCongestion = level.id as CongestionLevel;
                         setCongestion(nextCongestion);
-                        if (targetId) {
-                          setSelectedBoothId(targetId);
-                          onUpdateBooth(targetId, { congestion: nextCongestion });
-                          setBoothSaveSuccess(`混雑状況を「${level.label}」に即時反映しました`);
-                          setTimeout(() => setBoothSaveSuccess(''), 2000);
-                        }
+                        onUpdateBooth(currentBooth.id, { congestion: nextCongestion });
+                        setBoothSaveSuccess(`混雑状況を「${level.label}」に即時反映しました`);
+                        setTimeout(() => setBoothSaveSuccess(''), 2000);
                       }}
                       className={`p-2.5 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${level.color} ${
                         congestion === level.id ? 'ring-2 ring-slate-800 font-black shadow-xs' : 'opacity-70 hover:opacity-100'
@@ -2899,7 +2955,10 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                   </label>
                   <button
                     type="button"
-                    onClick={() => setIsAddingMenu((p) => !p)}
+                    onClick={() => {
+                      setIsAddingMenu((p) => !p);
+                      resetMenuDraft();
+                    }}
                     className="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer"
                   >
                     <Plus className="w-3 h-3" />
@@ -2951,7 +3010,10 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     <div className="flex justify-end gap-2 pt-1">
                       <button
                         type="button"
-                        onClick={() => setIsAddingMenu(false)}
+                        onClick={() => {
+                          setIsAddingMenu(false);
+                          resetMenuDraft();
+                        }}
                         className="px-3 py-1.5 bg-slate-200 text-slate-600 rounded-lg font-bold cursor-pointer"
                       >
                         キャンセル
@@ -3082,7 +3144,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => {
-                                    const targetId = currentBooth?.id || selectedBoothId;
+                                    if (!currentBooth) return;
                                     const parsedAllergens = editMenuAllergens
                                       .split(/[,、]/)
                                       .map((s) => s.trim())
@@ -3099,9 +3161,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                                         : m
                                     );
                                     setMenuItems(updated);
-                                    if (targetId) {
-                                      onUpdateBooth(targetId, { menuItems: updated });
-                                    }
+                                    onUpdateBooth(currentBooth.id, { menuItems: updated });
                                     setEditingMenuId(null);
                                   }}
                                   className="px-3 py-1 bg-theme hover:bg-theme-dark text-white rounded-lg font-black cursor-pointer"
@@ -3161,951 +3221,1008 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
               </div>
             </div>
           )}
-
+          
           {/* ================= TAB: STAGE MANAGEMENT & OPERATIONS DASHBOARD ================= */}
-          {activeTab === 'schedule' && (currentUser.role === 'admin' || currentUser.role === 'stage_staff') && (
-            <div className="space-y-4">
-              {currentUser.role === 'admin' && onUpdateSettings && (
-                <div className="p-3.5 bg-slate-50 rounded-2xl space-y-2.5">
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <span className="text-xs font-black text-slate-800">
-                      ステージスケジュール開催日設定（未設定時はカウントダウン日に自動連動）
-                    </span>
-                    {((settings as any)?.scheduleDay1Date || (settings as any)?.scheduleDay2Date) && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onUpdateSettings({
-                            scheduleDay1Date: '',
-                            scheduleDay2Date: ''
-                          } as any)
-                        }
-                        className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
-                      >
-                        カウントダウン日に戻す
-                      </button>
-                    )}
-                  </div>
+          {activeTab === 'schedule' &&
+            (currentUser.role === 'admin' || currentUser.role === 'stage_staff') &&
+            (() => {
+              const parseScheduleDate = (v?: string) => {
+                if (!v) return null;
+                const m = v.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+                if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+                const d = new Date(v);
+                return isNaN(d.getTime()) ? null : d;
+              };
+              const formatScheduleDate = (d: Date) => {
+                const w = ['日', '月', '火', '水', '木', '金', '土'];
+                return `${d.getMonth() + 1}/${d.getDate()} ${w[d.getDay()]}`;
+              };
+              const cdList =
+                settings?.countdowns && settings.countdowns.length > 0
+                  ? settings.countdowns
+                  : settings?.countdownTargetDate
+                  ? [{ id: 'default-cd', targetTime: settings.countdownTargetDate }]
+                  : [];
+              const activeCd =
+                cdList.find((c) => c.id === settings?.activeCountdownId) || cdList[0];
+              const cdDate = parseScheduleDate(activeCd?.targetTime);
+              const scheduleDay1 = parseScheduleDate(settings?.scheduleDay1Date) || cdDate;
+              const scheduleDay2 =
+                parseScheduleDate(settings?.scheduleDay2Date) ||
+                (scheduleDay1
+                  ? new Date(
+                      scheduleDay1.getFullYear(),
+                      scheduleDay1.getMonth(),
+                      scheduleDay1.getDate() + 1
+                    )
+                  : null);
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">1日目の日付</label>
-                      <input
-                        type="date"
-                        value={(settings as any)?.scheduleDay1Date || ''}
-                        onChange={(e) =>
-                          onUpdateSettings({
-                            scheduleDay1Date: e.target.value
-                          } as any)
-                        }
-                        className="w-full px-3 py-2 rounded-xl bg-white text-xs font-bold text-slate-800 shadow-2xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                        2日目の日付（空欄なら1日目の翌日）
-                      </label>
-                      <input
-                        type="date"
-                        value={(settings as any)?.scheduleDay2Date || ''}
-                        onChange={(e) =>
-                          onUpdateSettings({
-                            scheduleDay2Date: e.target.value
-                          } as any)
-                        }
-                        className="w-full px-3 py-2 rounded-xl bg-white text-xs font-bold text-slate-800 shadow-2xs"
-                      />
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {stageSaveSuccess && (
-                <div className="p-3 bg-emerald-50 rounded-xl text-xs font-black text-emerald-800 flex items-center gap-2 animate-in fade-in">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>{stageSaveSuccess}</span>
-                </div>
-              )}
-
-              {/* Stage Dashboard Header & Controls */}
-              <div className="p-4 bg-slate-900 text-white rounded-2xl space-y-3 shadow-md">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-xl bg-red-500/20 text-red-400 flex items-center justify-center font-black">
-                      <Radio className="w-4 h-4 animate-pulse" />
-                    </div>
-                    <div>
-                      <h3 className="font-black text-sm text-white">ステージ発表・進行管理コンソール</h3>
-                      <p className="text-[11px] text-slate-300">
-                        1団体目終了時に「終了」、2団体目開始時に「開始」を押すだけで遅延時間を自動算出します
-                      </p>
-                    </div>
-                  </div>
-
-                  {currentUser.role === 'admin' && (
-                    <button
-                      type="button"
-                      onClick={() => setIsCreatingStageEvent((p) => !p)}
-                      className="px-3 py-1.5 bg-theme hover:bg-theme-dark text-white rounded-xl text-xs font-black flex items-center gap-1 cursor-pointer self-start sm:self-auto transition-all shadow-xs"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>新規公演を追加</span>
-                    </button>
-                  )}
-                </div>
-
-                {/* Day & Venue Filter Tabs */}
-                {currentUser.role === 'admin' && (() => {
-                  const parseD = (v?: string) => {
-                    if (!v) return null;
-                    const m = v.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
-                    if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-                    const d = new Date(v);
-                    return isNaN(d.getTime()) ? null : d;
-                  };
-                  const fmtD = (d: Date) => {
-                    const w = ['日', '月', '火', '水', '木', '金', '土'];
-                    return `${d.getMonth() + 1}/${d.getDate()} ${w[d.getDay()]}`;
-                  };
-                  const cdList =
-                    settings?.countdowns && settings.countdowns.length > 0
-                      ? settings.countdowns
-                      : settings?.countdownTargetDate
-                      ? [{ id: 'default-cd', targetTime: settings.countdownTargetDate }]
-                      : [];
-                  const activeCd =
-                    cdList.find((c: any) => c.id === settings?.activeCountdownId) || cdList[0];
-                  const cdDate = parseD(activeCd?.targetTime);
-                  const d1 = parseD((settings as any)?.scheduleDay1Date) || cdDate;
-                  const d2 =
-                    parseD((settings as any)?.scheduleDay2Date) ||
-                    (d1 ? new Date(d1.getFullYear(), d1.getMonth(), d1.getDate() + 1) : null);
-
-                  return (
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs">
-                      {/* Day Filter */}
-                      <div className="flex items-center gap-1 bg-slate-800 p-1 rounded-xl">
-                        <button
-                          type="button"
-                          onClick={() => setStageOpsDayFilter(1)}
-                          className={`px-3 py-1.5 rounded-lg font-black transition-all cursor-pointer ${
-                            stageOpsDayFilter === 1
-                              ? 'bg-theme text-white shadow-xs'
-                              : 'text-slate-300 hover:text-white'
-                          }`}
-                        >
-                          Day 1{d1 ? ` (${fmtD(d1)})` : ''}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setStageOpsDayFilter(2)}
-                          className={`px-3 py-1.5 rounded-lg font-black transition-all cursor-pointer ${
-                            stageOpsDayFilter === 2
-                              ? 'bg-theme text-white shadow-xs'
-                              : 'text-slate-300 hover:text-white'
-                          }`}
-                        >
-                          Day 2{d2 ? ` (${fmtD(d2)})` : ''}
-                        </button>
+              return (
+                <div className="space-y-4">
+                  {currentUser.role === 'admin' && onUpdateSettings && (
+                    <div className="p-3.5 bg-slate-50 rounded-2xl space-y-2.5">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="text-xs font-black text-slate-800">
+                          ステージスケジュール開催日設定（未設定時はカウントダウン日に自動連動）
+                        </span>
+                        {(settings?.scheduleDay1Date || settings?.scheduleDay2Date) && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateSettings({
+                                scheduleDay1Date: '',
+                                scheduleDay2Date: ''
+                              })
+                            }
+                            className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                          >
+                            カウントダウン日に戻す
+                          </button>
+                        )}
                       </div>
 
-                      {/* Venue Filter */}
-                      <div className="flex items-center gap-1 bg-slate-800 p-1 rounded-xl overflow-x-auto">
-                        {[
-                          { id: 'all', label: '全会場' },
-                          { id: 'gym1', label: `${decorEmoji('🏟️', showEmoji)}${settings?.gymCustomName || '第1体育館'}` },
-                          { id: 'hall', label: `${decorEmoji('🎤', showEmoji)}${settings?.hallCustomName || '1Fホール（ストリートパフォーマンス）'}` }
-                        ].map((v) => (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                            1日目の日付
+                          </label>
+                          <input
+                            type="date"
+                            value={settings?.scheduleDay1Date || ''}
+                            onChange={(e) =>
+                              onUpdateSettings({
+                                scheduleDay1Date: e.target.value
+                              })
+                            }
+                            className="w-full px-3 py-2 rounded-xl bg-white text-xs font-bold text-slate-800 shadow-2xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                            2日目の日付（空欄なら1日目の翌日）
+                          </label>
+                          <input
+                            type="date"
+                            value={settings?.scheduleDay2Date || ''}
+                            onChange={(e) =>
+                              onUpdateSettings({
+                                scheduleDay2Date: e.target.value
+                              })
+                            }
+                            className="w-full px-3 py-2 rounded-xl bg-white text-xs font-bold text-slate-800 shadow-2xs"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {stageSaveSuccess && (
+                    <div className="p-3 bg-emerald-50 rounded-xl text-xs font-black text-emerald-800 flex items-center gap-2 animate-in fade-in">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <span>{stageSaveSuccess}</span>
+                    </div>
+                  )}
+
+                  {/* Stage Dashboard Header & Controls */}
+                  <div className="p-4 bg-slate-900 text-white rounded-2xl space-y-3 shadow-md">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <div className="w-8 h-8 rounded-xl bg-red-500/20 text-red-400 flex items-center justify-center font-black">
+                          <Radio className="w-4 h-4 animate-pulse" />
+                        </div>
+                        <div>
+                          <h3 className="font-black text-sm text-white">
+                            ステージ発表・進行管理コンソール
+                          </h3>
+                          <p className="text-[11px] text-slate-300">
+                            1団体目終了時に「終了」、2団体目開始時に「開始」を押すだけで遅延時間を自動算出します
+                          </p>
+                        </div>
+                      </div>
+
+                      {currentUser.role === 'admin' && (
+                        <button
+                          type="button"
+                          onClick={() => setIsCreatingStageEvent((p) => !p)}
+                          className="px-3 py-1.5 bg-theme hover:bg-theme-dark text-white rounded-xl text-xs font-black flex items-center gap-1 cursor-pointer self-start sm:self-auto transition-all shadow-xs"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>新規公演を追加</span>
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Day & Venue Filter Tabs */}
+                    {currentUser.role === 'admin' && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs">
+                        {/* Day Filter */}
+                        <div className="flex items-center gap-1 bg-slate-800 p-1 rounded-xl">
                           <button
-                            key={v.id}
                             type="button"
-                            onClick={() => setStageOpsVenueFilter(v.id as any)}
-                            className={`px-2.5 py-1.5 rounded-lg font-bold transition-all whitespace-nowrap cursor-pointer ${
-                              stageOpsVenueFilter === v.id
-                                ? 'bg-white text-slate-900 font-black shadow-xs'
+                            onClick={() => setStageOpsDayFilter(1)}
+                            className={`px-3 py-1.5 rounded-lg font-black transition-all cursor-pointer ${
+                              stageOpsDayFilter === 1
+                                ? 'bg-theme text-white shadow-xs'
                                 : 'text-slate-300 hover:text-white'
                             }`}
                           >
-                            {v.label}
+                            Day 1{scheduleDay1 ? ` (${formatScheduleDate(scheduleDay1)})` : ''}
                           </button>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })()}
-              </div>
+                          <button
+                            type="button"
+                            onClick={() => setStageOpsDayFilter(2)}
+                            className={`px-3 py-1.5 rounded-lg font-black transition-all cursor-pointer ${
+                              stageOpsDayFilter === 2
+                                ? 'bg-theme text-white shadow-xs'
+                                : 'text-slate-300 hover:text-white'
+                            }`}
+                          >
+                            Day 2{scheduleDay2 ? ` (${formatScheduleDate(scheduleDay2)})` : ''}
+                          </button>
+                        </div>
 
-              {/* Venue Operation Mode Control Cards - Admin Only */}
-              {currentUser.role === 'admin' && (
-                <div className="space-y-2.5">
-                  {[
-                    {
-                      id: 'gym1' as const,
-                      icon: '🏟️',
-                      name: settings?.gymCustomName || '第1体育館',
-                      mode: gymOperationMode,
-                      setMode: setGymOperationMode,
-                      settingKey: 'gymOperationMode' as const,
-                      defaultNote: 'ステージ係員による手動操作、または定刻自動進行に切替可能'
-                    },
-                    {
-                      id: 'hall' as const,
-                      icon: '🎤',
-                      name: settings?.hallCustomName || '1Fホール（ストリートパフォーマンス）',
-                      mode: hallOperationMode,
-                      setMode: setHallOperationMode,
-                      settingKey: 'hallOperationMode' as const,
-                      defaultNote: '定刻スケジュール進行または手動操作・一時停止に切替可能'
-                    }
-                  ]
-                    .filter((v) => stageOpsVenueFilter === 'all' || stageOpsVenueFilter === v.id)
-                    .map((venue) => (
-                      <div
-                        key={venue.id}
-                        className="p-3.5 bg-amber-50/80 rounded-2xl space-y-2"
-                      >
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            {showEmoji && <span className="text-lg">{venue.icon}</span>}
-                            <div>
-                              <div className="text-xs font-black text-amber-950 flex items-center gap-2 flex-wrap">
-                                <span>{venue.name} 進行ステータス</span>
-                                <span
-                                  className={`text-[10px] px-2 py-0.5 rounded-md font-black ${
-                                    venue.mode === 'auto_schedule'
-                                      ? 'bg-teal-600 text-white'
-                                      : venue.mode === 'manual'
-                                      ? 'bg-blue-600 text-white'
-                                      : 'bg-red-600 text-white animate-pulse'
-                                  }`}
-                                >
-                                  {venue.mode === 'auto_schedule'
-                                    ? `${decorEmoji('⏱️', showEmoji)}定刻自動進行中`
-                                    : venue.mode === 'manual'
-                                    ? `${decorEmoji('🖐️', showEmoji)}手動操作モード`
-                                    : `${decorEmoji('⚠️', showEmoji)}一時停止中`}
-                                </span>
-                              </div>
-                              <p className="text-[11px] text-amber-900 font-medium mt-0.5">
-                                {venue.mode === 'auto_schedule'
-                                  ? venue.defaultNote
-                                  : venue.mode === 'manual'
-                                  ? '各公演の「開始」「終了」ボタンによる手動制御中'
-                                  : '不測の事態・天候等によりプログラムが一時停止されています'}
-                              </p>
-                            </div>
-                          </div>
-
-                          {/* Mode Toggle Buttons */}
-                          <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-auto">
+                        {/* Venue Filter */}
+                        <div className="flex items-center gap-1 bg-slate-800 p-1 rounded-xl overflow-x-auto">
+                          {(
+                            [
+                              { id: 'all', label: '全会場' },
+                              {
+                                id: 'gym1',
+                                label: `${decorEmoji('🏟️', showEmoji)}${settings?.gymCustomName || '第1体育館'}`
+                              },
+                              {
+                                id: 'hall',
+                                label: `${decorEmoji('🎤', showEmoji)}${
+                                  settings?.hallCustomName || '1Fホール（ストリートパフォーマンス）'
+                                }`
+                              }
+                            ] as const
+                          ).map((v) => (
                             <button
+                              key={v.id}
                               type="button"
-                              onClick={() => {
-                                venue.setMode('auto_schedule');
-                                onUpdateSettings?.({ [venue.settingKey]: 'auto_schedule' });
-                                setStageSaveSuccess(`${venue.name}を「定刻自動進行モード」に設定しました`);
-                                setTimeout(() => setStageSaveSuccess(''), 2500);
-                              }}
-                              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                                venue.mode === 'auto_schedule'
-                                  ? 'bg-teal-700 text-white font-black shadow-xs'
-                                  : 'bg-white/90 hover:bg-white text-slate-700'
+                              onClick={() => setStageOpsVenueFilter(v.id)}
+                              className={`px-2.5 py-1.5 rounded-lg font-bold transition-all whitespace-nowrap cursor-pointer ${
+                                stageOpsVenueFilter === v.id
+                                  ? 'bg-white text-slate-900 font-black shadow-xs'
+                                  : 'text-slate-300 hover:text-white'
                               }`}
                             >
-                              {decorEmoji('⏱️', showEmoji)}定刻自動
+                              {v.label}
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                venue.setMode('manual');
-                                onUpdateSettings?.({ [venue.settingKey]: 'manual' });
-                                setStageSaveSuccess(`${venue.name}を「手動操作モード」に設定しました`);
-                                setTimeout(() => setStageSaveSuccess(''), 2500);
-                              }}
-                              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                                venue.mode === 'manual'
-                                  ? 'bg-blue-700 text-white font-black shadow-xs'
-                                  : 'bg-white/90 hover:bg-white text-slate-700'
-                              }`}
-                            >
-                              {decorEmoji('🖐️', showEmoji)}手動操作
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                venue.setMode('paused');
-                                onUpdateSettings?.({ [venue.settingKey]: 'paused' });
-                                setStageSaveSuccess(`${venue.name}の進行を一時停止しました`);
-                                setTimeout(() => setStageSaveSuccess(''), 2500);
-                              }}
-                              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                                venue.mode === 'paused'
-                                  ? 'bg-red-600 text-white font-black shadow-xs animate-pulse'
-                                  : 'bg-red-100 hover:bg-red-200 text-red-800'
-                              }`}
-                            >
-                              {decorEmoji('⏸️', showEmoji)}一時停止
-                            </button>
-                          </div>
+                          ))}
                         </div>
                       </div>
-                    ))}
-                </div>
-              )}
+                    )}
+                  </div>
 
-              {/* Admin New Stage Form */}
-              {isCreatingStageEvent && currentUser.role === 'admin' && (() => {
-                const parseD = (v?: string) => {
-                  if (!v) return null;
-                  const m = v.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
-                  if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-                  const d = new Date(v);
-                  return isNaN(d.getTime()) ? null : d;
-                };
-                const fmtD = (d: Date) => {
-                  const w = ['日', '月', '火', '水', '木', '金', '土'];
-                  return `${d.getMonth() + 1}/${d.getDate()} ${w[d.getDay()]}`;
-                };
-                const cdList =
-                  settings?.countdowns && settings.countdowns.length > 0
-                    ? settings.countdowns
-                    : settings?.countdownTargetDate
-                    ? [{ id: 'default-cd', targetTime: settings.countdownTargetDate }]
-                    : [];
-                const activeCd =
-                  cdList.find((c: any) => c.id === settings?.activeCountdownId) || cdList[0];
-                const cdDate = parseD(activeCd?.targetTime);
-                const d1 = parseD((settings as any)?.scheduleDay1Date) || cdDate;
-                const d2 =
-                  parseD((settings as any)?.scheduleDay2Date) ||
-                  (d1 ? new Date(d1.getFullYear(), d1.getMonth(), d1.getDate() + 1) : null);
-
-                return (
-                  <form onSubmit={handleCreateStageEvent} className="p-4 bg-slate-50 rounded-2xl space-y-3 animate-in fade-in">
-                    <div className="font-black text-xs sm:text-sm text-slate-900 flex items-center gap-1.5">
-                      <Plus className="w-4 h-4 text-theme" />
-                      <span>新規ステージ公演登録（詳細情報もまとめて設定可能）</span>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-                      <div>
-                        <label className="font-bold text-slate-700 text-[11px]">演目・タイトル *</label>
-                        <input
-                          required
-                          placeholder="例: 吹奏楽部スペシャルステージ"
-                          value={newStageTitle}
-                          onChange={(e) => setNewStageTitle(e.target.value)}
-                          className="w-full p-2.5 bg-white rounded-xl font-bold mt-0.5"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="font-bold text-slate-700 text-[11px]">出演団体名 *</label>
-                        <input
-                          required
-                          placeholder="例: 吹奏楽局 / 3年A組有志"
-                          value={newStagePerformer}
-                          onChange={(e) => setNewStagePerformer(e.target.value)}
-                          className="w-full p-2.5 bg-white rounded-xl font-bold mt-0.5"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="font-bold text-slate-700 text-[11px]">日程・会場</label>
-                        <div className="grid grid-cols-2 gap-1.5 mt-0.5">
-                          <select
-                            value={newStageDay}
-                            onChange={(e) => setNewStageDay(Number(e.target.value) as 1 | 2)}
-                            className="p-2.5 bg-white rounded-xl font-bold"
-                          >
-                            <option value={1}>1日目{d1 ? ` (${fmtD(d1)})` : ''}</option>
-                            <option value={2}>2日目{d2 ? ` (${fmtD(d2)})` : ''}</option>
-                          </select>
-
-                          <select
-                            value={newStageId === 'hall' ? 'hall' : 'gym1'}
-                            onChange={(e) => {
-                              const id = e.target.value as 'gym1' | 'hall';
-                              setNewStageId(id);
-                              setNewStageLocation(
-                                id === 'gym1'
-                                  ? settings?.gymCustomName || '第1体育館'
-                                  : settings?.hallCustomName || '1Fホール（ストリートパフォーマンス）'
-                              );
-                            }}
-                            className="p-2.5 bg-white rounded-xl font-bold"
-                          >
-                            <option value="gym1">{decorEmoji('🏟️', showEmoji)}{settings?.gymCustomName || '第1体育館'}</option>
-                            <option value="hall">{decorEmoji('🎤', showEmoji)}{settings?.hallCustomName || '1Fホール（ストリートパフォーマンス）'}</option>
-                          </select>
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="font-bold text-slate-700 text-[11px]">時間・ジャンル</label>
-                        <div className="flex items-center gap-1.5 mt-0.5">
-                          <input
-                            type="time"
-                            value={newStageStartTime}
-                            onChange={(e) => setNewStageStartTime(e.target.value)}
-                            className="p-2.5 bg-white rounded-xl font-bold font-mono"
-                          />
-                          <span>〜</span>
-                          <input
-                            type="time"
-                            value={newStageEndTime}
-                            onChange={(e) => setNewStageEndTime(e.target.value)}
-                            className="p-2.5 bg-white rounded-xl font-bold font-mono"
-                          />
-                          <select
-                            value={newStageCategory}
-                            onChange={(e) => setNewStageCategory(e.target.value)}
-                            className="flex-1 p-2.5 bg-white rounded-xl font-bold"
-                          >
-                            <option value="バンド">バンド</option>
-                            <option value="吹奏楽">吹奏楽</option>
-                            <option value="合唱">合唱</option>
-                            <option value="ダンス">ダンス</option>
-                            <option value="演劇">演劇</option>
-                            <option value="アート">アート</option>
-                            <option value="その他">その他</option>
-                          </select>
-                        </div>
-                      </div>
-
-                      <div className="sm:col-span-2">
-                        <label className="font-bold text-slate-700 text-[11px]">公演紹介文（PRメッセージ・任意）</label>
-                        <textarea
-                          rows={2}
-                          placeholder="公演の見どころや来場者へのメッセージを入力"
-                          value={newStageDesc}
-                          onChange={(e) => setNewStageDesc(e.target.value)}
-                          className="w-full p-2.5 bg-white rounded-xl font-medium mt-0.5"
-                        />
-                      </div>
-
-                      <div className="sm:col-span-2">
-                        <label className="font-bold text-slate-700 text-[11px]">
-                          演奏曲目・見どころタグ（カンマ「,」区切りで複数入力・任意）
-                        </label>
-                        <input
-                          placeholder="例: 宝島, 学園天国, アンコールあり"
-                          value={newStageHighlights}
-                          onChange={(e) => setNewStageHighlights(e.target.value)}
-                          className="w-full p-2.5 bg-white rounded-xl font-bold mt-0.5"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="font-bold text-slate-700 text-[11px]">Instagram URL（任意）</label>
-                        <input
-                          type="url"
-                          placeholder="https://instagram.com/..."
-                          value={newStageInstagram}
-                          onChange={(e) => setNewStageInstagram(e.target.value)}
-                          className="w-full p-2.5 bg-white rounded-xl font-medium mt-0.5"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="font-bold text-slate-700 text-[11px]">X（旧Twitter）URL（任意）</label>
-                        <input
-                          type="url"
-                          placeholder="https://x.com/..."
-                          value={newStageTwitter}
-                          onChange={(e) => setNewStageTwitter(e.target.value)}
-                          className="w-full p-2.5 bg-white rounded-xl font-medium mt-0.5"
-                        />
-                      </div>
-
-                      <div className="sm:col-span-2">
-                        <label className="font-bold text-slate-700 text-[11px]">初期アナウンス・案内メッセージ（任意）</label>
-                        <input
-                          placeholder="例: 開演5分前までにご着席ください"
-                          value={newStageStatusMessage}
-                          onChange={(e) => setNewStageStatusMessage(e.target.value)}
-                          className="w-full p-2.5 bg-white rounded-xl font-medium mt-0.5"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="flex justify-end gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => setIsCreatingStageEvent(false)}
-                        className="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold rounded-lg cursor-pointer"
-                      >
-                        キャンセル
-                      </button>
-                      <button
-                        type="submit"
-                        className="px-4 py-1.5 bg-theme hover:bg-theme-dark text-white text-xs font-black rounded-lg cursor-pointer shadow-xs"
-                      >
-                        公演を登録
-                      </button>
-                    </div>
-                  </form>
-                );
-              })()}
-
-              {/* Performances List with One-Touch Operation Buttons */}
-              <div className="space-y-3">
-                {timeline
-                  .filter((ev) => {
-                    if (currentUser.role === 'stage_staff') {
-                      if (currentUser.assignedStageEventId) {
-                        return ev.id === currentUser.assignedStageEventId;
-                      }
-                      return ev.performer === currentUser.displayName;
-                    }
-                    const matchDay = ev.day === stageOpsDayFilter;
-                    const matchVenue =
-                      stageOpsVenueFilter === 'all'
-                        ? true
-                        : stageOpsVenueFilter === 'gym1'
-                        ? ev.stageId === 'gym1' || (ev.stageId as string) === 'gym'
-                        : ev.stageId === stageOpsVenueFilter;
-                    return matchDay && matchVenue;
-                  })
-                  .map((ev) => {
-                    const isInProgress = ev.status === 'in_progress';
-                    const isEnded = ev.status === 'ended';
-                    const isPreparing = ev.status === 'preparing';
-
-                    return (
-                      <div
-                        key={ev.id}
-                        id={`staff-stage-card-${ev.id}`}
-                        className={`p-3.5 sm:p-4 rounded-2xl transition-all space-y-3 ${
-                          isInProgress
-                            ? 'bg-rose-50/90 shadow-md ring-2 ring-rose-400'
-                            : isEnded
-                            ? 'bg-slate-50 opacity-75'
-                            : 'bg-white shadow-xs hover:shadow-md'
-                        }`}
-                      >
-                        {/* Top Info Bar */}
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="px-2.5 py-1 bg-slate-800 text-white font-mono font-black text-xs rounded-lg">
-                              {ev.startTime} - {ev.endTime}
-                            </span>
-                            <span className="px-2 py-0.5 bg-slate-100 text-slate-700 font-bold text-[11px] rounded-md">
-                              {ev.stageLocation}
-                            </span>
-                            {isInProgress && (
-                              <span className="px-2.5 py-0.5 bg-red-600 text-white text-xs font-black rounded-full flex items-center gap-1.5 animate-pulse">
-                                <span className="w-2 h-2 rounded-full bg-white animate-ping" />
-                                <span>進行中 (NOW)</span>
-                              </span>
-                            )}
-                            {isEnded && (
-                              <span className="px-2 py-0.5 bg-slate-200 text-slate-700 text-xs font-bold rounded-md">
-                                {decorEmoji('⚪', showEmoji)}終了
-                              </span>
-                            )}
-                            {isPreparing && (
-                              <span className="px-2 py-0.5 bg-theme-soft text-theme text-xs font-bold rounded-md">
-                                {decorEmoji('⏳', showEmoji)}準備中
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="flex items-center gap-1.5">
-                            {(ev.delayMinutes || 0) > 0 ? (
-                              <span className="px-2.5 py-0.5 bg-amber-500 text-white font-black text-xs rounded-lg animate-bounce">
-                                {decorEmoji('⚠️', showEmoji)}+{ev.delayMinutes}分 遅延中
-                              </span>
-                            ) : (
-                              <span className="text-[11px] text-slate-500 font-bold">定刻通り</span>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Middle Info */}
-                        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
-                          <div>
-                            <div className="text-base font-black text-slate-900 flex items-center gap-2 flex-wrap">
-                              <span>{ev.performer}</span>
-                              <span className="text-sm font-bold text-slate-700">「{ev.title}」</span>
-                              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-theme-soft text-theme">
-                                {ev.category}
-                              </span>
-                            </div>
-                            {ev.description && (
-                              <p className="text-xs text-slate-600 font-medium mt-1">
-                                {ev.description}
-                              </p>
-                            )}
-                            {ev.highlights && ev.highlights.length > 0 && (
-                              <div className="flex flex-wrap gap-1 mt-1.5">
-                                {ev.highlights.map((h, idx) => (
-                                  <span
-                                    key={idx}
-                                    className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700"
-                                  >
-                                    {decorEmoji('🎵', showEmoji)}{h}
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-                            {ev.statusMessage && (
-                              <p className="text-[11px] font-bold text-theme bg-theme-soft px-2.5 py-0.5 rounded-md inline-block mt-1.5">
-                                {decorEmoji('📢', showEmoji)}アナウンス: {ev.statusMessage}
-                              </p>
-                            )}
-                          </div>
-
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            {(currentUser.role === 'admin' ||
-                              (currentUser.role === 'stage_staff' &&
-                                (currentUser.assignedStageEventId === ev.id ||
-                                  currentUser.displayName === ev.performer))) && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  editingStageId === ev.id
-                                    ? setEditingStageId(null)
-                                    : handleStartEditStageDetail(ev)
-                                }
-                                className={`px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors ${
-                                  editingStageId === ev.id
-                                    ? 'bg-slate-800 text-white'
-                                    : 'bg-theme-soft hover:opacity-90 text-theme'
-                                }`}
-                              >
-                                <Edit3 className="w-3.5 h-3.5" />
-                                <span>{editingStageId === ev.id ? '編集を閉じる' : '公演詳細を編集'}</span>
-                              </button>
-                            )}
-
-                            {currentUser.role === 'admin' && (
-                              <div>
-                                {confirmingDeleteStage && selectedStageEventId === ev.id ? (
-                                  <div className="flex items-center gap-1 bg-red-50 rounded p-1">
-                                    <span className="text-[10px] text-red-700 font-bold">削除？</span>
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        onDeleteStageEvent?.(ev.id);
-                                        setConfirmingDeleteStage(false);
-                                        setStageSaveSuccess(`「${ev.title}」を削除しました`);
-                                        setTimeout(() => setStageSaveSuccess(''), 2500);
-                                      }}
-                                      className="px-2 py-0.5 bg-red-600 hover:bg-red-700 text-white rounded text-[10px] font-black cursor-pointer"
+                  {/* Venue Operation Mode Control Cards - Admin Only */}
+                  {currentUser.role === 'admin' && (
+                    <div className="space-y-2.5">
+                      {[
+                        {
+                          id: 'gym1' as const,
+                          icon: '🏟️',
+                          name: settings?.gymCustomName || '第1体育館',
+                          mode: gymOperationMode,
+                          setMode: setGymOperationMode,
+                          settingKey: 'gymOperationMode' as const,
+                          defaultNote: 'ステージ係員による手動操作、または定刻自動進行に切替可能'
+                        },
+                        {
+                          id: 'hall' as const,
+                          icon: '🎤',
+                          name: settings?.hallCustomName || '1Fホール（ストリートパフォーマンス）',
+                          mode: hallOperationMode,
+                          setMode: setHallOperationMode,
+                          settingKey: 'hallOperationMode' as const,
+                          defaultNote: '定刻スケジュール進行または手動操作・一時停止に切替可能'
+                        }
+                      ]
+                        .filter((v) => stageOpsVenueFilter === 'all' || stageOpsVenueFilter === v.id)
+                        .map((venue) => (
+                          <div key={venue.id} className="p-3.5 bg-amber-50/80 rounded-2xl space-y-2">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                {showEmoji && <span className="text-lg">{venue.icon}</span>}
+                                <div>
+                                  <div className="text-xs font-black text-amber-950 flex items-center gap-2 flex-wrap">
+                                    <span>{venue.name} 進行ステータス</span>
+                                    <span
+                                      className={`text-[10px] px-2 py-0.5 rounded-md font-black ${
+                                        venue.mode === 'auto_schedule'
+                                          ? 'bg-teal-600 text-white'
+                                          : venue.mode === 'manual'
+                                          ? 'bg-blue-600 text-white'
+                                          : 'bg-red-600 text-white animate-pulse'
+                                      }`}
                                     >
-                                      はい
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => setConfirmingDeleteStage(false)}
-                                      className="px-1.5 py-0.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded text-[10px] font-bold cursor-pointer"
-                                    >
-                                      ✕
-                                    </button>
+                                      {venue.mode === 'auto_schedule'
+                                        ? `${decorEmoji('⏱️', showEmoji)}定刻自動進行中`
+                                        : venue.mode === 'manual'
+                                        ? `${decorEmoji('🖐️', showEmoji)}手動操作モード`
+                                        : `${decorEmoji('⚠️', showEmoji)}一時停止中`}
+                                    </span>
                                   </div>
-                                ) : (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setSelectedStageEventId(ev.id);
-                                      setConfirmingDeleteStage(true);
-                                    }}
-                                    className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg cursor-pointer"
-                                    title="公演を削除"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </button>
-                                )}
+                                  <p className="text-[11px] text-amber-900 font-medium mt-0.5">
+                                    {venue.mode === 'auto_schedule'
+                                      ? venue.defaultNote
+                                      : venue.mode === 'manual'
+                                      ? '各公演の「開始」「終了」ボタンによる手動制御中'
+                                      : '不測の事態・天候等によりプログラムが一時停止されています'}
+                                  </p>
+                                </div>
                               </div>
-                            )}
+
+                              {/* Mode Toggle Buttons */}
+                              <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-auto">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    venue.setMode('auto_schedule');
+                                    onUpdateSettings?.({ [venue.settingKey]: 'auto_schedule' });
+                                    setStageSaveSuccess(
+                                      `${venue.name}を「定刻自動進行モード」に設定しました`
+                                    );
+                                    setTimeout(() => setStageSaveSuccess(''), 2500);
+                                  }}
+                                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                                    venue.mode === 'auto_schedule'
+                                      ? 'bg-teal-700 text-white font-black shadow-xs'
+                                      : 'bg-white/90 hover:bg-white text-slate-700'
+                                  }`}
+                                >
+                                  {decorEmoji('⏱️', showEmoji)}定刻自動
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    venue.setMode('manual');
+                                    onUpdateSettings?.({ [venue.settingKey]: 'manual' });
+                                    setStageSaveSuccess(
+                                      `${venue.name}を「手動操作モード」に設定しました`
+                                    );
+                                    setTimeout(() => setStageSaveSuccess(''), 2500);
+                                  }}
+                                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                                    venue.mode === 'manual'
+                                      ? 'bg-blue-700 text-white font-black shadow-xs'
+                                      : 'bg-white/90 hover:bg-white text-slate-700'
+                                  }`}
+                                >
+                                  {decorEmoji('🖐️', showEmoji)}手動操作
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    venue.setMode('paused');
+                                    onUpdateSettings?.({ [venue.settingKey]: 'paused' });
+                                    setStageSaveSuccess(`${venue.name}の進行を一時停止しました`);
+                                    setTimeout(() => setStageSaveSuccess(''), 2500);
+                                  }}
+                                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                                    venue.mode === 'paused'
+                                      ? 'bg-red-600 text-white font-black shadow-xs animate-pulse'
+                                      : 'bg-red-100 hover:bg-red-200 text-red-800'
+                                  }`}
+                                >
+                                  {decorEmoji('⏸️', showEmoji)}一時停止
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                  )}
+
+                  {/* Admin New Stage Form */}
+                  {isCreatingStageEvent && currentUser.role === 'admin' && (
+                    <form
+                      onSubmit={handleCreateStageEvent}
+                      className="p-4 bg-slate-50 rounded-2xl space-y-3 animate-in fade-in"
+                    >
+                      <div className="font-black text-xs sm:text-sm text-slate-900 flex items-center gap-1.5">
+                        <Plus className="w-4 h-4 text-theme" />
+                        <span>新規ステージ公演登録（詳細情報もまとめて設定可能）</span>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                        <div>
+                          <label className="font-bold text-slate-700 text-[11px]">
+                            演目・タイトル *
+                          </label>
+                          <input
+                            required
+                            placeholder="例: 吹奏楽部スペシャルステージ"
+                            value={newStageTitle}
+                            onChange={(e) => setNewStageTitle(e.target.value)}
+                            className="w-full p-2.5 bg-white rounded-xl font-bold mt-0.5"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="font-bold text-slate-700 text-[11px]">
+                            出演団体名 *
+                          </label>
+                          <input
+                            required
+                            placeholder="例: 吹奏楽局 / 3年A組有志"
+                            value={newStagePerformer}
+                            onChange={(e) => setNewStagePerformer(e.target.value)}
+                            className="w-full p-2.5 bg-white rounded-xl font-bold mt-0.5"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="font-bold text-slate-700 text-[11px]">
+                            日程・会場
+                          </label>
+                          <div className="grid grid-cols-2 gap-1.5 mt-0.5">
+                            <select
+                              value={newStageDay}
+                              onChange={(e) => setNewStageDay(Number(e.target.value) as 1 | 2)}
+                              className="p-2.5 bg-white rounded-xl font-bold"
+                            >
+                              <option value={1}>
+                                1日目{scheduleDay1 ? ` (${formatScheduleDate(scheduleDay1)})` : ''}
+                              </option>
+                              <option value={2}>
+                                2日目{scheduleDay2 ? ` (${formatScheduleDate(scheduleDay2)})` : ''}
+                              </option>
+                            </select>
+
+                            <select
+                              value={newStageId === 'hall' ? 'hall' : 'gym1'}
+                              onChange={(e) => {
+                                const id = e.target.value as 'gym1' | 'hall';
+                                setNewStageId(id);
+                                setNewStageLocation(
+                                  id === 'gym1'
+                                    ? settings?.gymCustomName || '第1体育館'
+                                    : settings?.hallCustomName ||
+                                        '1Fホール（ストリートパフォーマンス）'
+                                );
+                              }}
+                              className="p-2.5 bg-white rounded-xl font-bold"
+                            >
+                              <option value="gym1">
+                                {decorEmoji('🏟️', showEmoji)}
+                                {settings?.gymCustomName || '第1体育館'}
+                              </option>
+                              <option value="hall">
+                                {decorEmoji('🎤', showEmoji)}
+                                {settings?.hallCustomName || '1Fホール（ストリートパフォーマンス）'}
+                              </option>
+                            </select>
                           </div>
                         </div>
 
-                        {/* Inline Stage Detail Edit Panel */}
-                        {editingStageId === ev.id && (
-                          <div className="p-3.5 bg-slate-50 rounded-xl space-y-2.5 text-xs animate-in fade-in">
-                            <div className="font-black text-slate-900 flex items-center gap-1.5">
-                              <Edit3 className="w-3.5 h-3.5 text-theme" />
-                              <span>公演詳細情報の編集（タイムテーブルに即時反映）</span>
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                              <div>
-                                <label className="font-bold text-slate-700 text-[11px]">演目・タイトル</label>
-                                <input
-                                  value={editStageTitle}
-                                  onChange={(e) => setEditStageTitle(e.target.value)}
-                                  className="w-full p-2 bg-white rounded-lg font-bold mt-0.5"
-                                />
-                              </div>
-                              <div>
-                                <label className="font-bold text-slate-700 text-[11px]">出演団体名</label>
-                                <input
-                                  value={editStagePerformer}
-                                  onChange={(e) => setEditStagePerformer(e.target.value)}
-                                  className="w-full p-2 bg-white rounded-lg font-bold mt-0.5"
-                                />
-                              </div>
-
-                              <div>
-                                <label className="font-bold text-slate-700 text-[11px]">日程・会場</label>
-                                <div className="grid grid-cols-2 gap-1.5 mt-0.5">
-                                  <select
-                                    value={editStageDay}
-                                    onChange={(e) => setEditStageDay(Number(e.target.value) as 1 | 2)}
-                                    disabled={currentUser.role !== 'admin'}
-                                    className="p-2 bg-white rounded-lg font-bold disabled:bg-slate-100"
-                                  >
-                                    <option value={1}>1日目</option>
-                                    <option value={2}>2日目</option>
-                                  </select>
-                                  <select
-                                    value={editStageVenueId === 'hall' ? 'hall' : 'gym1'}
-                                    onChange={(e) => setEditStageVenueId(e.target.value as 'gym1' | 'hall')}
-                                    disabled={currentUser.role !== 'admin'}
-                                    className="p-2 bg-white rounded-lg font-bold disabled:bg-slate-100"
-                                  >
-                                    <option value="gym1">{settings?.gymCustomName || '第1体育館'}</option>
-                                    <option value="hall">{settings?.hallCustomName || '1Fホール（ストリートパフォーマンス）'}</option>
-                                  </select>
-                                </div>
-                              </div>
-
-                              <div>
-                                <label className="font-bold text-slate-700 text-[11px]">時間・ジャンル</label>
-                                <div className="flex items-center gap-1.5 mt-0.5">
-                                  <input
-                                    type="time"
-                                    value={editStageStartTime}
-                                    onChange={(e) => setEditStageStartTime(e.target.value)}
-                                    disabled={currentUser.role !== 'admin'}
-                                    className="p-2 bg-white rounded-lg font-mono font-bold disabled:bg-slate-100"
-                                  />
-                                  <span>〜</span>
-                                  <input
-                                    type="time"
-                                    value={editStageEndTime}
-                                    onChange={(e) => setEditStageEndTime(e.target.value)}
-                                    disabled={currentUser.role !== 'admin'}
-                                    className="p-2 bg-white rounded-lg font-mono font-bold disabled:bg-slate-100"
-                                  />
-                                  <select
-                                    value={editStageCategory}
-                                    onChange={(e) => setEditStageCategory(e.target.value)}
-                                    className="flex-1 p-2 bg-white rounded-lg font-bold"
-                                  >
-                                    <option value="バンド">バンド</option>
-                                    <option value="吹奏楽">吹奏楽</option>
-                                    <option value="合唱">合唱</option>
-                                    <option value="ダンス">ダンス</option>
-                                    <option value="演劇">演劇</option>
-                                    <option value="アート">アート</option>
-                                    <option value="その他">その他</option>
-                                  </select>
-                                </div>
-                              </div>
-
-                              <div className="sm:col-span-2">
-                                <label className="font-bold text-slate-700 text-[11px]">公演紹介文（PRメッセージ）</label>
-                                <textarea
-                                  rows={2}
-                                  value={editStageDesc}
-                                  onChange={(e) => setEditStageDesc(e.target.value)}
-                                  className="w-full p-2 bg-white rounded-lg font-medium mt-0.5"
-                                />
-                              </div>
-
-                              <div className="sm:col-span-2">
-                                <label className="font-bold text-slate-700 text-[11px]">
-                                  演奏曲目・見どころタグ（カンマ「,」区切りで複数入力）
-                                </label>
-                                <input
-                                  value={editStageHighlights}
-                                  onChange={(e) => setEditStageHighlights(e.target.value)}
-                                  placeholder="例: 宝島, 学園天国, アンコールあり"
-                                  className="w-full p-2 bg-white rounded-lg font-bold mt-0.5"
-                                />
-                              </div>
-
-                              <div>
-                                <label className="font-bold text-slate-700 text-[11px]">
-                                  Instagram URL（任意）
-                                </label>
-                                <input
-                                  type="url"
-                                  value={editStageInstagram}
-                                  onChange={(e) => setEditStageInstagram(e.target.value)}
-                                  placeholder="https://instagram.com/..."
-                                  className="w-full p-2 bg-white rounded-lg font-medium mt-0.5"
-                                />
-                              </div>
-
-                              <div>
-                                <label className="font-bold text-slate-700 text-[11px]">
-                                  X（旧Twitter）URL（任意）
-                                </label>
-                                <input
-                                  type="url"
-                                  value={editStageTwitter}
-                                  onChange={(e) => setEditStageTwitter(e.target.value)}
-                                  placeholder="https://x.com/..."
-                                  className="w-full p-2 bg-white rounded-lg font-medium mt-0.5"
-                                />
-                              </div>
-                            </div>
-                            <div className="flex justify-end gap-2 pt-1">
-                              <button
-                                type="button"
-                                onClick={() => setEditingStageId(null)}
-                                className="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-lg cursor-pointer"
-                              >
-                                キャンセル
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleSaveStageDetail(ev.id)}
-                                className="px-4 py-1.5 bg-theme hover:bg-theme-dark text-white font-black rounded-lg cursor-pointer shadow-xs"
-                              >
-                                詳細情報を保存
-                              </button>
-                            </div>
+                        <div>
+                          <label className="font-bold text-slate-700 text-[11px]">
+                            時間・ジャンル
+                          </label>
+                          <div className="flex items-center gap-1.5 mt-0.5">
+                            <input
+                              type="time"
+                              value={newStageStartTime}
+                              onChange={(e) => setNewStageStartTime(e.target.value)}
+                              className="p-2.5 bg-white rounded-xl font-bold font-mono"
+                            />
+                            <span>〜</span>
+                            <input
+                              type="time"
+                              value={newStageEndTime}
+                              onChange={(e) => setNewStageEndTime(e.target.value)}
+                              className="p-2.5 bg-white rounded-xl font-bold font-mono"
+                            />
+                            <select
+                              value={newStageCategory}
+                              onChange={(e) => setNewStageCategory(e.target.value)}
+                              className="flex-1 p-2.5 bg-white rounded-xl font-bold"
+                            >
+                              <option value="バンド">バンド</option>
+                              <option value="吹奏楽">吹奏楽</option>
+                              <option value="合唱">合唱</option>
+                              <option value="ダンス">ダンス</option>
+                              <option value="演劇">演劇</option>
+                              <option value="アート">アート</option>
+                              <option value="その他">その他</option>
+                            </select>
                           </div>
-                        )}
+                        </div>
 
-                        {/* Core One-Touch Controllers (Admin Only) */}
-                        {currentUser.role === 'admin' ? (
-                          <div className="pt-2 space-y-2.5">
-                            <div className="grid grid-cols-2 gap-2">
-                              <button
-                                type="button"
-                                onClick={() => handleQuickStartStage(ev)}
-                                className={`py-2 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                                  ev.status === 'in_progress'
-                                    ? 'bg-emerald-600 text-white shadow-xs'
-                                    : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800'
-                                }`}
-                              >
-                                <Play className="w-3.5 h-3.5 fill-current" />
-                                <span>
-                                  {ev.status === 'in_progress'
-                                    ? '公演中 (開始時刻を更新)'
-                                    : '公演開始 (今すぐ開始)'}
+                        <div className="sm:col-span-2">
+                          <label className="font-bold text-slate-700 text-[11px]">
+                            公演紹介文（PRメッセージ・任意）
+                          </label>
+                          <textarea
+                            rows={2}
+                            placeholder="公演の見どころや来場者へのメッセージを入力"
+                            value={newStageDesc}
+                            onChange={(e) => setNewStageDesc(e.target.value)}
+                            className="w-full p-2.5 bg-white rounded-xl font-medium mt-0.5"
+                          />
+                        </div>
+
+                        <div className="sm:col-span-2">
+                          <label className="font-bold text-slate-700 text-[11px]">
+                            演奏曲目・見どころタグ（カンマ「,」区切りで複数入力・任意）
+                          </label>
+                          <input
+                            placeholder="例: 宝島, 学園天国, アンコールあり"
+                            value={newStageHighlights}
+                            onChange={(e) => setNewStageHighlights(e.target.value)}
+                            className="w-full p-2.5 bg-white rounded-xl font-bold mt-0.5"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="font-bold text-slate-700 text-[11px]">
+                            Instagram URL（任意）
+                          </label>
+                          <input
+                            type="url"
+                            placeholder="https://instagram.com/..."
+                            value={newStageInstagram}
+                            onChange={(e) => setNewStageInstagram(e.target.value)}
+                            className="w-full p-2.5 bg-white rounded-xl font-medium mt-0.5"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="font-bold text-slate-700 text-[11px]">
+                            X（旧Twitter）URL（任意）
+                          </label>
+                          <input
+                            type="url"
+                            placeholder="https://x.com/..."
+                            value={newStageTwitter}
+                            onChange={(e) => setNewStageTwitter(e.target.value)}
+                            className="w-full p-2.5 bg-white rounded-xl font-medium mt-0.5"
+                          />
+                        </div>
+
+                        <div className="sm:col-span-2">
+                          <label className="font-bold text-slate-700 text-[11px]">
+                            初期アナウンス・案内メッセージ（任意）
+                          </label>
+                          <input
+                            placeholder="例: 開演5分前までにご着席ください"
+                            value={newStageStatusMessage}
+                            onChange={(e) => setNewStageStatusMessage(e.target.value)}
+                            className="w-full p-2.5 bg-white rounded-xl font-medium mt-0.5"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex justify-end gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setIsCreatingStageEvent(false)}
+                          className="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold rounded-lg cursor-pointer"
+                        >
+                          キャンセル
+                        </button>
+                        <button
+                          type="submit"
+                          className="px-4 py-1.5 bg-theme hover:bg-theme-dark text-white text-xs font-black rounded-lg cursor-pointer shadow-xs"
+                        >
+                          公演を登録
+                        </button>
+                      </div>
+                    </form>
+                  )}
+
+                  {/* Performances List with One-Touch Operation Buttons */}
+                  <div className="space-y-3">
+                    {timeline
+                      .filter((ev) => {
+                        if (currentUser.role === 'stage_staff') {
+                          if (currentUser.assignedStageEventId) {
+                            return ev.id === currentUser.assignedStageEventId;
+                          }
+                          return ev.performer === currentUser.displayName;
+                        }
+                        const matchDay = ev.day === stageOpsDayFilter;
+                        const matchVenue =
+                          stageOpsVenueFilter === 'all'
+                            ? true
+                            : normalizeStageVenue(ev.stageId, ev.stageLocation, settings).id ===
+                              stageOpsVenueFilter;
+                        return matchDay && matchVenue;
+                      })
+                      .map((ev) => {
+                        const isInProgress = ev.status === 'in_progress';
+                        const isEnded = ev.status === 'ended';
+                        const isPreparing = !isInProgress && !isEnded;
+
+                        return (
+                          <div
+                            key={ev.id}
+                            id={`staff-stage-card-${ev.id}`}
+                            className={`p-3.5 sm:p-4 rounded-2xl transition-all space-y-3 ${
+                              isInProgress
+                                ? 'bg-rose-50/90 shadow-md ring-2 ring-rose-400'
+                                : isEnded
+                                ? 'bg-slate-50 opacity-75'
+                                : 'bg-white shadow-xs hover:shadow-md'
+                            }`}
+                          >
+                            {/* Top Info Bar */}
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="px-2.5 py-1 bg-slate-800 text-white font-mono font-black text-xs rounded-lg">
+                                  {ev.startTime} - {ev.endTime}
                                 </span>
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => handleQuickEndStage(ev)}
-                                className={`py-2 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                                  ev.status === 'ended'
-                                    ? 'bg-slate-700 text-white'
-                                    : 'bg-slate-100 hover:bg-slate-200 text-slate-800'
-                                }`}
-                              >
-                                <Square className="w-3.5 h-3.5 fill-current" />
-                                <span>{ev.status === 'ended' ? '終了済み' : '公演終了'}</span>
-                              </button>
-                            </div>
-
-                            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                              <div className="flex items-center gap-1 bg-slate-100 rounded-xl p-1">
-                                <span className="text-[11px] font-bold text-slate-600 px-1.5">遅延:</span>
-                                <button
-                                  type="button"
-                                  onClick={() => handleQuickAdjustDelay(ev, -5)}
-                                  className="px-2 py-1 bg-white hover:bg-slate-50 rounded-lg text-[11px] font-black text-slate-700 cursor-pointer"
-                                >
-                                  -5分
-                                </button>
-                                <span
-                                  className={`px-2 py-0.5 text-xs font-black min-w-[44px] text-center ${
-                                    (ev.delayMinutes || 0) > 0 ? 'text-amber-700' : 'text-slate-600'
-                                  }`}
-                                >
-                                  {(ev.delayMinutes || 0) > 0 ? `+${ev.delayMinutes}分` : '0分'}
+                                <span className="px-2 py-0.5 bg-slate-100 text-slate-700 font-bold text-[11px] rounded-md">
+                                  {ev.stageLocation}
                                 </span>
-                                <button
-                                  type="button"
-                                  onClick={() => handleQuickAdjustDelay(ev, 5)}
-                                  className="px-2 py-1 bg-amber-100 hover:bg-amber-200 rounded-lg text-[11px] font-black text-amber-800 cursor-pointer"
-                                >
-                                  +5分
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleQuickAdjustDelay(ev, 10)}
-                                  className="px-2 py-1 bg-amber-200 hover:bg-amber-300 rounded-lg text-[11px] font-black text-amber-950 cursor-pointer"
-                                >
-                                  +10分
-                                </button>
+                                {isInProgress && (
+                                  <span className="px-2.5 py-0.5 bg-red-600 text-white text-xs font-black rounded-full flex items-center gap-1.5 animate-pulse">
+                                    <span className="w-2 h-2 rounded-full bg-white animate-ping" />
+                                    <span>進行中 (NOW)</span>
+                                  </span>
+                                )}
+                                {isEnded && (
+                                  <span className="px-2 py-0.5 bg-slate-200 text-slate-700 text-xs font-bold rounded-md">
+                                    {decorEmoji('⚪', showEmoji)}終了
+                                  </span>
+                                )}
+                                {isPreparing && (
+                                  <span className="px-2 py-0.5 bg-theme-soft text-theme text-xs font-bold rounded-md">
+                                    {decorEmoji('⏳', showEmoji)}準備中
+                                  </span>
+                                )}
                               </div>
 
                               <div className="flex items-center gap-1.5">
-                                <select
-                                  value={ev.status || 'preparing'}
-                                  onChange={(e) => {
-                                    const nextStatus = e.target.value as StageStatus;
-                                    onUpdateStageEvent?.(ev.id, { status: nextStatus });
-                                    setStageSaveSuccess(`「${ev.title}」のステータスを更新しました`);
-                                    setTimeout(() => setStageSaveSuccess(''), 2000);
-                                  }}
-                                  className="p-1.5 bg-slate-100 rounded-lg text-xs font-bold text-slate-800 cursor-pointer"
-                                >
-                                  <option value="preparing">{decorEmoji('⏳', showEmoji)}準備中</option>
-                                  <option value="in_progress">{decorEmoji('🔴', showEmoji)}進行中 (NOW)</option>
-                                  <option value="ended">{decorEmoji('⚪', showEmoji)}終了</option>
-                                </select>
+                                {(ev.delayMinutes || 0) > 0 ? (
+                                  <span className="px-2.5 py-0.5 bg-amber-500 text-white font-black text-xs rounded-lg animate-bounce">
+                                    {decorEmoji('⚠️', showEmoji)}+{ev.delayMinutes}分 遅延中
+                                  </span>
+                                ) : (
+                                  <span className="text-[11px] text-slate-500 font-bold">
+                                    定刻通り
+                                  </span>
+                                )}
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-1.5 pt-1">
-                              <input
-                                type="text"
-                                defaultValue={ev.statusMessage || ''}
-                                key={`${ev.id}-${ev.statusMessage || ''}`}
-                                onChange={(e) => {
-                                  setSelectedStageEventId(ev.id);
-                                  setStageStatusMessage(e.target.value);
-                                }}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter') {
-                                    e.preventDefault();
-                                    const val = (e.target as HTMLInputElement).value.trim();
-                                    onUpdateStageEvent?.(ev.id, { statusMessage: val || '' });
-                                    setStageSaveSuccess(`「${ev.title}」の進行・遅延メッセージを更新しました`);
-                                    setTimeout(() => setStageSaveSuccess(''), 2500);
-                                  }
-                                }}
-                                placeholder="進行・遅延メッセージを入力（例: 機材転換のため5分押しています）"
-                                className="flex-1 p-2 bg-slate-100/80 rounded-lg text-xs font-bold text-slate-800 focus:bg-white focus:ring-1 focus:ring-theme focus:outline-hidden"
-                              />
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  const inputEl = e.currentTarget.previousElementSibling as HTMLInputElement | null;
-                                  const val = (inputEl ? inputEl.value : stageStatusMessage).trim();
-                                  onUpdateStageEvent?.(ev.id, { statusMessage: val || '' });
-                                  setStageSaveSuccess(`「${ev.title}」の進行・遅延メッセージを更新しました`);
-                                  setTimeout(() => setStageSaveSuccess(''), 2500);
-                                }}
-                                className="px-3 py-2 bg-theme hover:bg-theme-dark text-white rounded-lg text-xs font-black cursor-pointer shrink-0"
-                              >
-                                反映
-                              </button>
+                            {/* Middle Info */}
+                            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                              <div>
+                                <div className="text-base font-black text-slate-900 flex items-center gap-2 flex-wrap">
+                                  <span>{ev.performer}</span>
+                                  <span className="text-sm font-bold text-slate-700">
+                                    「{ev.title}」
+                                  </span>
+                                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-theme-soft text-theme">
+                                    {ev.category}
+                                  </span>
+                                </div>
+                                {ev.description && (
+                                  <p className="text-xs text-slate-600 font-medium mt-1">
+                                    {ev.description}
+                                  </p>
+                                )}
+                                {ev.highlights && ev.highlights.length > 0 && (
+                                  <div className="flex flex-wrap gap-1 mt-1.5">
+                                    {ev.highlights.map((h, idx) => (
+                                      <span
+                                        key={idx}
+                                        className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700"
+                                      >
+                                        {decorEmoji('🎵', showEmoji)}
+                                        {h}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
+                                {ev.statusMessage && (
+                                  <p className="text-[11px] font-bold text-theme bg-theme-soft px-2.5 py-0.5 rounded-md inline-block mt-1.5">
+                                    {decorEmoji('📢', showEmoji)}アナウンス: {ev.statusMessage}
+                                  </p>
+                                )}
+                              </div>
+
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                {(currentUser.role === 'admin' ||
+                                  (currentUser.role === 'stage_staff' &&
+                                    (currentUser.assignedStageEventId === ev.id ||
+                                      currentUser.displayName === ev.performer))) && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      editingStageId === ev.id
+                                        ? setEditingStageId(null)
+                                        : handleStartEditStageDetail(ev)
+                                    }
+                                    className={`px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors ${
+                                      editingStageId === ev.id
+                                        ? 'bg-slate-800 text-white'
+                                        : 'bg-theme-soft hover:opacity-90 text-theme'
+                                    }`}
+                                  >
+                                    <Edit3 className="w-3.5 h-3.5" />
+                                    <span>
+                                      {editingStageId === ev.id ? '編集を閉じる' : '公演詳細を編集'}
+                                    </span>
+                                  </button>
+                                )}
+
+                                {currentUser.role === 'admin' && (
+                                  <div>
+                                    {confirmingDeleteStageId === ev.id ? (
+                                      <div className="flex items-center gap-1 bg-red-50 rounded p-1">
+                                        <span className="text-[10px] text-red-700 font-bold">
+                                          削除？
+                                        </span>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            onDeleteStageEvent?.(ev.id);
+                                            setConfirmingDeleteStageId(null);
+                                            setStageSaveSuccess(`「${ev.title}」を削除しました`);
+                                            setTimeout(() => setStageSaveSuccess(''), 2500);
+                                          }}
+                                          className="px-2 py-0.5 bg-red-600 hover:bg-red-700 text-white rounded text-[10px] font-black cursor-pointer"
+                                        >
+                                          はい
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => setConfirmingDeleteStageId(null)}
+                                          className="px-1.5 py-0.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded text-[10px] font-bold cursor-pointer"
+                                        >
+                                          ✕
+                                        </button>
+                                      </div>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={() => setConfirmingDeleteStageId(ev.id)}
+                                        className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg cursor-pointer"
+                                        title="公演を削除"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
                             </div>
+
+                            {/* Inline Stage Detail Edit Panel */}
+                            {editingStageId === ev.id && (
+                              <div className="p-3.5 bg-slate-50 rounded-xl space-y-2.5 text-xs animate-in fade-in">
+                                <div className="font-black text-slate-900 flex items-center gap-1.5">
+                                  <Edit3 className="w-3.5 h-3.5 text-theme" />
+                                  <span>公演詳細情報の編集（タイムテーブルに即時反映）</span>
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                  <div>
+                                    <label className="font-bold text-slate-700 text-[11px]">
+                                      演目・タイトル
+                                    </label>
+                                    <input
+                                      value={editStageTitle}
+                                      onChange={(e) => setEditStageTitle(e.target.value)}
+                                      className="w-full p-2 bg-white rounded-lg font-bold mt-0.5"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="font-bold text-slate-700 text-[11px]">
+                                      出演団体名
+                                    </label>
+                                    <input
+                                      value={editStagePerformer}
+                                      onChange={(e) => setEditStagePerformer(e.target.value)}
+                                      className="w-full p-2 bg-white rounded-lg font-bold mt-0.5"
+                                    />
+                                  </div>
+
+                                  <div>
+                                    <label className="font-bold text-slate-700 text-[11px]">
+                                      日程・会場
+                                    </label>
+                                    <div className="grid grid-cols-2 gap-1.5 mt-0.5">
+                                      <select
+                                        value={editStageDay}
+                                        onChange={(e) =>
+                                          setEditStageDay(Number(e.target.value) as 1 | 2)
+                                        }
+                                        disabled={currentUser.role !== 'admin'}
+                                        className="p-2 bg-white rounded-lg font-bold disabled:bg-slate-100"
+                                      >
+                                        <option value={1}>1日目</option>
+                                        <option value={2}>2日目</option>
+                                      </select>
+                                      <select
+                                        value={editStageVenueId === 'hall' ? 'hall' : 'gym1'}
+                                        onChange={(e) =>
+                                          setEditStageVenueId(e.target.value as 'gym1' | 'hall')
+                                        }
+                                        disabled={currentUser.role !== 'admin'}
+                                        className="p-2 bg-white rounded-lg font-bold disabled:bg-slate-100"
+                                      >
+                                        <option value="gym1">
+                                          {settings?.gymCustomName || '第1体育館'}
+                                        </option>
+                                        <option value="hall">
+                                          {settings?.hallCustomName ||
+                                            '1Fホール（ストリートパフォーマンス）'}
+                                        </option>
+                                      </select>
+                                    </div>
+                                  </div>
+
+                                  <div>
+                                    <label className="font-bold text-slate-700 text-[11px]">
+                                      時間・ジャンル
+                                    </label>
+                                    <div className="flex items-center gap-1.5 mt-0.5">
+                                      <input
+                                        type="time"
+                                        value={editStageStartTime}
+                                        onChange={(e) => setEditStageStartTime(e.target.value)}
+                                        disabled={currentUser.role !== 'admin'}
+                                        className="p-2 bg-white rounded-lg font-mono font-bold disabled:bg-slate-100"
+                                      />
+                                      <span>〜</span>
+                                      <input
+                                        type="time"
+                                        value={editStageEndTime}
+                                        onChange={(e) => setEditStageEndTime(e.target.value)}
+                                        disabled={currentUser.role !== 'admin'}
+                                        className="p-2 bg-white rounded-lg font-mono font-bold disabled:bg-slate-100"
+                                      />
+                                      <select
+                                        value={editStageCategory}
+                                        onChange={(e) => setEditStageCategory(e.target.value)}
+                                        className="flex-1 p-2 bg-white rounded-lg font-bold"
+                                      >
+                                        <option value="バンド">バンド</option>
+                                        <option value="吹奏楽">吹奏楽</option>
+                                        <option value="合唱">合唱</option>
+                                        <option value="ダンス">ダンス</option>
+                                        <option value="演劇">演劇</option>
+                                        <option value="アート">アート</option>
+                                        <option value="その他">その他</option>
+                                      </select>
+                                    </div>
+                                  </div>
+
+                                  <div className="sm:col-span-2">
+                                    <label className="font-bold text-slate-700 text-[11px]">
+                                      公演紹介文（PRメッセージ）
+                                    </label>
+                                    <textarea
+                                      rows={2}
+                                      value={editStageDesc}
+                                      onChange={(e) => setEditStageDesc(e.target.value)}
+                                      className="w-full p-2 bg-white rounded-lg font-medium mt-0.5"
+                                    />
+                                  </div>
+
+                                  <div className="sm:col-span-2">
+                                    <label className="font-bold text-slate-700 text-[11px]">
+                                      演奏曲目・見どころタグ（カンマ「,」区切りで複数入力）
+                                    </label>
+                                    <input
+                                      value={editStageHighlights}
+                                      onChange={(e) => setEditStageHighlights(e.target.value)}
+                                      placeholder="例: 宝島, 学園天国, アンコールあり"
+                                      className="w-full p-2 bg-white rounded-lg font-bold mt-0.5"
+                                    />
+                                  </div>
+
+                                  <div>
+                                    <label className="font-bold text-slate-700 text-[11px]">
+                                      Instagram URL（任意）
+                                    </label>
+                                    <input
+                                      type="url"
+                                      value={editStageInstagram}
+                                      onChange={(e) => setEditStageInstagram(e.target.value)}
+                                      placeholder="https://instagram.com/..."
+                                      className="w-full p-2 bg-white rounded-lg font-medium mt-0.5"
+                                    />
+                                  </div>
+
+                                  <div>
+                                    <label className="font-bold text-slate-700 text-[11px]">
+                                      X（旧Twitter）URL（任意）
+                                    </label>
+                                    <input
+                                      type="url"
+                                      value={editStageTwitter}
+                                      onChange={(e) => setEditStageTwitter(e.target.value)}
+                                      placeholder="https://x.com/..."
+                                      className="w-full p-2 bg-white rounded-lg font-medium mt-0.5"
+                                    />
+                                  </div>
+                                </div>
+                                <div className="flex justify-end gap-2 pt-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingStageId(null)}
+                                    className="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-lg cursor-pointer"
+                                  >
+                                    キャンセル
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleSaveStageDetail(ev.id)}
+                                    className="px-4 py-1.5 bg-theme hover:bg-theme-dark text-white font-black rounded-lg cursor-pointer shadow-xs"
+                                  >
+                                    詳細情報を保存
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Core One-Touch Controllers (Admin Only) */}
+                            {currentUser.role === 'admin' ? (
+                              <div className="pt-2 space-y-2.5">
+                                <div className="grid grid-cols-2 gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleQuickStartStage(ev)}
+                                    className={`py-2 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                                      ev.status === 'in_progress'
+                                        ? 'bg-emerald-600 text-white shadow-xs'
+                                        : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800'
+                                    }`}
+                                  >
+                                    <Play className="w-3.5 h-3.5 fill-current" />
+                                    <span>
+                                      {ev.status === 'in_progress'
+                                        ? '公演中 (開始時刻を更新)'
+                                        : '公演開始 (今すぐ開始)'}
+                                    </span>
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => handleQuickEndStage(ev)}
+                                    className={`py-2 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                                      ev.status === 'ended'
+                                        ? 'bg-slate-700 text-white'
+                                        : 'bg-slate-100 hover:bg-slate-200 text-slate-800'
+                                    }`}
+                                  >
+                                    <Square className="w-3.5 h-3.5 fill-current" />
+                                    <span>{ev.status === 'ended' ? '終了済み' : '公演終了'}</span>
+                                  </button>
+                                </div>
+
+                                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                  <div className="flex items-center gap-1 bg-slate-100 rounded-xl p-1">
+                                    <span className="text-[11px] font-bold text-slate-600 px-1.5">
+                                      遅延:
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleQuickAdjustDelay(ev, -5)}
+                                      className="px-2 py-1 bg-white hover:bg-slate-50 rounded-lg text-[11px] font-black text-slate-700 cursor-pointer"
+                                    >
+                                      -5分
+                                    </button>
+                                    <span
+                                      className={`px-2 py-0.5 text-xs font-black min-w-[44px] text-center ${
+                                        (ev.delayMinutes || 0) > 0
+                                          ? 'text-amber-700'
+                                          : 'text-slate-600'
+                                      }`}
+                                    >
+                                      {(ev.delayMinutes || 0) > 0 ? `+${ev.delayMinutes}分` : '0分'}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleQuickAdjustDelay(ev, 5)}
+                                      className="px-2 py-1 bg-amber-100 hover:bg-amber-200 rounded-lg text-[11px] font-black text-amber-800 cursor-pointer"
+                                    >
+                                      +5分
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleQuickAdjustDelay(ev, 10)}
+                                      className="px-2 py-1 bg-amber-200 hover:bg-amber-300 rounded-lg text-[11px] font-black text-amber-950 cursor-pointer"
+                                    >
+                                      +10分
+                                    </button>
+                                  </div>
+
+                                  <div className="flex items-center gap-1.5">
+                                    <select
+                                      value={ev.status || 'preparing'}
+                                      onChange={(e) => {
+                                        const nextStatus = e.target.value as StageStatus;
+                                        onUpdateStageEvent?.(ev.id, { status: nextStatus });
+                                        setStageSaveSuccess(
+                                          `「${ev.title}」のステータスを更新しました`
+                                        );
+                                        setTimeout(() => setStageSaveSuccess(''), 2000);
+                                      }}
+                                      className="p-1.5 bg-slate-100 rounded-lg text-xs font-bold text-slate-800 cursor-pointer"
+                                    >
+                                      <option value="preparing">
+                                        {decorEmoji('⏳', showEmoji)}準備中
+                                      </option>
+                                      <option value="in_progress">
+                                        {decorEmoji('🔴', showEmoji)}進行中 (NOW)
+                                      </option>
+                                      <option value="ended">
+                                        {decorEmoji('⚪', showEmoji)}終了
+                                      </option>
+                                    </select>
+                                  </div>
+                                </div>
+
+                                <div className="flex items-center gap-1.5 pt-1">
+                                  <input
+                                    type="text"
+                                    value={stageMessageDrafts[ev.id] ?? ev.statusMessage ?? ''}
+                                    onChange={(e) => {
+                                      const nextVal = e.target.value;
+                                      setStageMessageDrafts((prev) => ({
+                                        ...prev,
+                                        [ev.id]: nextVal
+                                      }));
+                                    }}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter') {
+                                        e.preventDefault();
+                                        commitStageMessage(ev);
+                                      }
+                                    }}
+                                    placeholder="進行・遅延メッセージを入力（例: 機材転換のため5分押しています）"
+                                    className="flex-1 p-2 bg-slate-100/80 rounded-lg text-xs font-bold text-slate-800 focus:bg-white focus:ring-1 focus:ring-theme focus:outline-hidden"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => commitStageMessage(ev)}
+                                    className="px-3 py-2 bg-theme hover:bg-theme-dark text-white rounded-lg text-xs font-black cursor-pointer shrink-0"
+                                  >
+                                    反映
+                                  </button>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="pt-1 flex items-center justify-between text-[11px] text-slate-500 font-medium">
+                                <span>
+                                  ※進行状況（開始・終了・遅延）の操作は運営委員会が管理しています
+                                </span>
+                              </div>
+                            )}
                           </div>
-                        ) : (
-                          <div className="pt-1 flex items-center justify-between text-[11px] text-slate-500 font-medium">
-                            <span>※進行状況（開始・終了・遅延）の操作は運営委員会が管理しています</span>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-              </div>
-            </div>
-          )}
+                        );
+                      })}
+                  </div>
+                </div>
+              );
+            })()}
 
           {/* ================= TAB: BULLETIN POST & MANAGEMENT ================= */}
           {activeTab === 'bulletin' && (
@@ -4124,7 +4241,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     <span>掲示板に速報を投稿</span>
                   </label>
                   <span className="text-[11px] font-bold text-slate-500">
-                    投稿者名: {currentUser.role === 'admin' ? '南高祭運営委員会' : currentUser.displayName}
+                    投稿者名: {currentBulletinAuthorName}
                   </span>
                 </div>
 
@@ -4246,7 +4363,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
               </div>
             </div>
           )}
-
+          
           {/* ================= TAB: STAMP RALLY ================= */}
           {activeTab === 'stamp' && currentUser.role === 'admin' && (
             <div className="space-y-4 text-xs">
@@ -4270,13 +4387,15 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                 </div>
 
                 {/* Manual Prize Counter */}
-                <div className={`p-4 rounded-2xl transition-all ${
-                  statPrizesRemaining === 0
-                    ? 'bg-slate-200/70'
-                    : statPrizesRemaining <= statPrizeAlertThreshold
-                    ? 'bg-amber-50 shadow-xs'
-                    : 'bg-white shadow-2xs'
-                }`}>
+                <div
+                  className={`p-4 rounded-2xl transition-all ${
+                    statPrizesRemaining === 0
+                      ? 'bg-slate-200/70'
+                      : statPrizesRemaining <= statPrizeAlertThreshold
+                      ? 'bg-amber-50 shadow-xs'
+                      : 'bg-white shadow-2xs'
+                  }`}
+                >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2">
@@ -4326,11 +4445,19 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                             type="number"
                             min="0"
                             value={statPrizesRemaining}
-                            onChange={(e) => setStatPrizesRemaining(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                            onBlur={(e) => handleUpdateDirectPrizesRemaining(parseInt(e.target.value, 10) || 0)}
+                            onChange={(e) =>
+                              setStatPrizesRemaining(parseNonNegativeInt(e.target.value, 0))
+                            }
+                            onBlur={(e) =>
+                              handleUpdateDirectPrizesRemaining(
+                                parseNonNegativeInt(e.target.value, 0)
+                              )
+                            }
                             className="w-16 text-center text-xl font-black font-mono text-slate-900 bg-white rounded-lg p-1 focus:ring-2 focus:ring-theme focus:outline-hidden"
                           />
-                          <div className="text-[9px] font-bold text-slate-400 mt-0.5">/ {statTotalPrizes} 個</div>
+                          <div className="text-[9px] font-bold text-slate-400 mt-0.5">
+                            / {statTotalPrizes} 個
+                          </div>
                         </div>
 
                         <button
@@ -4364,8 +4491,14 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                       type="number"
                       min="1"
                       value={statTotalPrizes}
-                      onChange={(e) => setStatTotalPrizes(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                      onBlur={(e) => handleUpdateTotalPrizes(parseInt(e.target.value, 10) || 500)}
+                      onChange={(e) =>
+                        setStatTotalPrizes(Math.max(1, parseNonNegativeInt(e.target.value, 1)))
+                      }
+                      onBlur={(e) =>
+                        handleUpdateTotalPrizes(
+                          Math.max(1, parseNonNegativeInt(e.target.value, statTotalPrizes || 1))
+                        )
+                      }
                       className="w-full p-2 bg-slate-100 rounded-lg font-bold font-mono"
                     />
                     <span className="text-[10px] text-slate-400">全体で用意した景品の総数</span>
@@ -4379,8 +4512,12 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                       type="number"
                       min="0"
                       value={statPrizeAlertThreshold}
-                      onChange={(e) => setStatPrizeAlertThreshold(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                      onBlur={(e) => handleUpdatePrizeAlertThreshold(parseInt(e.target.value, 10) || 15)}
+                      onChange={(e) =>
+                        setStatPrizeAlertThreshold(parseNonNegativeInt(e.target.value, 0))
+                      }
+                      onBlur={(e) =>
+                        handleUpdatePrizeAlertThreshold(parseNonNegativeInt(e.target.value, 0))
+                      }
                       className="w-full p-2 bg-slate-100 rounded-lg font-bold font-mono"
                     />
                     <span className="text-[10px] text-slate-400">この個数以下で黄色強調表示</span>
@@ -4391,9 +4528,12 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                       {decorEmoji('👥', showEmoji)}現在の総参加者数
                     </span>
                     <div className="text-xl font-black text-slate-900 font-mono">
-                      {statParticipants.toLocaleString()} <span className="text-xs font-bold text-slate-600">人</span>
+                      {statParticipants.toLocaleString()}{' '}
+                      <span className="text-xs font-bold text-slate-600">人</span>
                     </div>
-                    <span className="text-[10px] text-slate-600">スタンプを1個以上取得した人数</span>
+                    <span className="text-[10px] text-slate-600">
+                      スタンプを1個以上取得した人数
+                    </span>
                   </div>
 
                   <div className="p-3 bg-emerald-50 rounded-xl space-y-1">
@@ -4401,7 +4541,8 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                       {decorEmoji('🏆', showEmoji)}完全制覇者数
                     </span>
                     <div className="text-xl font-black text-emerald-800 font-mono">
-                      {statCompletions.toLocaleString()} <span className="text-xs font-bold text-slate-600">人</span>
+                      {statCompletions.toLocaleString()}{' '}
+                      <span className="text-xs font-bold text-slate-600">人</span>
                     </div>
                     <span className="text-[10px] text-emerald-700">全スポット達成した人数</span>
                   </div>
@@ -4411,7 +4552,9 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
               {/* Stamp Spots Management */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <h4 className="font-black text-slate-800">スタンプ設置場所一覧（{stampSpots.length}箇所）</h4>
+                  <h4 className="font-black text-slate-800">
+                    スタンプ設置場所一覧（{stampSpots.length}箇所）
+                  </h4>
                   <button
                     type="button"
                     onClick={() => setIsCreatingStampSpot((p) => !p)}
@@ -4423,7 +4566,10 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                 </div>
 
                 {isCreatingStampSpot && (
-                  <form onSubmit={handleCreateStampSpot} className="p-3.5 bg-slate-50 rounded-xl space-y-2 animate-in fade-in">
+                  <form
+                    onSubmit={handleCreateStampSpot}
+                    className="p-3.5 bg-slate-50 rounded-xl space-y-2 animate-in fade-in"
+                  >
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <input
                         required
@@ -4513,16 +4659,26 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                           className="w-8 h-8 rounded-lg bg-white hover:bg-slate-100 flex items-center justify-center text-base cursor-pointer shadow-2xs"
                           title="スタンプロゴ・絵文字を編集/消去"
                         >
-                          {spot.icon ? spot.icon : <span className="text-[10px] text-slate-400 font-bold">なし</span>}
+                          {spot.icon ? (
+                            spot.icon
+                          ) : (
+                            <span className="text-[10px] text-slate-400 font-bold">なし</span>
+                          )}
                         </button>
 
                         <div className="min-w-0">
                           <div className="font-black text-slate-800 flex items-center gap-1.5">
-                            <span>{index + 1}. {spot.title}</span>
-                            <span className="text-[10px] text-slate-500 font-medium">({spot.location})</span>
+                            <span>
+                              {index + 1}. {spot.title}
+                            </span>
+                            <span className="text-[10px] text-slate-500 font-medium">
+                              ({spot.location})
+                            </span>
                           </div>
                           <div className="text-[11px] text-slate-500 font-mono">
-                            認証コード: <span className="font-bold text-slate-800">{spot.secretCode}</span> | ヒント: {spot.hint}
+                            認証コード:{' '}
+                            <span className="font-bold text-slate-800">{spot.secretCode}</span> |
+                            ヒント: {spot.hint}
                           </div>
                         </div>
                       </div>
@@ -4590,34 +4746,60 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1">
-                  {[
-                    { key: 'congestionList', label: 'ブース混雑状況', desc: '全ブースの一覧と混雑度' },
-                    { key: 'map', label: '校内マップ', desc: 'フロア別配置図' },
-                    { key: 'timelineSchedule', label: 'タイムスケジュール', desc: 'ステージ・公演の進行表' },
-                    { key: 'bulletinBoard', label: '来場者・公式掲示板', desc: '写真・コメント投稿' },
-                    { key: 'stampRally', label: '校内スタンプラリー', desc: 'QR/コード読取ラリー' },
-                    { key: 'lostAndFound', label: '落とし物・忘れ物情報', desc: '拾得物の登録・検索' }
-                  ].map((mod) => {
-                    const isVisible = settings?.moduleVisibility?.[mod.key as keyof typeof settings.moduleVisibility] ?? true;
+                  {(
+                    [
+                      {
+                        key: 'congestionList',
+                        label: 'ブース混雑状況',
+                        desc: '全ブースの一覧と混雑度'
+                      },
+                      { key: 'map', label: '校内マップ', desc: 'フロア別配置図' },
+                      {
+                        key: 'timelineSchedule',
+                        label: 'タイムスケジュール',
+                        desc: 'ステージ・公演の進行表'
+                      },
+                      {
+                        key: 'bulletinBoard',
+                        label: '来場者・公式掲示板',
+                        desc: '写真・コメント投稿'
+                      },
+                      {
+                        key: 'stampRally',
+                        label: '校内スタンプラリー',
+                        desc: 'QR/コード読取ラリー'
+                      },
+                      {
+                        key: 'lostAndFound',
+                        label: '落とし物・忘れ物情報',
+                        desc: '拾得物の登録・検索'
+                      }
+                    ] as const
+                  ).map((mod) => {
+                    const isVisible = settings?.moduleVisibility?.[mod.key] ?? true;
                     return (
                       <div
                         key={mod.key}
                         className={`p-3 rounded-xl flex items-center justify-between transition-all ${
-                          isVisible
-                            ? 'bg-white shadow-2xs'
-                            : 'bg-white/60 opacity-75'
+                          isVisible ? 'bg-white shadow-2xs' : 'bg-white/60 opacity-75'
                         }`}
                       >
                         <div className="min-w-0 pr-2">
                           <div className="font-black text-slate-800 flex items-center gap-1.5">
                             <span>{mod.label}</span>
-                            <span className={`text-[9px] font-black px-1.5 py-0.5 rounded ${
-                              isVisible ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-                            }`}>
+                            <span
+                              className={`text-[9px] font-black px-1.5 py-0.5 rounded ${
+                                isVisible
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : 'bg-amber-100 text-amber-800'
+                              }`}
+                            >
                               {isVisible ? '公開中' : `準備中${decorEmoji(' 🚧', showEmoji)}`}
                             </span>
                           </div>
-                          <div className="text-[10px] text-slate-500 font-medium truncate">{mod.desc}</div>
+                          <div className="text-[10px] text-slate-500 font-medium truncate">
+                            {mod.desc}
+                          </div>
                         </div>
 
                         <button
@@ -4664,7 +4846,11 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                   <div className="flex flex-wrap items-center gap-3">
                     <div className="w-12 h-12 rounded-xl bg-theme text-white font-black text-lg flex items-center justify-center shadow-xs shrink-0 overflow-hidden">
                       {siteLogoUrl ? (
-                        <img src={siteLogoUrl} alt="Site Logo" className="w-full h-full object-cover" />
+                        <img
+                          src={siteLogoUrl}
+                          alt="Site Logo"
+                          className="w-full h-full object-cover"
+                        />
                       ) : (
                         <span>{siteLogoText || '祭'}</span>
                       )}
@@ -4690,10 +4876,12 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                           if (!file) return;
                           const reader = new FileReader();
                           reader.onload = (ev) => {
-                            const dataUrl = ev.target?.result as string;
-                            setSiteLogoUrl(dataUrl);
+                            if (typeof ev.target?.result === 'string') {
+                              setSiteLogoUrl(ev.target.result);
+                            }
                           };
                           reader.readAsDataURL(file);
+                          e.target.value = '';
                         }}
                         className="hidden"
                       />
@@ -4725,7 +4913,9 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                   <div className="space-y-2">
                     <label className="font-black text-slate-800 flex items-center justify-between">
                       <span>ポータル全体のメインカラー（自由指定）</span>
-                      <span className="text-[11px] font-mono text-slate-500 uppercase">{themeColor}</span>
+                      <span className="text-[11px] font-mono text-slate-500 uppercase">
+                        {themeColor}
+                      </span>
                     </label>
                     <p className="text-[11px] text-slate-500">
                       パンフレットやポスターのテーマカラーに合わせて自由に選択できます（単色＋モノトーン構成が最も洗練されます）。
@@ -4821,7 +5011,9 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                   </div>
 
                   <div>
-                    <label className="font-black text-slate-700">サブタイトル / スローガン・テーマ</label>
+                    <label className="font-black text-slate-700">
+                      サブタイトル / スローガン・テーマ
+                    </label>
                     <input
                       value={subTitle}
                       onChange={(e) => setSubTitle(e.target.value)}
@@ -4888,12 +5080,22 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     <label className="font-black text-slate-700">第1体育館標準運用モード</label>
                     <select
                       value={gymOperationMode}
-                      onChange={(e) => setGymOperationMode(e.target.value as any)}
+                      onChange={(e) =>
+                        setGymOperationMode(
+                          e.target.value as 'auto_schedule' | 'manual' | 'paused'
+                        )
+                      }
                       className="w-full p-2.5 bg-white rounded-xl font-bold mt-1"
                     >
-                      <option value="auto_schedule">{decorEmoji('⏱️ ', showEmoji)}定刻自動進行（基本無人のため）</option>
-                      <option value="manual">{decorEmoji('🖐️ ', showEmoji)}手動操作モード（ステージ同様）</option>
-                      <option value="paused">{decorEmoji('⚠️ ', showEmoji)}緊急一時停止</option>
+                      <option value="auto_schedule">
+                        {decorEmoji('⏱️ ', showEmoji)}定刻自動進行（基本無人のため）
+                      </option>
+                      <option value="manual">
+                        {decorEmoji('🖐️ ', showEmoji)}手動操作モード（ステージ同様）
+                      </option>
+                      <option value="paused">
+                        {decorEmoji('⚠️ ', showEmoji)}緊急一時停止
+                      </option>
                     </select>
                   </div>
 
@@ -4901,17 +5103,29 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     <label className="font-black text-slate-700">ホール標準運用モード</label>
                     <select
                       value={hallOperationMode}
-                      onChange={(e) => setHallOperationMode(e.target.value as any)}
+                      onChange={(e) =>
+                        setHallOperationMode(
+                          e.target.value as 'auto_schedule' | 'manual' | 'paused'
+                        )
+                      }
                       className="w-full p-2.5 bg-white rounded-xl font-bold mt-1"
                     >
-                      <option value="auto_schedule">{decorEmoji('⏱️ ', showEmoji)}定刻自動進行（基本無人のため）</option>
-                      <option value="manual">{decorEmoji('🖐️ ', showEmoji)}手動操作モード（ステージ同様）</option>
-                      <option value="paused">{decorEmoji('⚠️ ', showEmoji)}緊急一時停止</option>
+                      <option value="auto_schedule">
+                        {decorEmoji('⏱️ ', showEmoji)}定刻自動進行（基本無人のため）
+                      </option>
+                      <option value="manual">
+                        {decorEmoji('🖐️ ', showEmoji)}手動操作モード（ステージ同様）
+                      </option>
+                      <option value="paused">
+                        {decorEmoji('⚠️ ', showEmoji)}緊急一時停止
+                      </option>
                     </select>
                   </div>
 
                   <div>
-                    <label className="font-black text-slate-700">フッタータイトル（主催者表記）</label>
+                    <label className="font-black text-slate-700">
+                      フッタータイトル（主催者表記）
+                    </label>
                     <input
                       value={footerTitle}
                       onChange={(e) => setFooterTitle(e.target.value)}
@@ -4929,7 +5143,9 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                   </div>
 
                   <div>
-                    <label className="font-black text-slate-700">投票フォームURL（Googleフォーム等）</label>
+                    <label className="font-black text-slate-700">
+                      投票フォームURL（Googleフォーム等）
+                    </label>
                     <input
                       value={votingFormUrl}
                       onChange={(e) => setVotingFormUrl(e.target.value)}
@@ -4970,9 +5186,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                         <div
                           key={cd.id}
                           className={`p-3 rounded-xl transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                            isSelected
-                              ? 'bg-theme-soft ring-2 ring-theme shadow-2xs'
-                              : 'bg-slate-50'
+                            isSelected ? 'bg-theme-soft ring-2 ring-theme shadow-2xs' : 'bg-slate-50'
                           }`}
                         >
                           <div className="flex items-center gap-3">
@@ -4984,7 +5198,11 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                                 onChange={() => setActiveCountdownId(cd.id)}
                                 className="w-4 h-4 cursor-pointer"
                               />
-                              <span className={`text-xs font-black ${isSelected ? 'text-theme' : 'text-slate-700'}`}>
+                              <span
+                                className={`text-xs font-black ${
+                                  isSelected ? 'text-theme' : 'text-slate-700'
+                                }`}
+                              >
                                 スロット {index + 1} {isSelected && '(ホーム表示中)'}
                               </span>
                             </label>
@@ -5029,6 +5247,15 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
 
                       const activeSlot =
                         countdownsList.find((c) => c.id === activeCountdownId) || countdownsList[0];
+                      const sanitizedGuide = {
+                        ...editableGuide,
+                        evacuationGuide: {
+                          ...editableGuide.evacuationGuide,
+                          instructions: editableGuide.evacuationGuide.instructions
+                            .map((line) => line.trim())
+                            .filter(Boolean)
+                        }
+                      };
 
                       onUpdateSettings({
                         siteTitle: siteTitle.trim() || '南高祭 公式ポータル',
@@ -5054,9 +5281,11 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                         countdownLabel: activeSlot?.title || '南高祭 開催まで',
                         countdownTargetDate: activeSlot?.targetTime || '2026-07-11T09:00:00',
                         countdowns: countdownsList,
-                        officialGuide: editableGuide
+                        officialGuide: sanitizedGuide
                       });
-                      setSettingsSuccess('全ポータル設定（開催時間・カウントダウン・基本情報）を保存・更新しました！');
+                      setSettingsSuccess(
+                        '全ポータル設定（開催時間・カウントダウン・基本情報）を保存・更新しました！'
+                      );
                       setTimeout(() => setSettingsSuccess(''), 3000);
                     }}
                     className="px-6 py-2.5 bg-theme hover:bg-theme-dark text-white font-black rounded-xl shadow-xs transition-all cursor-pointer"
@@ -5070,7 +5299,8 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
               <div className="p-4 bg-slate-50 rounded-2xl space-y-4">
                 <div className="flex items-center justify-between">
                   <h4 className="text-sm font-black text-slate-800">
-                    {decorEmoji('📋 ', showEmoji)}観覧時の注意・飲食・ゴミ・避難ルールの内容編集（ホーム＆ブース一覧に即時反映）
+                    {decorEmoji('📋 ', showEmoji)}
+                    観覧時の注意・飲食・ゴミ・避難ルールの内容編集（ホーム＆ブース一覧に即時反映）
                   </h4>
                 </div>
 
@@ -5163,7 +5393,10 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                       onChange={(e) =>
                         setEditableGuide((prev) => ({
                           ...prev,
-                          evacuationGuide: { ...prev.evacuationGuide, assemblyPoint: e.target.value }
+                          evacuationGuide: {
+                            ...prev.evacuationGuide,
+                            assemblyPoint: e.target.value
+                          }
                         }))
                       }
                       placeholder="指定避難場所（例: 陸上グラウンド）"
@@ -5203,7 +5436,16 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     type="button"
                     onClick={() => {
                       if (!onUpdateSettings) return;
-                      onUpdateSettings({ officialGuide: editableGuide });
+                      const sanitizedGuide = {
+                        ...editableGuide,
+                        evacuationGuide: {
+                          ...editableGuide.evacuationGuide,
+                          instructions: editableGuide.evacuationGuide.instructions
+                            .map((line) => line.trim())
+                            .filter(Boolean)
+                        }
+                      };
+                      onUpdateSettings({ officialGuide: sanitizedGuide });
                       setSettingsSuccess('観覧マナー・飲食・ゴミ・避難ルールを保存しました！');
                       setTimeout(() => setSettingsSuccess(''), 3000);
                     }}
@@ -5609,6 +5851,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     />
                   </div>
                 )}
+
               {/* 5. Staff User Management (Admin Only) */}
               {currentUser?.role === 'admin' && (
                 <div className="p-4 bg-slate-50 rounded-2xl space-y-3">
@@ -5634,17 +5877,23 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
 
               {(() => {
                 const rawBanned = settings?.moderation?.bannedAuthors;
+                const now = Date.now();
                 const entries: { key: string; bannedUntil: number | null }[] = !rawBanned
                   ? []
                   : Array.isArray(rawBanned)
                   ? rawBanned.map((name) => ({ key: name, bannedUntil: null }))
-                  : Object.entries(rawBanned).map(([k, rec]) => ({
-                      key: k,
-                      bannedUntil: (rec as { bannedUntil?: number | null } | undefined)?.bannedUntil ?? null
-                    }));
+                  : Object.entries(rawBanned)
+                      .map(([k, rec]) => ({
+                        key: k,
+                        bannedUntil:
+                          (rec as { bannedUntil?: number | null } | undefined)?.bannedUntil ?? null
+                      }))
+                      .filter(({ bannedUntil }) => bannedUntil === null || bannedUntil > now);
 
                 const resolveLabel = (k: string) => {
-                  const b = booths.find((item) => item.id === k || item.organization === k || item.name === k);
+                  const b = booths.find(
+                    (item) => item.id === k || item.organization === k || item.name === k
+                  );
                   if (b) return `${b.name}（${b.organization}）`;
                   const s = timeline.find((item) => item.id === k || item.performer === k);
                   if (s) return `${s.performer}「${s.title}」`;
@@ -5670,9 +5919,13 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                           >
                             <div className="flex items-center gap-2 flex-wrap min-w-0">
                               <span className="w-2 h-2 rounded-full bg-red-500 shrink-0" />
-                              <span className="font-black text-red-950 truncate">{resolveLabel(key)}</span>
+                              <span className="font-black text-red-950 truncate">
+                                {resolveLabel(key)}
+                              </span>
                               <span className="text-[10px] px-2 py-0.5 rounded bg-red-200 text-red-800 font-black whitespace-nowrap">
-                                {bannedUntil === null ? '無期限の制限中' : '一時制限中'}
+                                {bannedUntil === null
+                                  ? '無期限の制限中'
+                                  : `一時制限中（残り約${Math.ceil((bannedUntil - now) / 60000)}分）`}
                                 {decorEmoji(' 🚫', showEmoji)}
                               </span>
                             </div>
@@ -5729,13 +5982,27 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     onChange={(e) => setLostCategory(e.target.value as LostItemCategory)}
                     className="p-2.5 bg-white rounded-xl font-bold"
                   >
-                    <option value="umbrella">{decorEmoji('☔ ', showEmoji)}傘・レイングッズ</option>
-                    <option value="electronics">{decorEmoji('📱 ', showEmoji)}電子機器・スマホ・充電器</option>
-                    <option value="wallet_card">{decorEmoji('👛 ', showEmoji)}財布・定期・カード</option>
-                    <option value="stationery">{decorEmoji('✏️ ', showEmoji)}文房具・ノート・筆箱</option>
-                    <option value="clothing">{decorEmoji('👕 ', showEmoji)}衣類・タオル・帽子</option>
-                    <option value="keys_accessory">{decorEmoji('🔑 ', showEmoji)}鍵・アクセサリー・装飾品</option>
-                    <option value="other">{decorEmoji('📦 ', showEmoji)}その他</option>
+                    <option value="umbrella">
+                      {decorEmoji('☔ ', showEmoji)}傘・レイングッズ
+                    </option>
+                    <option value="electronics">
+                      {decorEmoji('📱 ', showEmoji)}電子機器・スマホ・充電器
+                    </option>
+                    <option value="wallet_card">
+                      {decorEmoji('👛 ', showEmoji)}財布・定期・カード
+                    </option>
+                    <option value="stationery">
+                      {decorEmoji('✏️ ', showEmoji)}文房具・ノート・筆箱
+                    </option>
+                    <option value="clothing">
+                      {decorEmoji('👕 ', showEmoji)}衣類・タオル・帽子
+                    </option>
+                    <option value="keys_accessory">
+                      {decorEmoji('🔑 ', showEmoji)}鍵・アクセサリー・装飾品
+                    </option>
+                    <option value="other">
+                      {decorEmoji('📦 ', showEmoji)}その他
+                    </option>
                   </select>
                   <input
                     placeholder="拾得場所（例: 体育館前通路）"
@@ -5779,7 +6046,13 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     <div className="min-w-0">
                       <div className="font-black text-slate-800 flex items-center gap-2">
                         <span>{item.title}</span>
-                        <span className={`text-[10px] px-2 py-0.5 rounded font-bold ${item.status === 'stored' ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-600'}`}>
+                        <span
+                          className={`text-[10px] px-2 py-0.5 rounded font-bold ${
+                            item.status === 'stored'
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-slate-200 text-slate-600'
+                          }`}
+                        >
                           {item.status === 'stored' ? '保管中' : '返却済'}
                         </span>
                       </div>
@@ -5789,7 +6062,12 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     </div>
                     <button
                       type="button"
-                      onClick={() => onUpdateLostItemStatus(item.id, item.status === 'stored' ? 'returned' : 'stored')}
+                      onClick={() =>
+                        onUpdateLostItemStatus(
+                          item.id,
+                          item.status === 'stored' ? 'returned' : 'stored'
+                        )
+                      }
                       className="px-2.5 py-1 bg-white hover:bg-slate-100 rounded-lg font-bold text-slate-700 shrink-0 cursor-pointer"
                     >
                       {item.status === 'stored' ? '返却済みにする' : '保管中に戻す'}
@@ -5803,7 +6081,10 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
           {/* ================= TAB: EMERGENCY ANNOUNCEMENT ================= */}
           {activeTab === 'emergency' && currentUser.role === 'admin' && (
             <div className="space-y-4 text-xs">
-              <form onSubmit={handleSubmitEmergency} className="space-y-3 p-4 bg-red-50/80 rounded-2xl">
+              <form
+                onSubmit={handleSubmitEmergency}
+                className="space-y-3 p-4 bg-red-50/80 rounded-2xl"
+              >
                 <div className="font-black text-red-900 text-xs sm:text-sm flex items-center gap-1.5">
                   <Megaphone className="w-4 h-4 text-red-600" />
                   <span>全端末への緊急アナウンス発信</span>
@@ -5838,16 +6119,32 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                   <div className="grid grid-cols-2 gap-2">
                     <select
                       value={annUrgency}
-                      onChange={(e) => setAnnUrgency(e.target.value as any)}
+                      onChange={(e) =>
+                        setAnnUrgency(e.target.value as 'normal' | 'important' | 'emergency')
+                      }
                       className="p-2.5 bg-white rounded-xl font-bold"
                     >
-                      <option value="important">{decorEmoji('⚠️ ', showEmoji)}重要なお知らせ</option>
-                      <option value="emergency">{decorEmoji('🚨 ', showEmoji)}緊急避難・安全連絡</option>
-                      <option value="normal">{decorEmoji('📢 ', showEmoji)}通常アナウンス</option>
+                      <option value="important">
+                        {decorEmoji('⚠️ ', showEmoji)}重要なお知らせ
+                      </option>
+                      <option value="emergency">
+                        {decorEmoji('🚨 ', showEmoji)}緊急避難・安全連絡
+                      </option>
+                      <option value="normal">
+                        {decorEmoji('📢 ', showEmoji)}通常アナウンス
+                      </option>
                     </select>
                     <select
                       value={annCategory}
-                      onChange={(e) => setAnnCategory(e.target.value as any)}
+                      onChange={(e) =>
+                        setAnnCategory(
+                          e.target.value as
+                            | 'safety'
+                            | 'schedule_change'
+                            | 'lost_item'
+                            | 'general'
+                        )
+                      }
                       className="p-2.5 bg-white rounded-xl font-bold"
                     >
                       <option value="safety">安全・天候・避難</option>
@@ -5881,15 +6178,29 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     >
                       <div className="min-w-0 space-y-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className={`text-[10px] font-black px-2 py-0.5 rounded ${
-                            ann.urgency === 'emergency' ? 'bg-red-600 text-white' : ann.urgency === 'important' ? 'bg-amber-500 text-white' : 'bg-slate-200 text-slate-700'
-                          }`}>
-                            {ann.urgency === 'emergency' ? '緊急' : ann.urgency === 'important' ? '重要' : '通常'}
+                          <span
+                            className={`text-[10px] font-black px-2 py-0.5 rounded ${
+                              ann.urgency === 'emergency'
+                                ? 'bg-red-600 text-white'
+                                : ann.urgency === 'important'
+                                ? 'bg-amber-500 text-white'
+                                : 'bg-slate-200 text-slate-700'
+                            }`}
+                          >
+                            {ann.urgency === 'emergency'
+                              ? '緊急'
+                              : ann.urgency === 'important'
+                              ? '重要'
+                              : '通常'}
                           </span>
                           <span className="font-black text-slate-900">{ann.title}</span>
-                          <span className="text-[10px] text-slate-400 font-medium">{ann.timestamp}</span>
+                          <span className="text-[10px] text-slate-400 font-medium">
+                            {ann.timestamp}
+                          </span>
                         </div>
-                        <p className="text-slate-600 text-[11px] font-medium line-clamp-2">{ann.content}</p>
+                        <p className="text-slate-600 text-[11px] font-medium line-clamp-2">
+                          {ann.content}
+                        </p>
                       </div>
                       {onDeleteAnnouncement && (
                         <button
