@@ -85,13 +85,13 @@ export interface FacilityMarker {
 export type StageStatus = 'preparing' | 'in_progress' | 'ended';
 
 // Stage categories requested by user
-export type StageCategory = 
-  | '吹奏楽'
+export type StageCategory =
   | 'バンド'
+  | '吹奏楽'
+  | '合唱'
   | 'ダンス'
-  | 'ダンスと歌'
-  | 'ボイパ'
-  | '漫才'
+  | '演劇'
+  | 'アート'
   | 'その他';
 
 export type StageVenueId = 'gym1' | 'hall';
@@ -114,6 +114,7 @@ export interface TimelineEvent {
   performerLogoUrl?: string;
   performerLogoIcon?: string;
   passcode?: string;
+  sns?: BoothSNS;
 }
 
 export type BulletinPosterType = 'booth' | 'stage' | 'street' | 'admin';
@@ -134,7 +135,7 @@ export interface BulletinPost {
   pinned?: boolean;
 }
 
-export type AnnouncementUrgency = 'emergency' | 'important' | 'info';
+export type AnnouncementUrgency = 'emergency' | 'important' | 'info' | 'normal';
 
 export interface Announcement {
   id: string;
@@ -145,6 +146,7 @@ export interface Announcement {
   timestamp: string;
   read?: boolean;
   author?: string;
+  category?: string;
 }
 
 export interface StampSpot {
@@ -220,6 +222,8 @@ export interface GreetingMessage {
   authorName: string; // e.g. "山田 太郎", "佐藤 花子"
   message: string;
   avatarIcon?: string;
+  title?: string;
+  authorRole?: string;
 }
 
 // Module visibility (ready vs coming soon / lock)
@@ -310,6 +314,8 @@ export interface FestivalSettings {
   logoText?: string;
   themeColor?: string;
   showDecorativeEmojis?: boolean;
+  scheduleDay1Date?: string;
+  scheduleDay2Date?: string;
   officialGuide?: {
     wasteRules: Array<{ title: string; desc: string }>;
     foodRules: Array<{ title: string; desc: string }>;
