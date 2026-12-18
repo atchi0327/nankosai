@@ -565,6 +565,8 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   const [newGreetingName, setNewGreetingName] = useState('');
   const [newGreetingMessage, setNewGreetingMessage] = useState('');
   const [newGreetingIcon, setNewGreetingIcon] = useState<string>('auto');
+  const [editingGreetingId, setEditingGreetingId] = useState<string | null>(null);
+  const greetingFormRef = useRef<HTMLFormElement | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -5216,18 +5218,40 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     <Edit3 className="w-4 h-4 text-theme" />
                     <span>ご挨拶・各部署からのメッセージ管理</span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setIsAddingGreeting((p) => !p)}
-                    className="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-lg font-bold text-xs flex items-center gap-1 cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>メッセージを追加</span>
-                  </button>
+                  {onUpdateSettings && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (isAddingGreeting && editingGreetingId === null) {
+                          setIsAddingGreeting(false);
+                          return;
+                        }
+                        setEditingGreetingId(null);
+                        setNewGreetingTitle('');
+                        setNewGreetingRole('');
+                        setNewGreetingName('');
+                        setNewGreetingIcon('auto');
+                        setNewGreetingMessage('');
+                        setConfirmingDeleteGreetingId(null);
+                        setIsAddingGreeting(true);
+                        setTimeout(() => {
+                          greetingFormRef.current?.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'nearest'
+                          });
+                        }, 0);
+                      }}
+                      className="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-lg font-bold text-xs flex items-center gap-1 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>メッセージを追加</span>
+                    </button>
+                  )}
                 </div>
 
                 {isAddingGreeting && (
                   <form
+                    ref={greetingFormRef}
                     onSubmit={(e) => {
                       e.preventDefault();
                       const messageText = newGreetingMessage.trim();
@@ -5236,27 +5260,44 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                       const titleText = newGreetingTitle.trim();
                       const roleText = newGreetingRole.trim();
                       const nameText = newGreetingName.trim();
-                      const resolvedIcon = resolveGreetingIconKey(
-                        newGreetingIcon,
-                        titleText,
-                        roleText,
-                        nameText
-                      );
+                      const currentList = settings.greetings || [];
 
-                      const newGreeting: any = {
-                        id: `greeting-${Date.now()}`,
-                        title: titleText,
-                        roleTitle: roleText,
-                        authorRole: roleText,
-                        authorName: nameText,
-                        avatarIcon: resolvedIcon,
-                        message: messageText
-                      };
+                      // 'auto' はそのまま保存し、見出し・役職の変更時にアイコンも追従させる
+                      const savedIcon = newGreetingIcon || 'auto';
 
-                      onUpdateSettings({
-                        greetings: [...(settings.greetings || []), newGreeting]
-                      });
+                      if (editingGreetingId !== null) {
+                        onUpdateSettings({
+                          greetings: currentList.map((existing) =>
+                            existing.id === editingGreetingId
+                              ? ({
+                                  ...existing,
+                                  title: titleText,
+                                  roleTitle: roleText,
+                                  authorRole: roleText,
+                                  authorName: nameText,
+                                  avatarIcon: savedIcon,
+                                  message: messageText
+                                } as any)
+                              : existing
+                          )
+                        });
+                      } else {
+                        const newGreeting: any = {
+                          id: `greeting-${Date.now()}`,
+                          title: titleText,
+                          roleTitle: roleText,
+                          authorRole: roleText,
+                          authorName: nameText,
+                          avatarIcon: savedIcon,
+                          message: messageText
+                        };
+                        onUpdateSettings({
+                          greetings: [...currentList, newGreeting]
+                        });
+                      }
+
                       setIsAddingGreeting(false);
+                      setEditingGreetingId(null);
                       setNewGreetingTitle('');
                       setNewGreetingRole('');
                       setNewGreetingName('');
@@ -5265,6 +5306,10 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     }}
                     className="p-3.5 bg-white rounded-xl border border-slate-200/80 space-y-3 animate-in fade-in"
                   >
+                    <div className="text-xs font-black text-slate-700">
+                      {editingGreetingId !== null ? 'メッセージを編集' : '新規メッセージを追加'}
+                    </div>
+
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <div>
                         <label className="block text-[11px] font-bold text-slate-600 mb-1">
@@ -5354,7 +5399,15 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     <div className="flex justify-end gap-2">
                       <button
                         type="button"
-                        onClick={() => setIsAddingGreeting(false)}
+                        onClick={() => {
+                          setIsAddingGreeting(false);
+                          setEditingGreetingId(null);
+                          setNewGreetingTitle('');
+                          setNewGreetingRole('');
+                          setNewGreetingName('');
+                          setNewGreetingIcon('auto');
+                          setNewGreetingMessage('');
+                        }}
                         className="px-3 py-1.5 bg-slate-200 text-slate-600 rounded-lg text-xs font-bold cursor-pointer"
                       >
                         キャンセル
@@ -5363,98 +5416,179 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                         type="submit"
                         className="px-4 py-1.5 bg-theme text-white font-bold rounded-lg text-xs cursor-pointer"
                       >
-                        追加する
+                        {editingGreetingId !== null ? '変更を保存する' : '追加する'}
                       </button>
                     </div>
                   </form>
                 )}
 
                 <div className="space-y-2">
-                  {(settings?.greetings || []).map((g) => {
-                    const item = g as any;
-                    const titleText = (item.title || '').trim();
-                    const roleText = (item.roleTitle || item.authorRole || '').trim();
-                    const authorName = (item.authorName || '').trim();
-                    const authorLabel = [roleText, authorName].filter(Boolean).join(' ');
+                  {(settings?.greetings || []).length === 0 ? (
+                    <div className="p-4 text-center bg-white rounded-xl border border-slate-200/70 text-[11px] font-bold text-slate-400">
+                      まだメッセージがありません。「メッセージを追加」から作成してください。
+                    </div>
+                  ) : (
+                    (settings?.greetings || []).map((g, index, arr) => {
+                      const item = g as any;
+                      const titleText = (item.title || '').trim();
+                      const roleText = (item.roleTitle || item.authorRole || '').trim();
+                      const authorName = (item.authorName || '').trim();
+                      const authorLabel = [roleText, authorName].filter(Boolean).join(' ');
 
-                    const iconKey = resolveGreetingIconKey(
-                      item.avatarIcon,
-                      titleText,
-                      roleText,
-                      authorName
-                    );
-                    const iconNode = renderGreetingIcon(iconKey, 'w-4 h-4');
+                      const iconKey = resolveGreetingIconKey(
+                        item.avatarIcon,
+                        titleText,
+                        roleText,
+                        authorName
+                      );
+                      const iconNode = renderGreetingIcon(iconKey, 'w-4 h-4');
+                      const isEditingThis = editingGreetingId === g.id;
 
-                    return (
-                      <div
-                        key={g.id}
-                        className="p-3 bg-white rounded-xl border border-slate-200/70 flex items-start justify-between gap-3"
-                      >
-                        <div className="min-w-0 flex items-start gap-2.5 flex-1">
-                          {iconNode && (
-                            <span className="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0 mt-0.5">
-                              {iconNode}
-                            </span>
+                      const moveGreeting = (direction: -1 | 1) => {
+                        if (!onUpdateSettings) return;
+                        const targetIndex = index + direction;
+                        if (targetIndex < 0 || targetIndex >= arr.length) return;
+                        const copied = [...arr];
+                        const [moved] = copied.splice(index, 1);
+                        copied.splice(targetIndex, 0, moved);
+                        onUpdateSettings({ greetings: copied });
+                      };
+
+                      const startEditGreeting = () => {
+                        const rawIcon = item.avatarIcon || 'auto';
+                        const mappedIcon = LEGACY_GREETING_ICON_MAP[rawIcon] || rawIcon;
+                        const safeIcon = GREETING_ICON_OPTIONS.some(
+                          (opt) => opt.value === mappedIcon
+                        )
+                          ? mappedIcon
+                          : 'auto';
+
+                        setEditingGreetingId(g.id);
+                        setNewGreetingTitle(titleText);
+                        setNewGreetingRole(roleText);
+                        setNewGreetingName(authorName);
+                        setNewGreetingIcon(safeIcon);
+                        setNewGreetingMessage(g.message || '');
+                        setConfirmingDeleteGreetingId(null);
+                        setIsAddingGreeting(true);
+                        setTimeout(() => {
+                          greetingFormRef.current?.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'nearest'
+                          });
+                        }, 0);
+                      };
+
+                      return (
+                        <div
+                          key={g.id}
+                          className={`p-3 rounded-xl border flex items-start justify-between gap-3 transition-colors ${
+                            isEditingThis
+                              ? 'bg-amber-50/50 border-amber-400 ring-1 ring-amber-300'
+                              : 'bg-white border-slate-200/70'
+                          }`}
+                        >
+                          <div className="min-w-0 flex items-start gap-2.5 flex-1">
+                            {iconNode && (
+                              <span className="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0 mt-0.5">
+                                {iconNode}
+                              </span>
+                            )}
+                            <div className="min-w-0 flex-1 space-y-1">
+                              {(titleText || authorLabel) && (
+                                <div className="font-black text-slate-800 text-xs flex items-center gap-2 flex-wrap">
+                                  <span>{titleText || authorLabel}</span>
+                                  {titleText && authorLabel && (
+                                    <span className="text-[10px] px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold">
+                                      {authorLabel}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                              <p className="text-[11px] text-slate-600 font-medium line-clamp-2 whitespace-pre-wrap">
+                                {g.message}
+                              </p>
+                            </div>
+                          </div>
+
+                          {onUpdateSettings && (
+                            <div className="shrink-0 flex items-center gap-1">
+                              {confirmingDeleteGreetingId === g.id ? (
+                                <div className="flex items-center gap-1 bg-red-50 rounded p-1">
+                                  <span className="text-[10px] text-red-700 font-bold">削除？</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      onUpdateSettings({
+                                        greetings: arr.filter((x) => x.id !== g.id)
+                                      });
+                                      setConfirmingDeleteGreetingId(null);
+                                      if (editingGreetingId === g.id) {
+                                        setEditingGreetingId(null);
+                                        setIsAddingGreeting(false);
+                                        setNewGreetingTitle('');
+                                        setNewGreetingRole('');
+                                        setNewGreetingName('');
+                                        setNewGreetingIcon('auto');
+                                        setNewGreetingMessage('');
+                                      }
+                                    }}
+                                    className="px-2 py-0.5 bg-red-600 hover:bg-red-700 text-white rounded text-[10px] font-black cursor-pointer"
+                                  >
+                                    はい
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmingDeleteGreetingId(null)}
+                                    className="px-1.5 py-0.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded text-[10px] font-bold cursor-pointer"
+                                  >
+                                    ✕
+                                  </button>
+                                </div>
+                              ) : (
+                                <>
+                                  <button
+                                    type="button"
+                                    disabled={index === 0}
+                                    onClick={() => moveGreeting(-1)}
+                                    className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded disabled:opacity-30 cursor-pointer"
+                                    title="上へ移動"
+                                  >
+                                    <ArrowUp className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={index === arr.length - 1}
+                                    onClick={() => moveGreeting(1)}
+                                    className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded disabled:opacity-30 cursor-pointer"
+                                    title="下へ移動"
+                                  >
+                                    <ArrowDown className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={startEditGreeting}
+                                    className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded cursor-pointer"
+                                    title="メッセージを編集"
+                                  >
+                                    <Edit3 className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmingDeleteGreetingId(g.id)}
+                                    className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded cursor-pointer"
+                                    title="メッセージを削除"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </>
+                              )}
+                            </div>
                           )}
-                          <div className="min-w-0 flex-1 space-y-1">
-                            {(titleText || authorLabel) && (
-                              <div className="font-black text-slate-800 text-xs flex items-center gap-2 flex-wrap">
-                                <span>{titleText || authorLabel}</span>
-                                {titleText && authorLabel && (
-                                  <span className="text-[10px] px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold">
-                                    {authorLabel}
-                                  </span>
-                                )}
-                              </div>
-                            )}
-                            <p className="text-[11px] text-slate-600 font-medium line-clamp-2 whitespace-pre-wrap">
-                              {g.message}
-                            </p>
-                          </div>
                         </div>
-
-                        {onUpdateSettings && (
-                          <div className="shrink-0">
-                            {confirmingDeleteGreetingId === g.id ? (
-                              <div className="flex items-center gap-1 bg-red-50 rounded p-1">
-                                <span className="text-[10px] text-red-700 font-bold">削除？</span>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    onUpdateSettings({
-                                      greetings: (settings.greetings || []).filter(
-                                        (x) => x.id !== g.id
-                                      )
-                                    });
-                                    setConfirmingDeleteGreetingId(null);
-                                  }}
-                                  className="px-2 py-0.5 bg-red-600 hover:bg-red-700 text-white rounded text-[10px] font-black cursor-pointer"
-                                >
-                                  はい
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setConfirmingDeleteGreetingId(null)}
-                                  className="px-1.5 py-0.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded text-[10px] font-bold cursor-pointer"
-                                >
-                                  ✕
-                                </button>
-                              </div>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => setConfirmingDeleteGreetingId(g.id)}
-                                className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded cursor-pointer"
-                                title="メッセージを削除"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
+                      );
+                    })
+                  )}
                 </div>
               </div>
 
