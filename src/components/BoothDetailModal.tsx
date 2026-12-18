@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Booth, FestivalSettings } from '../types';
+import { Booth, FestivalSettings, isCongestionHidden } from '../types';
 import { CongestionBadge } from './CongestionBadge';
 import {
   X,
@@ -74,7 +74,8 @@ const getCategoryIcon = (category?: string, customIcon?: string): string => {
     '縁日': '🎯',
     'アトラクション': '🎪',
     'カジノ': '♠️',
-    '脱出ゲーム': '🧪'
+    '脱出ゲーム': '🧪',
+    '自動販売機': '🥤'
   };
   return iconMap[normalized] || '🎪';
 };
@@ -122,6 +123,8 @@ export const BoothDetailModal: React.FC<BoothDetailModalProps> = ({
 
   if (!isOpen || !booth) return null;
 
+  const hideCongestion = isCongestionHidden(booth);
+  const orgLabel = (booth.organization || '').trim();
   const normalizedCategory = normalizeBoothCategory(booth.category);
   const menuItems = booth.menuItems || [];
   const availableAllergens = Array.from(
@@ -170,7 +173,7 @@ export const BoothDetailModal: React.FC<BoothDetailModalProps> = ({
               {booth.logoUrl ? (
                 <img
                   src={booth.logoUrl}
-                  alt={`${booth.organization} 看板ロゴ`}
+                  alt={`${orgLabel || booth.name} 看板ロゴ`}
                   className="w-full h-full object-contain"
                 />
               ) : showEmoji ? (
@@ -185,9 +188,11 @@ export const BoothDetailModal: React.FC<BoothDetailModalProps> = ({
                 <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-white/20 text-white backdrop-blur-xs">
                   {normalizedCategory}
                 </span>
-                <span className="text-xs font-bold text-white/90">
-                  {booth.organization}
-                </span>
+                {orgLabel && (
+                  <span className="text-xs font-bold text-white/90">
+                    {orgLabel}
+                  </span>
+                )}
                 {booth.hasStamp && (
                   <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 flex items-center gap-1 shadow-xs">
                     <Award className="w-3.5 h-3.5" /> スタンプスポット
@@ -249,48 +254,82 @@ export const BoothDetailModal: React.FC<BoothDetailModalProps> = ({
 
         {/* Modal Scrollable Body */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
-          {/* 1. Real-time Status Card */}
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="text-xs font-bold text-slate-500">リアルタイム混雑・待ち状況</div>
-              <div className="text-[11px] text-slate-400 font-mono">
-                最終更新: {formatLastUpdated(booth.lastUpdated)}
-              </div>
-            </div>
-            <div className="flex items-center justify-between flex-wrap gap-2">
-              <CongestionBadge
-                level={booth.congestion}
-                waitTimeMinutes={booth.waitTimeMinutes}
-                size="md"
-              />
-              <button
-                type="button"
-                onClick={() => onToggleFavorite(booth.id)}
-                className={`px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 border transition-all cursor-pointer ${
-                  isFavorite
-                    ? 'bg-rose-50 text-rose-600 border-rose-200 shadow-xs'
-                    : 'bg-white hover:bg-slate-100 text-slate-600 border-slate-200'
-                }`}
-              >
-                <Heart
-                  className={`w-4 h-4 ${
-                    isFavorite ? 'fill-rose-500 text-rose-500 animate-pulse' : 'text-slate-400'
+          {/* 1. Real-time Status Card (congestion auto-hidden for vending machines) */}
+          {hideCongestion ? (
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <span className="text-xs font-bold text-slate-600">設置案内・お気に入り</span>
+                <button
+                  type="button"
+                  onClick={() => onToggleFavorite(booth.id)}
+                  className={`px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 border transition-all cursor-pointer ${
+                    isFavorite
+                      ? 'bg-rose-50 text-rose-600 border-rose-200 shadow-xs'
+                      : 'bg-white hover:bg-slate-100 text-slate-600 border-slate-200'
                   }`}
-                />
-                <span>お気に入り登録 (★ {booth.favoriteCount || 0})</span>
-              </button>
-            </div>
-            {booth.statusMessage && (
-              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200/80 text-xs font-bold text-amber-900 flex items-start gap-2">
-                {showEmoji ? (
-                  <span className="text-base shrink-0">📢</span>
-                ) : (
-                  <MessageCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-                )}
-                <div className="leading-relaxed">{booth.statusMessage}</div>
+                >
+                  <Heart
+                    className={`w-4 h-4 ${
+                      isFavorite ? 'fill-rose-500 text-rose-500 animate-pulse' : 'text-slate-400'
+                    }`}
+                  />
+                  <span>お気に入り登録 (★ {booth.favoriteCount || 0})</span>
+                </button>
               </div>
-            )}
-          </div>
+              {booth.statusMessage && (
+                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200/80 text-xs font-bold text-amber-900 flex items-start gap-2">
+                  {showEmoji ? (
+                    <span className="text-base shrink-0">📢</span>
+                  ) : (
+                    <MessageCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                  )}
+                  <div className="leading-relaxed">{booth.statusMessage}</div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-xs font-bold text-slate-500">リアルタイム混雑・待ち状況</div>
+                <div className="text-[11px] text-slate-400 font-mono">
+                  最終更新: {formatLastUpdated(booth.lastUpdated)}
+                </div>
+              </div>
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <CongestionBadge
+                  level={booth.congestion}
+                  waitTimeMinutes={booth.waitTimeMinutes}
+                  size="md"
+                />
+                <button
+                  type="button"
+                  onClick={() => onToggleFavorite(booth.id)}
+                  className={`px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 border transition-all cursor-pointer ${
+                    isFavorite
+                      ? 'bg-rose-50 text-rose-600 border-rose-200 shadow-xs'
+                      : 'bg-white hover:bg-slate-100 text-slate-600 border-slate-200'
+                  }`}
+                >
+                  <Heart
+                    className={`w-4 h-4 ${
+                      isFavorite ? 'fill-rose-500 text-rose-500 animate-pulse' : 'text-slate-400'
+                    }`}
+                  />
+                  <span>お気に入り登録 (★ {booth.favoriteCount || 0})</span>
+                </button>
+              </div>
+              {booth.statusMessage && (
+                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200/80 text-xs font-bold text-amber-900 flex items-start gap-2">
+                  {showEmoji ? (
+                    <span className="text-base shrink-0">📢</span>
+                  ) : (
+                    <MessageCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                  )}
+                  <div className="leading-relaxed">{booth.statusMessage}</div>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* 2. Official SNS Links */}
           {hasAnySns && (
@@ -336,34 +375,40 @@ export const BoothDetailModal: React.FC<BoothDetailModalProps> = ({
           )}
 
           {/* 3. Description & Highlights */}
-          <div className="space-y-3">
-            <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-theme" />
-              ブース紹介・見どころ
-            </h3>
-            <p className="text-sm text-slate-700 leading-relaxed bg-slate-50 p-4 rounded-2xl border border-slate-100">
-              {booth.description}
-            </p>
-            {booth.menuOrHighlights && booth.menuOrHighlights.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {booth.menuOrHighlights.map((item, idx) => (
-                  <span
-                    key={idx}
-                    className="text-xs font-bold px-3 py-1 rounded-xl bg-slate-100 text-slate-700 border border-slate-200"
-                  >
-                    ✓ {item}
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
+          {(booth.description || (booth.menuOrHighlights && booth.menuOrHighlights.length > 0)) && (
+            <div className="space-y-3">
+              <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-theme" />
+                {hideCongestion ? '設備案内・特徴' : 'ブース紹介・見どころ'}
+              </h3>
+              {booth.description && (
+                <p className="text-sm text-slate-700 leading-relaxed bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                  {booth.description}
+                </p>
+              )}
+              {booth.menuOrHighlights && booth.menuOrHighlights.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {booth.menuOrHighlights.map((item, idx) => (
+                    <span
+                      key={idx}
+                      className="text-xs font-bold px-3 py-1 rounded-xl bg-slate-100 text-slate-700 border border-slate-200"
+                    >
+                      ✓ {item}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* 4. Unified Menu Section (お品書き・価格・アレルギー統合) */}
           <div className="space-y-3">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
                 <Utensils className="w-4 h-4 text-theme" />
-                メニュー・お品書き一覧 ({menuItems.length}品)
+                {hideCongestion
+                  ? `取り扱い商品一覧 (${menuItems.length}品)`
+                  : `メニュー・お品書き一覧 (${menuItems.length}品)`}
               </h3>
 
               {/* Allergen Filter Select */}
@@ -388,11 +433,15 @@ export const BoothDetailModal: React.FC<BoothDetailModalProps> = ({
 
             {menuItems.length === 0 ? (
               <div className="p-4 rounded-2xl bg-slate-50 text-center text-xs text-slate-400">
-                登録されているメニューアイテムはありません。
+                {hideCongestion
+                  ? '登録されている商品はありません。'
+                  : '登録されているメニューアイテムはありません。'}
               </div>
             ) : filteredMenuItems.length === 0 ? (
               <div className="p-4 rounded-2xl bg-slate-50 text-center text-xs text-slate-500">
-                「{selectedAllergenFilter}」を含まないメニューは登録されていません。
+                {hideCongestion
+                  ? `「${selectedAllergenFilter}」を含まない商品は登録されていません。`
+                  : `「${selectedAllergenFilter}」を含まないメニューは登録されていません。`}
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -475,7 +524,7 @@ export const BoothDetailModal: React.FC<BoothDetailModalProps> = ({
                 className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
               >
                 <Sliders className="w-4 h-4" />
-                <span>ブース情報を編集</span>
+                <span>{hideCongestion ? '詳細情報を編集' : 'ブース情報を編集'}</span>
               </button>
             )}
             <button
