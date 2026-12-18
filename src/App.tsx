@@ -18,7 +18,8 @@ import {
   LostItem,
   LostItemStatus,
   UserSession,
-  FestivalSettings
+  FestivalSettings,
+  TriviaCard
 } from './types';
 import {
   supabase,
@@ -26,13 +27,13 @@ import {
   loadBoothsFromSupabase,
   saveBoothToSupabase,
   deleteBoothFromSupabase,
+  toggleBoothFavoriteViaRpc,
   loadTimelineFromSupabase,
   saveTimelineEventToSupabase,
   deleteTimelineEventFromSupabase,
   loadBulletinPostsFromSupabase,
   createBulletinPostToSupabase,
   toggleBulletinLikeViaRpc,
-  saveBulletinPostToSupabase,
   deleteBulletinPostFromSupabase,
   loadLostItemsFromSupabase,
   saveLostItemToSupabase,
@@ -43,12 +44,13 @@ import {
   saveStampSpotToSupabase,
   deleteStampSpotFromSupabase,
   loadStampStatsFromSupabase,
+  incrementStampStatViaRpc,
   saveStampStatsToSupabase,
   loadSettingsFromSupabase,
   saveSettingsToSupabase,
   subscribeToFestivalRealtime,
   subscribeToSupabaseAuth,
-  signOutFromSupabase,
+  signOutFromSupabase
 } from './lib/supabase';
 import { Sidebar, NavTabId } from './components/Sidebar';
 import { HeaderMobile } from './components/HeaderMobile';
@@ -76,7 +78,6 @@ import {
   ArrowLeft,
   ArrowUp
 } from 'lucide-react';
-import { TriviaCard } from './types';
 import {
   fetchTriviaCards,
   upsertTriviaCard,
@@ -84,9 +85,7 @@ import {
   reorderTriviaCards,
   subscribeTriviaCards
 } from './utils/triviaSupabase';
-import { supabase } from './lib/supabase';
 import { fetchMyStaffRole } from './utils/authSupabase';
-
 
 // 容量上限（QuotaExceededError）でも画面をクラッシュさせない安全な保存関数
 const safeSetItem = (key: string, value: string) => {
@@ -98,58 +97,60 @@ const safeSetItem = (key: string, value: string) => {
 };
 
 export default function App() {
-
   const [authUserId, setAuthUserId] = useState<string | null>(null);
 
-useEffect(() => {
-  supabase.auth.getSession().then(({ data: { session } }) => {
-    setAuthUserId(session?.user?.id ?? null);
-  });
+  useEffect(() => {
+    const client = supabase;
+    if (!client) return;
 
-  const {
-    data: { subscription },
-  } = supabase.auth.onAuthStateChange((_event, session) => {
-    setAuthUserId(session?.user?.id ?? null);
-  });
-
-  return () => {
-    subscription.unsubscribe();
-  };
-}, []);
-
-useEffect(() => {
-  if (!authUserId) {
-    setCurrentUser(null);
-    return;
-  }
-
-  let cancelled = false;
-  fetchMyStaffRole(authUserId)
-    .then((roleRow) => {
-      if (cancelled) return;
-      if (!roleRow) {
-        supabase.auth.signOut();
-        setCurrentUser(null);
-        return;
-      }
-      setCurrentUser({
-        userId: roleRow.user_id,
-        email: roleRow.email,
-        name: roleRow.display_name || roleRow.email,
-        role: roleRow.role,
-        assignedBoothId: roleRow.assigned_booth_id || undefined,
-      } as any);
-    })
-    .catch((err) => {
-      console.error('Failed to load staff role:', err);
-      if (!cancelled) setCurrentUser(null);
+    client.auth.getSession().then(({ data: { session } }) => {
+      setAuthUserId(session?.user?.id ?? null);
     });
 
-  return () => {
-    cancelled = true;
-  };
-}, [authUserId]);
-  
+    const {
+      data: { subscription }
+    } = client.auth.onAuthStateChange((_event, session) => {
+      setAuthUserId(session?.user?.id ?? null);
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!authUserId) {
+      setCurrentUser(null);
+      return;
+    }
+
+    let cancelled = false;
+    fetchMyStaffRole(authUserId)
+      .then((roleRow) => {
+        if (cancelled) return;
+        if (!roleRow) {
+          supabase?.auth.signOut();
+          setCurrentUser(null);
+          return;
+        }
+        setCurrentUser({
+          userId: roleRow.user_id,
+          email: roleRow.email,
+          name: roleRow.display_name || roleRow.email,
+          role: roleRow.role,
+          assignedBoothId: roleRow.assigned_booth_id || undefined
+        } as any);
+      })
+      .catch((err) => {
+        console.error('Failed to load staff role:', err);
+        if (!cancelled) setCurrentUser(null);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authUserId]);
+
   // 1. Persistent State Initialization with localStorage
   const [settings, setSettings] = useState<FestivalSettings>(() => {
     try {
@@ -404,7 +405,7 @@ useEffect(() => {
       document.removeEventListener('gesturechange', preventGestureZoom);
     };
   }, []);
-  
+
   // キーボードショートカット（Escで閉じる・検索フォーカス・タブ切替）
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -489,9 +490,9 @@ useEffect(() => {
     }
   }, [currentUser, settings.moduleVisibility]);
 
-    useEffect(() => {
+  useEffect(() => {
     safeSetItem('matsuri_festival_settings', JSON.stringify(settings));
-  
+
     const activeThemeHex = resolveThemeHex(settings.themeColor);
     document.documentElement.style.setProperty('--theme-color', activeThemeHex);
 
@@ -688,8 +689,11 @@ useEffect(() => {
   useEffect(() => {
     fetchStampSpots();
 
+    const client = supabase;
+    if (!client) return;
+
     const channelName = `stamp_spots_sync_${Date.now()}`;
-    const channel = supabase
+    const channel = client
       .channel(channelName)
       .on(
         'postgres_changes',
@@ -701,7 +705,7 @@ useEffect(() => {
       .subscribe();
 
     return () => {
-      supabase.removeChannel(channel);
+      client.removeChannel(channel);
     };
   }, [currentUser?.role]);
 
@@ -715,18 +719,47 @@ useEffect(() => {
   // Handlers
   const handleToggleFavorite = (boothId: string) => {
     const isFav = favorites.includes(boothId);
-    const newFavs = isFav ? favorites.filter((id) => id !== boothId) : [...favorites, boothId];
-    setFavorites(newFavs);
+    const delta: 1 | -1 = isFav ? -1 : 1;
+
+    setFavorites((prev) =>
+      isFav ? prev.filter((id) => id !== boothId) : [...prev, boothId]
+    );
 
     const targetBooth = booths.find((b) => b.id === boothId);
-    if (targetBooth) {
-      const currentCount = targetBooth.favoriteCount || 0;
-      const updatedCount = isFav ? Math.max(0, currentCount - 1) : currentCount + 1;
-      const updatedBooth = { ...targetBooth, favoriteCount: updatedCount };
-      const newBooths = booths.map((b) => (b.id === boothId ? updatedBooth : b));
-      setBooths(newBooths);
-      saveBoothToSupabase(updatedBooth);
-    }
+    if (!targetBooth) return;
+
+    const currentCount = targetBooth.favoriteCount || 0;
+    const optimisticCount = Math.max(0, currentCount + delta);
+
+    setBooths((prev) =>
+      prev.map((b) =>
+        b.id === boothId ? { ...b, favoriteCount: optimisticCount } : b
+      )
+    );
+
+    void toggleBoothFavoriteViaRpc(boothId, delta).then((serverCount) => {
+      if (serverCount === null) {
+        setFavorites((prev) =>
+          isFav
+            ? prev.includes(boothId)
+              ? prev
+              : [...prev, boothId]
+            : prev.filter((id) => id !== boothId)
+        );
+        setBooths((prev) =>
+          prev.map((b) =>
+            b.id === boothId ? { ...b, favoriteCount: currentCount } : b
+          )
+        );
+        return;
+      }
+
+      setBooths((prev) =>
+        prev.map((b) =>
+          b.id === boothId ? { ...b, favoriteCount: serverCount } : b
+        )
+      );
+    });
   };
 
   const handleToggleMySchedule = (eventId: string) => {
@@ -807,23 +840,23 @@ useEffect(() => {
   };
 
   const handleAddBulletinPost = async (
-  newPostData: Omit<BulletinPost, 'id' | 'timestamp' | 'likes' | 'likedByMe'>
-) => {
-  const newPost: BulletinPost = {
-    ...newPostData,
-    id: `post-${Date.now()}`,
-    timestamp: `${new Date().getHours()}:${String(new Date().getMinutes()).padStart(2, '0')}`,
-    likes: 0,
-    likedByMe: false
-  };
-  setBulletinPosts((prev) => [newPost, ...prev]);
+    newPostData: Omit<BulletinPost, 'id' | 'timestamp' | 'likes' | 'likedByMe'>
+  ) => {
+    const newPost: BulletinPost = {
+      ...newPostData,
+      id: `post-${Date.now()}`,
+      timestamp: `${new Date().getHours()}:${String(new Date().getMinutes()).padStart(2, '0')}`,
+      likes: 0,
+      likedByMe: false
+    };
+    setBulletinPosts((prev) => [newPost, ...prev]);
 
-  const ok = await createBulletinPostToSupabase(newPost);
-  if (!ok) {
-    setBulletinPosts((prev) => prev.filter((p) => p.id !== newPost.id));
-    console.error('掲示板への投稿保存に失敗しました');
-  }
-};
+    const ok = await createBulletinPostToSupabase(newPost);
+    if (!ok) {
+      setBulletinPosts((prev) => prev.filter((p) => p.id !== newPost.id));
+      console.error('掲示板への投稿保存に失敗しました');
+    }
+  };
 
   const handleDeleteBulletinPost = (postId: string) => {
     setBulletinPosts((prev) => prev.filter((p) => p.id !== postId));
@@ -843,42 +876,57 @@ useEffect(() => {
     safeSetItem('matsuri_liked_posts', JSON.stringify(nextLikedIds));
 
     const targetPost = bulletinPosts.find((p) => p.id === postId);
-const delta: 1 | -1 = alreadyLiked ? -1 : 1;
-
-const updated = bulletinPosts.map((p) => {
-  if (p.id === postId) {
-    const nextLikes = alreadyLiked
-      ? Math.max(0, (p.likes || 0) - 1)
-      : (p.likes || 0) + 1;
-    return {
-      ...p,
-      likes: nextLikes,
-      likedByMe: !alreadyLiked
-    };
-  }
-  return p;
-});
-
-if (targetPost) {
-  void toggleBulletinLikeViaRpc(postId, delta).then((serverLikes) => {
-    if (serverLikes === null) {
-      setBulletinPosts((prev) =>
-        prev.map((p) =>
-          p.id === postId
-            ? { ...p, likes: targetPost.likes, likedByMe: alreadyLiked }
-            : p
-        )
-      );
-      return;
-    }
+    const delta: 1 | -1 = alreadyLiked ? -1 : 1;
 
     setBulletinPosts((prev) =>
-      prev.map((p) =>
-        p.id === postId ? { ...p, likes: serverLikes } : p
-      )
+      prev.map((p) => {
+        if (p.id === postId) {
+          const nextLikes = alreadyLiked
+            ? Math.max(0, (p.likes || 0) - 1)
+            : (p.likes || 0) + 1;
+          return {
+            ...p,
+            likes: nextLikes,
+            likedByMe: !alreadyLiked
+          };
+        }
+        return p;
+      })
     );
-  });
-}
+
+    if (targetPost) {
+      void toggleBulletinLikeViaRpc(postId, delta).then((serverLikes) => {
+        if (serverLikes === null) {
+          try {
+            const currentLiked: string[] = JSON.parse(
+              localStorage.getItem('matsuri_liked_posts') || '[]'
+            );
+            const reverted = alreadyLiked
+              ? currentLiked.includes(postId)
+                ? currentLiked
+                : [...currentLiked, postId]
+              : currentLiked.filter((id) => id !== postId);
+            safeSetItem('matsuri_liked_posts', JSON.stringify(reverted));
+          } catch {}
+          setBulletinPosts((prev) =>
+            prev.map((p) =>
+              p.id === postId
+                ? { ...p, likes: targetPost.likes, likedByMe: alreadyLiked }
+                : p
+            )
+          );
+          return;
+        }
+
+        setBulletinPosts((prev) =>
+          prev.map((p) =>
+            p.id === postId ? { ...p, likes: serverLikes } : p
+          )
+        );
+      });
+    }
+  };
+
   const handleAddAnnouncement = (
     newAnnData: Omit<Announcement, 'id' | 'timestamp' | 'read'>
   ) => {
@@ -916,36 +964,36 @@ if (targetPost) {
       const alreadyParticipant = localStorage.getItem('minami_stamp_participant_counted');
       if (!alreadyParticipant && collectedCount >= 1) {
         shouldIncrementParticipant = true;
-        safeSetItem('minami_stamp_participant_counted', 'true');
       }
 
       const alreadyCompleted = localStorage.getItem('minami_stamp_completed_counted');
       if (!alreadyCompleted && isCompleted) {
         shouldIncrementCompletion = true;
-        safeSetItem('minami_stamp_completed_counted', 'true');
       }
     } catch {}
 
-    if (shouldIncrementParticipant || shouldIncrementCompletion) {
-      let baseStats = stampStats;
-      try {
-        const freshRemote = await loadStampStatsFromSupabase();
-        if (freshRemote) {
-          baseStats = freshRemote;
-        }
-      } catch {}
+    if (shouldIncrementParticipant) {
+      safeSetItem('minami_stamp_participant_counted', 'true');
+      const remoteStats = await incrementStampStatViaRpc('participants');
+      if (remoteStats) {
+        setStampStats(remoteStats);
+      } else {
+        try {
+          localStorage.removeItem('minami_stamp_participant_counted');
+        } catch {}
+      }
+    }
 
-      const newStats: StampRallyStats = {
-        ...baseStats,
-        totalParticipants: baseStats.totalParticipants + (shouldIncrementParticipant ? 1 : 0),
-        totalCompletions: baseStats.totalCompletions + (shouldIncrementCompletion ? 1 : 0),
-        prizesRemaining: baseStats.prizesRemaining,
-        lastUpdated:
-          new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) + ' 更新'
-      };
-
-      setStampStats(newStats);
-      saveStampStatsToSupabase(newStats);
+    if (shouldIncrementCompletion) {
+      safeSetItem('minami_stamp_completed_counted', 'true');
+      const remoteStats = await incrementStampStatViaRpc('completions');
+      if (remoteStats) {
+        setStampStats(remoteStats);
+      } else {
+        try {
+          localStorage.removeItem('minami_stamp_completed_counted');
+        } catch {}
+      }
     }
   };
 
@@ -1090,7 +1138,7 @@ if (targetPost) {
 
     setIsStaffConsoleOpen(true);
   };
-  
+
   // タブごとの独立スクロール＆状態保持用
   const [visitedTabs, setVisitedTabs] = useState<Set<NavTabId>>(() => new Set([activeTab]));
   const scrollContainerRefs = useRef<Partial<Record<NavTabId, HTMLDivElement | null>>>({});
@@ -1135,10 +1183,10 @@ if (targetPost) {
   };
 
   const handleLogout = async () => {
-  await supabase.auth.signOut();
-  setCurrentUser(null);
-  setIsStaffConsoleOpen(false);
-};
+    await signOutFromSupabase();
+    setCurrentUser(null);
+    setIsStaffConsoleOpen(false);
+  };
 
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-slate-100 text-slate-900 font-sans overscroll-none">
