@@ -771,6 +771,9 @@ export default function App() {
   const handleCloseAllBooths = () => {
     const nowTime = `${new Date().getHours()}:${String(new Date().getMinutes()).padStart(2, '0')} 更新`;
     const updated = booths.map((b) => {
+      if ((b as any).category === 'vending' || (b as any).hideCongestion) {
+        return b;
+      }
       const nb: Booth = {
         ...b,
         congestion: 'sold_out',
