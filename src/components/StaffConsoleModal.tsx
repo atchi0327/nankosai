@@ -50,7 +50,18 @@ import {
   Edit3,
   Play,
   Square,
-  Link2
+  Link2,
+  MessageSquareQuote,
+  GraduationCap,
+  User,
+  Users,
+  Building2,
+  Leaf,
+  Sparkles,
+  ShieldCheck,
+  Music,
+  Megaphone,
+  Info
 } from 'lucide-react';
 import { decorEmoji } from '../utils/themeColors';
 import { TriviaCard } from '../types';
@@ -148,6 +159,83 @@ const normalizeHexColor = (raw?: string): string => {
   if (!raw) return '#1E293B';
   return presets[raw] || raw;
 };
+
+const LEGACY_GREETING_ICON_MAP: Record<string, string> = {
+  '👨‍🏫': 'graduation',
+  '🧑‍🎓': 'users',
+  '🎓': 'graduation',
+  '🎤': 'music',
+  '🎪': 'sparkles'
+};
+
+const GREETING_ICON_OPTIONS = [
+  { value: 'auto', label: '自動判別（見出し・役職から選択）' },
+  { value: 'users', label: '部署・委員会・係（グループ）' },
+  { value: 'building', label: '総務・統括・本部' },
+  { value: 'leaf', label: '環境・美化・衛生' },
+  { value: 'sparkles', label: '全校企画・装飾・アート' },
+  { value: 'shield', label: '広報・接待・警備' },
+  { value: 'music', label: 'ステージ・音楽・企画' },
+  { value: 'megaphone', label: '放送・広報・告知' },
+  { value: 'info', label: '注意事項・案内' },
+  { value: 'graduation', label: '校長・先生・教職員' },
+  { value: 'user', label: '個人・実行委員長' },
+  { value: 'message', label: 'メッセージ（標準）' },
+  { value: 'none', label: 'アイコンなし（文字のみ）' }
+] as const;
+
+function resolveGreetingIconKey(
+  rawIcon: string | undefined,
+  title: string,
+  roleText: string,
+  authorName: string
+): string {
+  if (rawIcon === 'none') return 'none';
+  if (rawIcon && rawIcon !== 'auto') {
+    return LEGACY_GREETING_ICON_MAP[rawIcon] || rawIcon;
+  }
+
+  const combined = `${title} ${roleText}`;
+  if (/環境|美化|ごみ|ゴミ|清掃|エコ/.test(combined)) return 'leaf';
+  if (/警備|広報|接待|安全|救護|防災/.test(combined)) return 'shield';
+  if (/全校企画|装飾|アーチ|アート/.test(combined)) return 'sparkles';
+  if (/総務|統括|本部|運営|管理/.test(combined)) return 'building';
+  if (/音楽|ピアノ|ステージ|放送|六華|ライブ/.test(combined)) return 'music';
+  if (/校長|教頭|先生|教諭|教員|顧問|事務/.test(combined)) return 'graduation';
+  if (/部|課|係|委員会|企画|生徒会/.test(combined)) return 'users';
+  if (authorName.trim()) return 'user';
+  return 'message';
+}
+
+function renderGreetingIcon(iconKey: string, className = 'w-4 h-4') {
+  const props = { className, strokeWidth: 1.8 };
+  switch (iconKey) {
+    case 'none':
+      return null;
+    case 'graduation':
+      return <GraduationCap {...props} />;
+    case 'user':
+      return <User {...props} />;
+    case 'users':
+      return <Users {...props} />;
+    case 'building':
+      return <Building2 {...props} />;
+    case 'leaf':
+      return <Leaf {...props} />;
+    case 'sparkles':
+      return <Sparkles {...props} />;
+    case 'shield':
+      return <ShieldCheck {...props} />;
+    case 'music':
+      return <Music {...props} />;
+    case 'megaphone':
+      return <Megaphone {...props} />;
+    case 'info':
+      return <Info {...props} />;
+    default:
+      return <MessageSquareQuote {...props} />;
+  }
+}
 
 export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   isOpen,
@@ -5123,18 +5211,18 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
 
               {/* 3. Greetings */}
               <div className="p-4 bg-slate-50 rounded-2xl space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
                   <div className="font-black text-slate-800 text-xs sm:text-sm flex items-center gap-1.5">
                     <Edit3 className="w-4 h-4 text-theme" />
-                    <span>ホーム画面 挨拶文（校長・実行委員長など）</span>
+                    <span>ご挨拶・各部署からのメッセージ管理</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setIsAddingGreeting((p) => !p)}
-                    className="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-lg font-bold flex items-center gap-1 cursor-pointer"
+                    className="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-lg font-bold text-xs flex items-center gap-1 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>挨拶文を追加</span>
+                    <span>メッセージを追加</span>
                   </button>
                 </div>
 
@@ -5142,26 +5230,29 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();
-                      if (!newGreetingTitle.trim() || !onUpdateSettings || !settings) return;
+                      const messageText = newGreetingMessage.trim();
+                      if (!messageText || !onUpdateSettings || !settings) return;
 
+                      const titleText = newGreetingTitle.trim();
                       const roleText = newGreetingRole.trim();
-                      const isTeacher = /校長|教頭|先生|教諭|教員|顧問|事務/.test(roleText);
-                      const resolvedAvatarIcon =
-                        newGreetingIcon === 'auto'
-                          ? isTeacher
-                            ? '👨‍🏫'
-                            : '🧑‍🎓'
-                          : newGreetingIcon;
+                      const nameText = newGreetingName.trim();
+                      const resolvedIcon = resolveGreetingIconKey(
+                        newGreetingIcon,
+                        titleText,
+                        roleText,
+                        nameText
+                      );
 
                       const newGreeting: any = {
                         id: `greeting-${Date.now()}`,
-                        title: newGreetingTitle.trim(),
-                        roleTitle: roleText || '役職',
-                        authorRole: roleText || '役職',
-                        authorName: newGreetingName.trim() || '氏名',
-                        avatarIcon: resolvedAvatarIcon,
-                        message: newGreetingMessage.trim() || '皆様のご来場を心よりお待ちしております。'
+                        title: titleText,
+                        roleTitle: roleText,
+                        authorRole: roleText,
+                        authorName: nameText,
+                        avatarIcon: resolvedIcon,
+                        message: messageText
                       };
+
                       onUpdateSettings({
                         greetings: [...(settings.greetings || []), newGreeting]
                       });
@@ -5172,62 +5263,105 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                       setNewGreetingIcon('auto');
                       setNewGreetingMessage('');
                     }}
-                    className="p-3 bg-white rounded-xl space-y-2 animate-in fade-in"
+                    className="p-3.5 bg-white rounded-xl border border-slate-200/80 space-y-3 animate-in fade-in"
                   >
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <input
-                        required
-                        placeholder="タイトル（例: 開催にあたって）"
-                        value={newGreetingTitle}
-                        onChange={(e) => setNewGreetingTitle(e.target.value)}
-                        className="p-2 bg-slate-100 rounded-lg font-bold text-xs"
-                      />
-                      <input
-                        required
-                        placeholder="役職（例: 校長 / 実行委員長）"
-                        value={newGreetingRole}
-                        onChange={(e) => setNewGreetingRole(e.target.value)}
-                        className="p-2 bg-slate-100 rounded-lg font-bold text-xs"
-                      />
-                      <input
-                        required
-                        placeholder="氏名（例: 南高 太郎）"
-                        value={newGreetingName}
-                        onChange={(e) => setNewGreetingName(e.target.value)}
-                        className="p-2 bg-slate-100 rounded-lg font-bold text-xs"
-                      />
-                      <select
-                        value={newGreetingIcon}
-                        onChange={(e) => setNewGreetingIcon(e.target.value)}
-                        className="p-2 bg-slate-100 rounded-lg font-bold text-xs text-slate-800"
-                      >
-                        <option value="auto">アイコン：自動判別（先生👨‍🏫 / 生徒🧑‍🎓）</option>
-                        <option value="👨‍🏫">👨‍🏫 先生・教職員</option>
-                        <option value="🧑‍🎓">🧑‍🎓 生徒・実行委員</option>
-                        <option value="🎤">🎤 ステージ・放送</option>
-                        <option value="🎪">🎪 企画・装飾</option>
-                        <option value="none">アイコンなし（文字のみ表示）</option>
-                      </select>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                          見出し・部署名（任意）
+                        </label>
+                        <input
+                          placeholder="例：環境保全部より / 開催にあたって"
+                          value={newGreetingTitle}
+                          onChange={(e) => setNewGreetingTitle(e.target.value)}
+                          className="w-full p-2 bg-slate-100 rounded-lg font-bold text-xs text-slate-800"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                          アイコン
+                        </label>
+                        <div className="flex items-center gap-2">
+                          <span className="w-8 h-8 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-700 flex items-center justify-center shrink-0">
+                            {(() => {
+                              const previewKey = resolveGreetingIconKey(
+                                newGreetingIcon,
+                                newGreetingTitle,
+                                newGreetingRole,
+                                newGreetingName
+                              );
+                              return previewKey === 'none' ? (
+                                <span className="text-[10px] font-bold text-slate-400">無</span>
+                              ) : (
+                                renderGreetingIcon(previewKey, 'w-4 h-4')
+                              );
+                            })()}
+                          </span>
+                          <select
+                            value={newGreetingIcon}
+                            onChange={(e) => setNewGreetingIcon(e.target.value)}
+                            className="flex-1 min-w-0 p-2 bg-slate-100 rounded-lg font-bold text-xs text-slate-800"
+                          >
+                            {GREETING_ICON_OPTIONS.map((opt) => (
+                              <option key={opt.value} value={opt.value}>
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                          役職・所属補足（任意）
+                        </label>
+                        <input
+                          placeholder="空欄OK（例：校長 / 実行委員長）"
+                          value={newGreetingRole}
+                          onChange={(e) => setNewGreetingRole(e.target.value)}
+                          className="w-full p-2 bg-slate-100 rounded-lg font-bold text-xs text-slate-800"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                          氏名（任意）
+                        </label>
+                        <input
+                          placeholder="空欄OK（例：南高 太郎）"
+                          value={newGreetingName}
+                          onChange={(e) => setNewGreetingName(e.target.value)}
+                          className="w-full p-2 bg-slate-100 rounded-lg font-bold text-xs text-slate-800"
+                        />
+                      </div>
                     </div>
-                    <textarea
-                      required
-                      placeholder="メッセージ本文..."
-                      value={newGreetingMessage}
-                      onChange={(e) => setNewGreetingMessage(e.target.value)}
-                      rows={3}
-                      className="w-full p-2 bg-slate-100 rounded-lg font-medium text-xs"
-                    />
+
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        メッセージ本文（必須）
+                      </label>
+                      <textarea
+                        required
+                        placeholder="メッセージ本文を入力（改行も反映されます）"
+                        value={newGreetingMessage}
+                        onChange={(e) => setNewGreetingMessage(e.target.value)}
+                        rows={3}
+                        className="w-full p-2 bg-slate-100 rounded-lg font-medium text-xs text-slate-800"
+                      />
+                    </div>
+
                     <div className="flex justify-end gap-2">
                       <button
                         type="button"
                         onClick={() => setIsAddingGreeting(false)}
-                        className="px-3 py-1 bg-slate-200 text-slate-600 rounded-lg text-xs cursor-pointer"
+                        className="px-3 py-1.5 bg-slate-200 text-slate-600 rounded-lg text-xs font-bold cursor-pointer"
                       >
                         キャンセル
                       </button>
                       <button
                         type="submit"
-                        className="px-4 py-1 bg-theme text-white font-bold rounded-lg text-xs cursor-pointer"
+                        className="px-4 py-1.5 bg-theme text-white font-bold rounded-lg text-xs cursor-pointer"
                       >
                         追加する
                       </button>
@@ -5238,24 +5372,45 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                 <div className="space-y-2">
                   {(settings?.greetings || []).map((g) => {
                     const item = g as any;
-                    const roleText = item.roleTitle || item.authorRole || '';
-                    const isTeacher = /校長|教頭|先生|教諭|教員|顧問|事務/.test(roleText);
-                    const previewIcon =
-                      item.avatarIcon === 'none'
-                        ? ''
-                        : item.avatarIcon || (roleText ? (isTeacher ? '👨‍🏫' : '🧑‍🎓') : '🎓');
+                    const titleText = (item.title || '').trim();
+                    const roleText = (item.roleTitle || item.authorRole || '').trim();
+                    const authorName = (item.authorName || '').trim();
+                    const authorLabel = [roleText, authorName].filter(Boolean).join(' ');
+
+                    const iconKey = resolveGreetingIconKey(
+                      item.avatarIcon,
+                      titleText,
+                      roleText,
+                      authorName
+                    );
+                    const iconNode = renderGreetingIcon(iconKey, 'w-4 h-4');
 
                     return (
-                      <div key={g.id} className="p-3 bg-white rounded-xl flex items-start justify-between gap-3">
-                        <div className="min-w-0 space-y-1">
-                          <div className="font-black text-slate-800 flex items-center gap-2 flex-wrap">
-                            {previewIcon && <span>{previewIcon}</span>}
-                            <span>{g.title}</span>
-                            <span className="text-[10px] px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold">
-                              {roleText} {g.authorName}
+                      <div
+                        key={g.id}
+                        className="p-3 bg-white rounded-xl border border-slate-200/70 flex items-start justify-between gap-3"
+                      >
+                        <div className="min-w-0 flex items-start gap-2.5 flex-1">
+                          {iconNode && (
+                            <span className="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0 mt-0.5">
+                              {iconNode}
                             </span>
+                          )}
+                          <div className="min-w-0 flex-1 space-y-1">
+                            {(titleText || authorLabel) && (
+                              <div className="font-black text-slate-800 text-xs flex items-center gap-2 flex-wrap">
+                                <span>{titleText || authorLabel}</span>
+                                {titleText && authorLabel && (
+                                  <span className="text-[10px] px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold">
+                                    {authorLabel}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                            <p className="text-[11px] text-slate-600 font-medium line-clamp-2 whitespace-pre-wrap">
+                              {g.message}
+                            </p>
                           </div>
-                          <p className="text-[11px] text-slate-600 font-medium line-clamp-2">{g.message}</p>
                         </div>
 
                         {onUpdateSettings && (
@@ -5267,7 +5422,9 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                                   type="button"
                                   onClick={() => {
                                     onUpdateSettings({
-                                      greetings: (settings.greetings || []).filter((item) => item.id !== g.id)
+                                      greetings: (settings.greetings || []).filter(
+                                        (x) => x.id !== g.id
+                                      )
                                     });
                                     setConfirmingDeleteGreetingId(null);
                                   }}
@@ -5288,7 +5445,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                                 type="button"
                                 onClick={() => setConfirmingDeleteGreetingId(g.id)}
                                 className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded cursor-pointer"
-                                title="挨拶文を削除"
+                                title="メッセージを削除"
                               >
                                 <Trash2 className="w-4 h-4" />
                               </button>
