@@ -17,7 +17,9 @@ import {
   StampRallyStats,
   BoothCategory,
   FestivalSettings,
-  checkIsBanned
+  TriviaCard,
+  checkIsBanned,
+  isCongestionHidden
 } from '../types';
 import {
   X,
@@ -58,13 +60,10 @@ import {
   Building2,
   Leaf,
   Sparkles,
-  ShieldCheck,
   Music,
-  Megaphone,
   Info
 } from 'lucide-react';
 import { decorEmoji } from '../utils/themeColors';
-import { TriviaCard } from '../types';
 import { TriviaConsoleSection } from './TriviaConsoleSection';
 import { StaffUserConsoleSection } from './StaffUserConsoleSection';
 
@@ -316,59 +315,12 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   const [hasStamp, setHasStamp] = useState<boolean>(false);
   const [boothSaveSuccess, setBoothSaveSuccess] = useState<string>('');
 
-  {/* Edit Booth Basic Info (新規登録と項目統一：ブース名・団体名・配置場所) */}
-  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-    <div>
-      <label className="text-xs font-black text-slate-700">ブース名</label>
-      <input
-        type="text"
-        value={editBoothName}
-        onChange={(e) => setEditBoothName(e.target.value)}
-        placeholder="例: 戦慄の廃校舎〜呪われた理科室〜"
-        className="w-full p-2.5 bg-slate-100/80 rounded-xl text-xs sm:text-sm font-bold mt-1 focus:bg-white focus:ring-2 focus:ring-theme focus:outline-hidden"
-      />
-    </div>
-    <div>
-      <label className="text-xs font-black text-slate-700">
-        団体名（クラス・部活・有志名）
-      </label>
-      <input
-        type="text"
-        value={editBoothOrg}
-        onChange={(e) => setEditBoothOrg(e.target.value)}
-        placeholder="例: 3年C組"
-        className="w-full p-2.5 bg-slate-100/80 rounded-xl text-xs sm:text-sm font-bold mt-1 focus:bg-white focus:ring-2 focus:ring-theme focus:outline-hidden"
-      />
-    </div>
-    <div className="sm:col-span-2">
-      <label className="text-xs font-black text-slate-700">
-        配置場所（例: 本館 2F 201教室）
-      </label>
-      <input
-        type="text"
-        value={editBoothLocation}
-        onChange={(e) => {
-          const val = e.target.value;
-          setEditBoothLocation(val);
-          const resolved = resolveAutoPinFromLocation(val);
-          if (resolved) {
-            setPinFloor(resolved.floor);
-            setPinCoords(resolved.coords);
-          }
-        }}
-        placeholder="例: 本館 2F 201教室"
-        className="w-full p-2.5 bg-slate-100/80 rounded-xl text-xs sm:text-sm font-bold mt-1 focus:bg-white focus:ring-2 focus:ring-theme focus:outline-hidden"
-      />
-    </div>
-  </div>
-
-
-  // Edit Booth Basic Info (新規登録と項目を統一)
+  // Edit Booth Basic Info
   const [editBoothName, setEditBoothName] = useState('');
   const [editBoothOrg, setEditBoothOrg] = useState('');
   const [editBoothLocation, setEditBoothLocation] = useState('');
 
-  // Admin New Booth Creation (編集フォームと全項目統一)
+  // Admin New Booth Creation
   const newFileInputRef = useRef<HTMLInputElement>(null);
   const [isCreatingBooth, setIsCreatingBooth] = useState(false);
   const [newBoothName, setNewBoothName] = useState('');
@@ -386,7 +338,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   const [newBoothMenuItems, setNewBoothMenuItems] = useState<MenuItem[]>([]);
   const [isAddingNewBoothMenu, setIsAddingNewBoothMenu] = useState(false);
 
-  // Menu Item creation inside booth (編集フォーム用)
+  // Menu Item creation inside booth
   const [instagramUrl, setInstagramUrl] = useState('');
   const [twitterUrl, setTwitterUrl] = useState('');
   const [websiteUrl, setWebsiteUrl] = useState('');
@@ -618,11 +570,19 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
       ? booths.find((b) => b.id === (currentUser.assignedBoothId || selectedBoothId))
       : booths.find((b) => b.id === selectedBoothId) || booths[0];
 
+  const isEditingVending = isCongestionHidden({
+    ...(currentBooth || {}),
+    category: editBoothCategory
+  } as Booth);
+  const isCreatingVending = isCongestionHidden({
+    category: newBoothCategory
+  } as Booth);
+
   const currentStageEvent =
     currentUser?.role === 'stage_staff'
       ? timeline.find((t) => t.id === (currentUser.assignedStageEventId || selectedStageEventId))
       : timeline.find((t) => t.id === selectedStageEventId) || timeline[0];
-  
+
   // モーダルが開かれるたびに、呼び出し元の指定タブ・対象団体へ切り替えて自動スクロール
   useEffect(() => {
     if (!isOpen || !currentUser) return;
@@ -636,7 +596,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
       }, 120);
     };
 
-    // 1. 権限に応じた固定タブ（ブース担当・ステージ担当）
     if (currentUser.role === 'booth_staff') {
       setActiveTab('booth');
       setIsCreatingBooth(false);
@@ -677,7 +636,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
       return;
     }
 
-    // 2. 運営（admin）の場合：指定タブへ切り替えて該当団体・公演へ自動スクロール
     if (currentUser.role === 'admin') {
       const nextTab: StaffConsoleTab =
         initialTab ||
@@ -732,8 +690,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     currentUser?.assignedBoothId,
     currentUser?.assignedStageEventId
   ]);
-  
-  
+
   // Map Pin Picker states
   const [pinFloor, setPinFloor] = useState<number>(currentBooth?.floor || 1);
   const [pinCoords, setPinCoords] = useState<{ x: number; y: number } | undefined>(
@@ -786,7 +743,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   useEffect(() => {
     if (!currentBooth) return;
     setEditBoothName(currentBooth.name || '');
-    setEditBoothOrg(currentBooth.organization || '');
+    setEditBoothOrg(isCongestionHidden(currentBooth) ? '' : (currentBooth.organization || ''));
     setEditBoothLocation(currentBooth.locationName || '');
     setCongestion(currentBooth.congestion);
     setStatusMessage(currentBooth.statusMessage || '');
@@ -907,14 +864,18 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     const ig = instagramUrl.trim();
     const tw = twitterUrl.trim();
     const web = websiteUrl.trim();
+    const savingVending = isCongestionHidden({
+      ...currentBooth,
+      category: editBoothCategory
+    } as Booth);
 
     onUpdateBooth(currentBooth.id, {
       name: editBoothName.trim() || currentBooth.name,
-      organization: editBoothOrg.trim() || currentBooth.organization,
+      organization: savingVending ? '' : (editBoothOrg.trim() || currentBooth.organization),
       locationName: editBoothLocation.trim() || currentBooth.locationName,
       category: editBoothCategory,
-      congestion,
-      statusMessage: statusMessage.trim() || '混雑状況を更新しました',
+      congestion: savingVending ? currentBooth.congestion : congestion,
+      statusMessage: statusMessage.trim() || (savingVending ? '' : '混雑状況を更新しました'),
       description: descriptionText.trim(),
       menuOrHighlights: parsedHighlights,
       menuItems,
@@ -933,7 +894,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
           : undefined
     });
 
-    setBoothSaveSuccess('ブース情報を保存・反映しました');
+    setBoothSaveSuccess(savingVending ? '自動販売機情報を保存・反映しました' : 'ブース情報を保存・反映しました');
     setTimeout(() => setBoothSaveSuccess(''), 2500);
   };
 
@@ -985,7 +946,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     setIsAddingMenu(false);
   };
 
-  // 新規ブース用のメニュー追加・完売切替・削除
   const handleAddNewBoothMenuItem = () => {
     if (!newMenuName.trim()) return;
     const parsedAllergens = newMenuAllergensText
@@ -1099,7 +1059,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     }
   };
 
-  // 新規ブース用のロゴ貼り付け・アップロード
   const handlePasteNewBoothLogo = async () => {
     try {
       const items = await navigator.clipboard.read();
@@ -1139,11 +1098,14 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     const ig = newBoothInstagramUrl.trim();
     const tw = newBoothTwitterUrl.trim();
     const web = newBoothWebsiteUrl.trim();
+    const creatingVending = isCongestionHidden({
+      category: newBoothCategory
+    } as Booth);
 
     const newBooth: Booth = {
       id: `booth-${Date.now()}`,
       name: newBoothName.trim(),
-      organization: newBoothOrg.trim() || '有志団体',
+      organization: creatingVending ? '' : (newBoothOrg.trim() || '有志団体'),
       category: newBoothCategory,
       buildingId: 'building-1',
       floor: newBoothFloor,
@@ -1156,9 +1118,11 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
         .filter(Boolean),
       menuItems: newBoothMenuItems,
       logoUrl: newBoothLogoUrl || undefined,
-      logoIcon: '🎪',
-      congestion: newBoothCongestion,
-      statusMessage: newBoothStatusMessage.trim() || 'オープンしました！ぜひお越しください！',
+      logoIcon: creatingVending ? '🥤' : '🎪',
+      congestion: creatingVending ? 'vacant' : newBoothCongestion,
+      statusMessage:
+        newBoothStatusMessage.trim() ||
+        (creatingVending ? '' : 'オープンしました！ぜひお越しください！'),
       lastUpdated: new Date().toLocaleTimeString('ja-JP', {
         hour: '2-digit',
         minute: '2-digit'
@@ -1198,7 +1162,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     setIsAddingNewBoothMenu(false);
     resetMenuDraft();
     setIsCreatingBooth(false);
-    setBoothSaveSuccess('新規ブースを登録しました');
+    setBoothSaveSuccess(creatingVending ? '新規自動販売機を登録しました' : '新規ブースを登録しました');
     setTimeout(() => setBoothSaveSuccess(''), 2500);
   };
 
@@ -1334,7 +1298,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
         </div>
 
         <div className="relative bg-slate-900 rounded-xl p-1.5 overflow-hidden">
-          {/* Picker Zoom Controls */}
           <div className="absolute top-3 right-3 z-20 flex items-center gap-1 bg-slate-800/90 backdrop-blur-xs p-1 rounded-lg text-white text-xs font-bold">
             <button
               type="button"
@@ -1732,7 +1695,9 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
       ? '南高祭運営委員会'
       : currentUser.role === 'booth_staff'
       ? currentBooth
-        ? `${currentBooth.organization}「${currentBooth.name}」`
+        ? currentBooth.organization
+          ? `${currentBooth.organization}「${currentBooth.name}」`
+          : currentBooth.name
         : currentUser.displayName
       : currentUser.role === 'stage_staff'
       ? currentStageEvent
@@ -1755,7 +1720,9 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
         currentBooth?.id,
         currentBooth?.organization,
         currentBooth?.name,
-        currentBooth ? `${currentBooth.organization}「${currentBooth.name}」` : undefined
+        currentBooth?.organization
+          ? `${currentBooth.organization}「${currentBooth.name}」`
+          : undefined
       ].filter(Boolean) as string[];
 
       if (rawBanned) {
@@ -1882,7 +1849,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     setTimeout(() => setAnnSuccess(''), 2500);
   };
 
-  // ブースの投稿制限レコード取得（ID・団体名・ブース名すべてに対応）
   const getBoothBanRecord = (booth?: Booth) => {
     if (!booth) return null;
     const rawBanned = settings?.moderation?.bannedAuthors;
@@ -1892,8 +1858,8 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
       booth.id,
       booth.organization,
       booth.name,
-      `${booth.organization}「${booth.name}」`
-    ].filter(Boolean);
+      booth.organization ? `${booth.organization}「${booth.name}」` : undefined
+    ].filter(Boolean) as string[];
 
     if (Array.isArray(rawBanned)) {
       const matched = candidateKeys.find((k) => rawBanned.includes(k));
@@ -2085,7 +2051,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                 <div className="flex items-center justify-between gap-2">
                   <label className="text-xs font-black text-slate-700 flex items-center gap-1.5 whitespace-nowrap">
                     <Store className="w-4 h-4 text-theme shrink-0" />
-                    <span>対象ブース</span>
+                    <span>対象ブース・施設</span>
                   </label>
                   {currentUser.role === 'admin' && !isDirectBoothEdit && (
                     <button
@@ -2098,7 +2064,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                       className="px-2.5 py-1 bg-slate-900 text-white hover:bg-slate-800 rounded-lg text-xs font-bold flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5 shrink-0" />
-                      <span>新規ブース追加</span>
+                      <span>新規ブース・自販機追加</span>
                     </button>
                   )}
                 </div>
@@ -2109,19 +2075,23 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     onChange={(e) => setSelectedBoothId(e.target.value)}
                     className="w-full p-2.5 bg-white rounded-xl text-xs sm:text-sm font-bold text-slate-800 shadow-2xs"
                   >
-                    {booths.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}（{b.organization} / {b.locationName}）
-                      </option>
-                    ))}
+                    {booths.map((b) => {
+                      const meta = [b.organization, b.locationName].filter(Boolean).join(' / ');
+                      return (
+                        <option key={b.id} value={b.id}>
+                          {b.name}{meta ? `（${meta}）` : ''}
+                        </option>
+                      );
+                    })}
                   </select>
                 ) : (
                   <div className="px-3 py-2 bg-white rounded-xl text-xs sm:text-sm font-black text-slate-900 shadow-2xs">
-                    [{currentBooth?.organization}] {currentBooth?.name} ({currentBooth?.locationName})
+                    {currentBooth?.organization ? `[${currentBooth.organization}] ` : ''}
+                    {currentBooth?.name}
+                    {currentBooth?.locationName ? ` (${currentBooth.locationName})` : ''}
                   </div>
                 )}
 
-                {/* Moderation restriction indicator */}
                 {currentBooth && (
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-2 border-t border-slate-200/70 text-xs">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -2160,7 +2130,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                 )}
               </div>
 
-              {/* New Booth Form for Admin (編集フォームと全項目・UI統一) */}
+              {/* New Booth Form for Admin */}
               {isCreatingBooth && currentUser.role === 'admin' && (
                 <form
                   onSubmit={handleCreateBooth}
@@ -2168,33 +2138,73 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                 >
                   <div className="font-black text-xs sm:text-sm text-amber-900 flex items-center gap-1.5">
                     <Plus className="w-4 h-4" />
-                    <span>新規出展団体（ブース）登録</span>
+                    <span>新規出展団体（ブース）・自動販売機 登録</span>
+                  </div>
+
+                  {/* 企画ジャンル */}
+                  <div className="space-y-1">
+                    <label className="text-xs font-black text-slate-700">
+                      企画ジャンル（パンフレット表記）
+                    </label>
+                    <select
+                      value={newBoothCategory}
+                      onChange={(e) => {
+                        const nextCat = e.target.value as BoothCategory;
+                        setNewBoothCategory(nextCat);
+                        if (isCongestionHidden({ category: nextCat } as Booth)) {
+                          setNewBoothOrg('');
+                          if (newBoothStatusMessage === 'オープンしました！ぜひお越しください！') {
+                            setNewBoothStatusMessage('');
+                          }
+                        }
+                      }}
+                      className="w-full p-2.5 bg-white rounded-xl text-xs sm:text-sm font-bold text-slate-800 focus:ring-2 focus:ring-theme focus:outline-hidden"
+                    >
+                      <option value="屋台">{decorEmoji('🍳', showEmoji)}屋台</option>
+                      <option value="クラブ">{decorEmoji('🎨', showEmoji)}クラブ</option>
+                      <option value="有志団体">{decorEmoji('✨', showEmoji)}有志団体</option>
+                      <option value="飲食店">{decorEmoji('☕', showEmoji)}飲食店</option>
+                      <option value="縁日">{decorEmoji('🎯', showEmoji)}縁日</option>
+                      <option value="お化け屋敷">{decorEmoji('👻', showEmoji)}お化け屋敷</option>
+                      <option value="アトラクション">{decorEmoji('🎪', showEmoji)}アトラクション</option>
+                      <option value="カジノ">{decorEmoji('♠️', showEmoji)}カジノ</option>
+                      <option value="脱出ゲーム">{decorEmoji('🧪', showEmoji)}脱出ゲーム</option>
+                      <option value="自動販売機">{decorEmoji('🥤', showEmoji)}自動販売機</option>
+                    </select>
                   </div>
 
                   {/* ブース名・団体名・配置場所 */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <div>
-                      <label className="text-xs font-black text-slate-700">ブース名（必須）</label>
+                    <div className={isCreatingVending ? 'sm:col-span-2' : ''}>
+                      <label className="text-xs font-black text-slate-700">
+                        {isCreatingVending ? '名称（必須）' : 'ブース名（必須）'}
+                      </label>
                       <input
                         required
-                        placeholder="例: 戦慄の廃校舎〜呪われた理科室〜"
+                        placeholder={
+                          isCreatingVending
+                            ? '例: 本館1F 自動販売機（飲料）'
+                            : '例: 戦慄の廃校舎〜呪われた理科室〜'
+                        }
                         value={newBoothName}
                         onChange={(e) => setNewBoothName(e.target.value)}
                         className="w-full p-2.5 bg-white rounded-xl text-xs sm:text-sm font-bold mt-1 focus:ring-2 focus:ring-theme focus:outline-hidden"
                       />
                     </div>
-                    <div>
-                      <label className="text-xs font-black text-slate-700">
-                        団体名（クラス・部活・有志名・必須）
-                      </label>
-                      <input
-                        required
-                        placeholder="例: 3年C組"
-                        value={newBoothOrg}
-                        onChange={(e) => setNewBoothOrg(e.target.value)}
-                        className="w-full p-2.5 bg-white rounded-xl text-xs sm:text-sm font-bold mt-1 focus:ring-2 focus:ring-theme focus:outline-hidden"
-                      />
-                    </div>
+                    {!isCreatingVending && (
+                      <div>
+                        <label className="text-xs font-black text-slate-700">
+                          団体名（クラス・部活・有志名・必須）
+                        </label>
+                        <input
+                          required
+                          placeholder="例: 3年C組"
+                          value={newBoothOrg}
+                          onChange={(e) => setNewBoothOrg(e.target.value)}
+                          className="w-full p-2.5 bg-white rounded-xl text-xs sm:text-sm font-bold mt-1 focus:ring-2 focus:ring-theme focus:outline-hidden"
+                        />
+                      </div>
+                    )}
                     <div className="sm:col-span-2">
                       <label className="text-xs font-black text-slate-700">
                         配置場所（例: 本館 2F 201教室）
@@ -2217,76 +2227,68 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                   </div>
 
                   {/* 初期混雑状況 */}
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-black text-slate-700">混雑状況（初期値）</label>
-                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 text-xs font-bold">
-                      {[
-                        { id: 'vacant', emoji: '🟢', dot: 'bg-emerald-500', label: '空いている', color: 'text-emerald-800 bg-emerald-50' },
-                        { id: 'moderate', emoji: '🟡', dot: 'bg-amber-400', label: 'やや混雑', color: 'text-amber-900 bg-amber-50' },
-                        { id: 'crowded', emoji: '🟠', dot: 'bg-orange-500', label: '混雑中', color: 'text-orange-900 bg-orange-50' },
-                        { id: 'very_crowded', emoji: '🔴', dot: 'bg-rose-500', label: '大行列', color: 'text-rose-900 bg-rose-50' },
-                        { id: 'sold_out', emoji: '🟣', dot: 'bg-purple-500', label: '完売 / 終了', color: 'text-purple-900 bg-purple-50' }
-                      ].map((level) => (
-                        <button
-                          key={level.id}
-                          type="button"
-                          onClick={() => setNewBoothCongestion(level.id as CongestionLevel)}
-                          className={`p-2.5 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${level.color} ${
-                            newBoothCongestion === level.id
-                              ? 'ring-2 ring-slate-800 font-black shadow-xs'
-                              : 'opacity-70 hover:opacity-100'
-                          }`}
-                        >
-                          {showEmoji ? (
-                            <span>{level.emoji}</span>
-                          ) : (
-                            <span className={`w-2 h-2 rounded-full ${level.dot}`} />
-                          )}
-                          <span>{level.label}</span>
-                        </button>
-                      ))}
+                  {isCreatingVending ? (
+                    <div className="p-2.5 bg-white/80 rounded-xl text-[11px] font-bold text-slate-600">
+                      自動販売機のため、団体名・混雑状況は自動で非表示になります。
                     </div>
-                  </div>
+                  ) : (
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-black text-slate-700">混雑状況（初期値）</label>
+                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 text-xs font-bold">
+                        {[
+                          { id: 'vacant', emoji: '🟢', dot: 'bg-emerald-500', label: '空いている', color: 'text-emerald-800 bg-emerald-50' },
+                          { id: 'moderate', emoji: '🟡', dot: 'bg-amber-400', label: 'やや混雑', color: 'text-amber-900 bg-amber-50' },
+                          { id: 'crowded', emoji: '🟠', dot: 'bg-orange-500', label: '混雑中', color: 'text-orange-900 bg-orange-50' },
+                          { id: 'very_crowded', emoji: '🔴', dot: 'bg-rose-500', label: '大行列', color: 'text-rose-900 bg-rose-50' },
+                          { id: 'sold_out', emoji: '🟣', dot: 'bg-purple-500', label: '完売 / 終了', color: 'text-purple-900 bg-purple-50' }
+                        ].map((level) => (
+                          <button
+                            key={level.id}
+                            type="button"
+                            onClick={() => setNewBoothCongestion(level.id as CongestionLevel)}
+                            className={`p-2.5 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${level.color} ${
+                              newBoothCongestion === level.id
+                                ? 'ring-2 ring-slate-800 font-black shadow-xs'
+                                : 'opacity-70 hover:opacity-100'
+                            }`}
+                          >
+                            {showEmoji ? (
+                              <span>{level.emoji}</span>
+                            ) : (
+                              <span className={`w-2 h-2 rounded-full ${level.dot}`} />
+                            )}
+                            <span>{level.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
-                  {/* 来場者へのお知らせ・状況一言 */}
+                  {/* 来場者へのお知らせ・案内メモ */}
                   <div>
                     <label className="text-xs font-black text-slate-700">
-                      来場者へのお知らせ・状況一言（任意）
+                      {isCreatingVending
+                        ? '案内メモ（任意・決済方法や取扱商品など）'
+                        : '来場者へのお知らせ・状況一言（任意）'}
                     </label>
                     <input
                       type="text"
                       value={newBoothStatusMessage}
                       onChange={(e) => setNewBoothStatusMessage(e.target.value)}
-                      placeholder="例: オープンしました！ぜひお越しください！"
+                      placeholder={
+                        isCreatingVending
+                          ? '例: 現金・交通系IC対応 / 飲料・軽食'
+                          : '例: オープンしました！ぜひお越しください！'
+                      }
                       className="w-full p-2.5 bg-white rounded-xl text-xs sm:text-sm font-bold mt-1 focus:ring-2 focus:ring-theme focus:outline-hidden"
                     />
                   </div>
 
-                  {/* 企画ジャンル */}
-                  <div className="space-y-1">
-                    <label className="text-xs font-black text-slate-700">
-                      企画ジャンル（パンフレット表記）
-                    </label>
-                    <select
-                      value={newBoothCategory}
-                      onChange={(e) => setNewBoothCategory(e.target.value as BoothCategory)}
-                      className="w-full p-2.5 bg-white rounded-xl text-xs sm:text-sm font-bold text-slate-800 focus:ring-2 focus:ring-theme focus:outline-hidden"
-                    >
-                      <option value="屋台">{decorEmoji('🍳', showEmoji)}屋台</option>
-                      <option value="クラブ">{decorEmoji('🎨', showEmoji)}クラブ</option>
-                      <option value="有志団体">{decorEmoji('✨', showEmoji)}有志団体</option>
-                      <option value="飲食店">{decorEmoji('☕', showEmoji)}飲食店</option>
-                      <option value="縁日">{decorEmoji('🎯', showEmoji)}縁日</option>
-                      <option value="お化け屋敷">{decorEmoji('👻', showEmoji)}お化け屋敷</option>
-                      <option value="アトラクション">{decorEmoji('🎪', showEmoji)}アトラクション</option>
-                      <option value="カジノ">{decorEmoji('♠️', showEmoji)}カジノ</option>
-                      <option value="脱出ゲーム">{decorEmoji('🧪', showEmoji)}脱出ゲーム</option>
-                    </select>
-                  </div>
-
                   {/* 企画紹介・説明文 */}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-black text-slate-700">企画紹介・説明文</label>
+                    <label className="text-xs font-black text-slate-700">
+                      {isCreatingVending ? '施設紹介・説明文' : '企画紹介・説明文'}
+                    </label>
                     <textarea
                       rows={2}
                       value={newBoothDesc}
@@ -2309,7 +2311,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     />
                   </div>
 
-                  {/* 校内マップ上のピン位置 */}
                   {renderPinPickerMap(
                     newBoothFloor,
                     setNewBoothFloor,
@@ -2329,7 +2330,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                         {newBoothLogoUrl ? (
                           <img src={newBoothLogoUrl} alt="Logo" className="w-full h-full object-contain" />
                         ) : (
-                          <span className="text-2xl">🎪</span>
+                          <span className="text-2xl">{isCreatingVending ? '🥤' : '🎪'}</span>
                         )}
                       </div>
                       <div className="space-y-1.5 text-xs">
@@ -2608,7 +2609,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                       type="submit"
                       className="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-black rounded-xl shadow-xs cursor-pointer"
                     >
-                      ブースを登録
+                      {isCreatingVending ? '自動販売機を登録' : 'ブースを登録'}
                     </button>
                   </div>
                 </form>
@@ -2620,17 +2621,19 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                   <div>
                     <p className="text-xs font-black text-purple-900">全体公開終了・一括ステータス変更</p>
                     <p className="text-[11px] font-bold text-purple-700">
-                      全団体のステータスを「完売 / 終了」に一括変更します
+                      全団体のステータスを「完売 / 終了」に一括変更します（自動販売機は対象外）
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => {
-                      if (window.confirm('全団体のステータスを一括で「完売 / 終了」に変更しますか？')) {
+                      if (window.confirm('全団体のステータスを一括で「完売 / 終了」に変更しますか？（自動販売機は除外されます）')) {
                         onCloseAllBooths();
-                        setCongestion('sold_out');
-                        setStatusMessage('本日の一般公開は終了しました');
-                        setBoothSaveSuccess('全団体を一括で「完売 / 終了」に更新しました');
+                        if (!isEditingVending) {
+                          setCongestion('sold_out');
+                          setStatusMessage('本日の一般公開は終了しました');
+                        }
+                        setBoothSaveSuccess('全団体を一括で「完売 / 終了」に更新しました（自動販売機は除外）');
                         setTimeout(() => setBoothSaveSuccess(''), 3000);
                       }
                     }}
@@ -2643,28 +2646,64 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
 
               {/* Edit Booth Basic Info */}
               <div id="staff-booth-editor" className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div>
-                  <label className="text-xs font-black text-slate-700">ブース名</label>
+                <div className="sm:col-span-2 space-y-1">
+                  <label className="text-xs font-black text-slate-700">
+                    企画ジャンル（パンフレット表記）
+                  </label>
+                  <select
+                    value={editBoothCategory}
+                    onChange={(e) => {
+                      const nextCat = e.target.value as BoothCategory;
+                      setEditBoothCategory(nextCat);
+                      if (isCongestionHidden({ category: nextCat } as Booth)) {
+                        setEditBoothOrg('');
+                      }
+                    }}
+                    className="w-full p-2.5 bg-slate-100/80 rounded-xl text-xs sm:text-sm font-bold text-slate-800 focus:bg-white focus:ring-2 focus:ring-theme focus:outline-hidden"
+                  >
+                    <option value="屋台">{decorEmoji('🍳', showEmoji)}屋台</option>
+                    <option value="クラブ">{decorEmoji('🎨', showEmoji)}クラブ</option>
+                    <option value="有志団体">{decorEmoji('✨', showEmoji)}有志団体</option>
+                    <option value="飲食店">{decorEmoji('☕', showEmoji)}飲食店</option>
+                    <option value="縁日">{decorEmoji('🎯', showEmoji)}縁日</option>
+                    <option value="お化け屋敷">{decorEmoji('👻', showEmoji)}お化け屋敷</option>
+                    <option value="アトラクション">{decorEmoji('🎪', showEmoji)}アトラクション</option>
+                    <option value="カジノ">{decorEmoji('♠️', showEmoji)}カジノ</option>
+                    <option value="脱出ゲーム">{decorEmoji('🧪', showEmoji)}脱出ゲーム</option>
+                    <option value="自動販売機">{decorEmoji('🥤', showEmoji)}自動販売機</option>
+                  </select>
+                </div>
+
+                <div className={isEditingVending ? 'sm:col-span-2' : ''}>
+                  <label className="text-xs font-black text-slate-700">
+                    {isEditingVending ? '名称' : 'ブース名'}
+                  </label>
                   <input
                     type="text"
                     value={editBoothName}
                     onChange={(e) => setEditBoothName(e.target.value)}
-                    placeholder="例: 戦慄の廃校舎〜呪われた理科室〜"
+                    placeholder={
+                      isEditingVending
+                        ? '例: 本館1F 自動販売機（飲料）'
+                        : '例: 戦慄の廃校舎〜呪われた理科室〜'
+                    }
                     className="w-full p-2.5 bg-slate-100/80 rounded-xl text-xs sm:text-sm font-bold mt-1 focus:bg-white focus:ring-2 focus:ring-theme focus:outline-hidden"
                   />
                 </div>
-                <div>
-                  <label className="text-xs font-black text-slate-700">
-                    団体名（クラス・部活・有志名）
-                  </label>
-                  <input
-                    type="text"
-                    value={editBoothOrg}
-                    onChange={(e) => setEditBoothOrg(e.target.value)}
-                    placeholder="例: 3年C組"
-                    className="w-full p-2.5 bg-slate-100/80 rounded-xl text-xs sm:text-sm font-bold mt-1 focus:bg-white focus:ring-2 focus:ring-theme focus:outline-hidden"
-                  />
-                </div>
+                {!isEditingVending && (
+                  <div>
+                    <label className="text-xs font-black text-slate-700">
+                      団体名（クラス・部活・有志名）
+                    </label>
+                    <input
+                      type="text"
+                      value={editBoothOrg}
+                      onChange={(e) => setEditBoothOrg(e.target.value)}
+                      placeholder="例: 3年C組"
+                      className="w-full p-2.5 bg-slate-100/80 rounded-xl text-xs sm:text-sm font-bold mt-1 focus:bg-white focus:ring-2 focus:ring-theme focus:outline-hidden"
+                    />
+                  </div>
+                )}
                 <div className="sm:col-span-2">
                   <label className="text-xs font-black text-slate-700">
                     配置場所（例: 本館 2F 201教室）
@@ -2688,81 +2727,72 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
               </div>
 
               {/* Congestion Level Selector */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-black text-slate-700">混雑状況（リアルタイム反映）</label>
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 text-xs font-bold">
-                  {[
-                    { id: 'vacant', emoji: '🟢', dot: 'bg-emerald-500', label: '空いている', color: 'text-emerald-800 bg-emerald-50' },
-                    { id: 'moderate', emoji: '🟡', dot: 'bg-amber-400', label: 'やや混雑', color: 'text-amber-900 bg-amber-50' },
-                    { id: 'crowded', emoji: '🟠', dot: 'bg-orange-500', label: '混雑中', color: 'text-orange-900 bg-orange-50' },
-                    { id: 'very_crowded', emoji: '🔴', dot: 'bg-rose-500', label: '大行列', color: 'text-rose-900 bg-rose-50' },
-                    { id: 'sold_out', emoji: '🟣', dot: 'bg-purple-500', label: '完売 / 終了', color: 'text-purple-900 bg-purple-50' }
-                  ].map((level) => (
-                    <button
-                      key={level.id}
-                      type="button"
-                      onClick={() => {
-                        if (!currentBooth) return;
-                        const nextCongestion = level.id as CongestionLevel;
-                        setCongestion(nextCongestion);
-                        onUpdateBooth(currentBooth.id, { congestion: nextCongestion });
-                        setBoothSaveSuccess(`混雑状況を「${level.label}」に即時反映しました`);
-                        setTimeout(() => setBoothSaveSuccess(''), 2000);
-                      }}
-                      className={`p-2.5 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${level.color} ${
-                        congestion === level.id ? 'ring-2 ring-slate-800 font-black shadow-xs' : 'opacity-70 hover:opacity-100'
-                      }`}
-                    >
-                      {showEmoji ? (
-                        <span>{level.emoji}</span>
-                      ) : (
-                        <span className={`w-2 h-2 rounded-full ${level.dot}`} />
-                      )}
-                      <span>{level.label}</span>
-                    </button>
-                  ))}
+              {isEditingVending ? (
+                <div className="p-2.5 bg-slate-100/80 rounded-xl text-[11px] font-bold text-slate-600">
+                  自動販売機のため、団体名・混雑状況は自動で非表示になります。
                 </div>
-              </div>
+              ) : (
+                <div className="space-y-1.5">
+                  <label className="text-xs font-black text-slate-700">混雑状況（リアルタイム反映）</label>
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 text-xs font-bold">
+                    {[
+                      { id: 'vacant', emoji: '🟢', dot: 'bg-emerald-500', label: '空いている', color: 'text-emerald-800 bg-emerald-50' },
+                      { id: 'moderate', emoji: '🟡', dot: 'bg-amber-400', label: 'やや混雑', color: 'text-amber-900 bg-amber-50' },
+                      { id: 'crowded', emoji: '🟠', dot: 'bg-orange-500', label: '混雑中', color: 'text-orange-900 bg-orange-50' },
+                      { id: 'very_crowded', emoji: '🔴', dot: 'bg-rose-500', label: '大行列', color: 'text-rose-900 bg-rose-50' },
+                      { id: 'sold_out', emoji: '🟣', dot: 'bg-purple-500', label: '完売 / 終了', color: 'text-purple-900 bg-purple-50' }
+                    ].map((level) => (
+                      <button
+                        key={level.id}
+                        type="button"
+                        onClick={() => {
+                          if (!currentBooth) return;
+                          const nextCongestion = level.id as CongestionLevel;
+                          setCongestion(nextCongestion);
+                          onUpdateBooth(currentBooth.id, { congestion: nextCongestion });
+                          setBoothSaveSuccess(`混雑状況を「${level.label}」に即時反映しました`);
+                          setTimeout(() => setBoothSaveSuccess(''), 2000);
+                        }}
+                        className={`p-2.5 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${level.color} ${
+                          congestion === level.id ? 'ring-2 ring-slate-800 font-black shadow-xs' : 'opacity-70 hover:opacity-100'
+                        }`}
+                      >
+                        {showEmoji ? (
+                          <span>{level.emoji}</span>
+                        ) : (
+                          <span className={`w-2 h-2 rounded-full ${level.dot}`} />
+                        )}
+                        <span>{level.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* Status Message */}
               <div>
                 <label className="text-xs font-black text-slate-700">
-                  来場者へのお知らせ・状況一言（任意）
+                  {isEditingVending
+                    ? '案内メモ（任意・決済方法や取扱商品など）'
+                    : '来場者へのお知らせ・状況一言（任意）'}
                 </label>
                 <input
                   type="text"
                   value={statusMessage}
                   onChange={(e) => setStatusMessage(e.target.value)}
-                  placeholder="例: 只今焼き立てをご提供中！残りわずかです"
+                  placeholder={
+                    isEditingVending
+                      ? '例: 現金・交通系IC対応 / 飲料・軽食'
+                      : '例: 只今焼き立てをご提供中！残りわずかです'
+                  }
                   className="w-full p-2.5 bg-slate-100/80 rounded-xl text-xs sm:text-sm font-bold mt-1 focus:bg-white focus:ring-2 focus:ring-theme focus:outline-hidden"
                 />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-black text-slate-700">
-                  企画ジャンル（パンフレット表記）
-                </label>
-                <select
-                  value={editBoothCategory}
-                  onChange={(e) => setEditBoothCategory(e.target.value as BoothCategory)}
-                  className="w-full p-2.5 bg-slate-100/80 rounded-xl text-xs sm:text-sm font-bold text-slate-800 focus:bg-white focus:ring-2 focus:ring-theme focus:outline-hidden"
-                >
-                  <option value="屋台">{decorEmoji('🍳', showEmoji)}屋台</option>
-                  <option value="クラブ">{decorEmoji('🎨', showEmoji)}クラブ</option>
-                  <option value="有志団体">{decorEmoji('✨', showEmoji)}有志団体</option>
-                  <option value="飲食店">{decorEmoji('☕', showEmoji)}飲食店</option>
-                  <option value="縁日">{decorEmoji('🎯', showEmoji)}縁日</option>
-                  <option value="お化け屋敷">{decorEmoji('👻', showEmoji)}お化け屋敷</option>
-                  <option value="アトラクション">{decorEmoji('🎪', showEmoji)}アトラクション</option>
-                  <option value="カジノ">{decorEmoji('♠️', showEmoji)}カジノ</option>
-                  <option value="脱出ゲーム">{decorEmoji('🧪', showEmoji)}脱出ゲーム</option>
-                </select>
               </div>
 
               {/* Booth Description */}
               <div className="space-y-1.5">
                 <label className="text-xs font-black text-slate-700">
-                  企画紹介・説明文
+                  {isEditingVending ? '施設紹介・説明文' : '企画紹介・説明文'}
                 </label>
                 <textarea
                   rows={2}
@@ -2809,7 +2839,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     {logoUrl ? (
                       <img src={logoUrl} alt="Logo" className="w-full h-full object-contain" />
                     ) : (
-                      <span className="text-2xl">{logoIcon || '🎪'}</span>
+                      <span className="text-2xl">{isEditingVending ? '🥤' : (logoIcon || '🎪')}</span>
                     )}
                   </div>
                   <div className="space-y-1.5 text-xs">
@@ -3216,12 +3246,12 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                   onClick={handleSaveBooth}
                   className="px-6 py-2.5 bg-theme hover:bg-theme-dark text-white text-xs sm:text-sm font-black rounded-xl shadow-xs transition-all active:scale-95 cursor-pointer"
                 >
-                  ブース情報を保存・反映
+                  {isEditingVending ? '自動販売機情報を保存・反映' : 'ブース情報を保存・反映'}
                 </button>
               </div>
             </div>
           )}
-          
+
           {/* ================= TAB: STAGE MANAGEMENT & OPERATIONS DASHBOARD ================= */}
           {activeTab === 'schedule' &&
             (currentUser.role === 'admin' || currentUser.role === 'stage_staff') &&
@@ -3323,7 +3353,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     </div>
                   )}
 
-                  {/* Stage Dashboard Header & Controls */}
                   <div className="p-4 bg-slate-900 text-white rounded-2xl space-y-3 shadow-md">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
@@ -3352,10 +3381,8 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                       )}
                     </div>
 
-                    {/* Day & Venue Filter Tabs */}
                     {currentUser.role === 'admin' && (
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs">
-                        {/* Day Filter */}
                         <div className="flex items-center gap-1 bg-slate-800 p-1 rounded-xl">
                           <button
                             type="button"
@@ -3381,7 +3408,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                           </button>
                         </div>
 
-                        {/* Venue Filter */}
                         <div className="flex items-center gap-1 bg-slate-800 p-1 rounded-xl overflow-x-auto">
                           {(
                             [
@@ -3416,7 +3442,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     )}
                   </div>
 
-                  {/* Venue Operation Mode Control Cards - Admin Only */}
                   {currentUser.role === 'admin' && (
                     <div className="space-y-2.5">
                       {[
@@ -3474,7 +3499,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                                 </div>
                               </div>
 
-                              {/* Mode Toggle Buttons */}
                               <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-auto">
                                 <button
                                   type="button"
@@ -3535,7 +3559,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     </div>
                   )}
 
-                  {/* Admin New Stage Form */}
                   {isCreatingStageEvent && currentUser.role === 'admin' && (
                     <form
                       onSubmit={handleCreateStageEvent}
@@ -3733,7 +3756,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     </form>
                   )}
 
-                  {/* Performances List with One-Touch Operation Buttons */}
                   <div className="space-y-3">
                     {timeline
                       .filter((ev) => {
@@ -3768,7 +3790,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                                 : 'bg-white shadow-xs hover:shadow-md'
                             }`}
                           >
-                            {/* Top Info Bar */}
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div className="flex flex-wrap items-center gap-2">
                                 <span className="px-2.5 py-1 bg-slate-800 text-white font-mono font-black text-xs rounded-lg">
@@ -3808,7 +3829,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                               </div>
                             </div>
 
-                            {/* Middle Info */}
                             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
                               <div>
                                 <div className="text-base font-black text-slate-900 flex items-center gap-2 flex-wrap">
@@ -3912,7 +3932,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                               </div>
                             </div>
 
-                            {/* Inline Stage Detail Edit Panel */}
                             {editingStageId === ev.id && (
                               <div className="p-3.5 bg-slate-50 rounded-xl space-y-2.5 text-xs animate-in fade-in">
                                 <div className="font-black text-slate-900 flex items-center gap-1.5">
@@ -4082,7 +4101,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                               </div>
                             )}
 
-                            {/* Core One-Touch Controllers (Admin Only) */}
                             {currentUser.role === 'admin' ? (
                               <div className="pt-2 space-y-2.5">
                                 <div className="grid grid-cols-2 gap-2">
@@ -4363,7 +4381,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
               </div>
             </div>
           )}
-          
+
           {/* ================= TAB: STAMP RALLY ================= */}
           {activeTab === 'stamp' && currentUser.role === 'admin' && (
             <div className="space-y-4 text-xs">
@@ -4386,7 +4404,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                   </span>
                 </div>
 
-                {/* Manual Prize Counter */}
                 <div
                   className={`p-4 rounded-2xl transition-all ${
                     statPrizesRemaining === 0
@@ -4481,7 +4498,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                   </div>
                 </div>
 
-                {/* Sub Settings */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                   <div className="p-3 bg-white rounded-xl space-y-1">
                     <label className="font-bold text-slate-700 text-[11px] block">
@@ -4549,7 +4565,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                 </div>
               </div>
 
-              {/* Stamp Spots Management */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <h4 className="font-black text-slate-800">
