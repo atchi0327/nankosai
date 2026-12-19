@@ -218,27 +218,33 @@ export const GeoGuessrView: React.FC<GeoGuessrViewProps> = ({ settings, isAdmin 
     return () => window.removeEventListener('blur', handleBlur);
   }, [phase, clearPointerState]);
 
-  // getScreenCTM を使わず getBoundingClientRect() から確実に SVG 座標を計算
   const clientToSvgPoint = useCallback((clientX: number, clientY: number) => {
-    const svgEl = svgRef.current;
-    if (!svgEl) return null;
-    const rect = svgEl.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return null;
+  const svgEl = svgRef.current;
+  if (!svgEl) return null;
 
-    const fitScale = Math.min(rect.width / VIEW_BOX.w, rect.height / VIEW_BOX.h);
-    if (fitScale <= 0) return null;
+  // ブラウザが実際に描画したSVG変換行列を優先して使う
+  const ctm = svgEl.getScreenCTM();
+  if (ctm && ctm.a !== 0 && ctm.d !== 0) {
+    const pt = svgEl.createSVGPoint();
+    pt.x = clientX;
+    pt.y = clientY;
+    const svgPt = pt.matrixTransform(ctm.inverse());
+    return { x: svgPt.x, y: svgPt.y, fitScale: Math.abs(ctm.a) };
+  }
 
-    const renderedW = VIEW_BOX.w * fitScale;
-    const renderedH = VIEW_BOX.h * fitScale;
-    const offsetX = (rect.width - renderedW) / 2;
-    const offsetY = (rect.height - renderedH) / 2;
-
-    return {
-      x: VIEW_BOX.x + (clientX - rect.left - offsetX) / fitScale,
-      y: VIEW_BOX.y + (clientY - rect.top - offsetY) / fitScale,
-      fitScale
-    };
-  }, []);
+  // フォールバック
+  const rect = svgEl.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return null;
+  const fitScale = Math.min(rect.width / VIEW_BOX.w, rect.height / VIEW_BOX.h);
+  if (fitScale <= 0) return null;
+  const offsetX = (rect.width - VIEW_BOX.w * fitScale) / 2;
+  const offsetY = (rect.height - VIEW_BOX.h * fitScale) / 2;
+  return {
+    x: VIEW_BOX.x + (clientX - rect.left - offsetX) / fitScale,
+    y: VIEW_BOX.y + (clientY - rect.top - offsetY) / fitScale,
+    fitScale
+  };
+}, []);
 
   const placePinAtClientPos = useCallback(
     (clientX: number, clientY: number) => {
