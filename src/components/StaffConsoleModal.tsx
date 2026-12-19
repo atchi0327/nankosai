@@ -444,6 +444,63 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   const [annCategory, setAnnCategory] = useState<'general' | 'lost_item' | 'schedule_change' | 'safety' | 'booth_news'>('safety');
   const [annSuccess, setAnnSuccess] = useState('');
 
+  type SettingsSubTab = 'basic' | 'guide' | 'trivia' | 'faq' | 'users';
+  const [settingsSubTab, setSettingsSubTab] = useState<SettingsSubTab>('basic');
+  
+  const SETTINGS_SUB_TABS: { id: SettingsSubTab; label: string }[] = [
+    { id: 'basic', label: '基本・公開' },
+    { id: 'guide', label: '挨拶・ルール' },
+    { id: 'trivia', label: '豆知識' },
+    { id: 'faq', label: 'よくある質問' },
+    { id: 'users', label: 'ユーザー管理' }
+  ];
+  
+  const handleSaveGlobalSettings = () => {
+    if (!onUpdateSettings) return;
+  
+    const activeSlot =
+      countdownsList.find((c) => c.id === activeCountdownId) || countdownsList[0];
+    const sanitizedGuide = {
+      ...editableGuide,
+      evacuationGuide: {
+        ...editableGuide.evacuationGuide,
+        instructions: editableGuide.evacuationGuide.instructions
+          .map((line) => line.trim())
+          .filter(Boolean)
+      }
+    };
+  
+    onUpdateSettings({
+      siteTitle: siteTitle.trim() || '南高祭 公式ポータル',
+      logoText: siteLogoText.trim() || '祭',
+      logoUrl: siteLogoUrl,
+      themeColor,
+      showDecorativeEmojis,
+      editionNumber: Number(editionNumber) || 74,
+      subTitle,
+      academicYear,
+      footerTitle,
+      footerSubtitle,
+      votingFormUrl,
+      votingButtonLabel,
+      openHoursDay1,
+      openHoursDay2,
+      publicHours: `${openHoursDay1} / ${openHoursDay2}`,
+      gymCustomName,
+      hallCustomName,
+      gymOperationMode,
+      hallOperationMode,
+      activeCountdownId,
+      countdownLabel: activeSlot?.title || '南高祭 開催まで',
+      countdownTargetDate: activeSlot?.targetTime || '2026-07-11T09:00:00',
+      countdowns: countdownsList,
+      officialGuide: sanitizedGuide
+    });
+    setSettingsSuccess('全体設定（基本情報・ルール・カウントダウン）を保存しました！');
+    setTimeout(() => setSettingsSuccess(''), 3000);
+  };
+  
+
   // Settings Tab State
   const [siteTitle, setSiteTitle] = useState(settings?.siteTitle || '第74回南高祭 公式ポータル');
   const [siteLogoText, setSiteLogoText] = useState(settings?.logoText || '祭');
