@@ -27,83 +27,88 @@ export const resolveAutoPinFromLocation = (
     y: Math.round(((svgY - 50) / 560) * 1000) / 10
   });
 
+  // 各部屋の <text> 座標に合わせ、ピンの先端を文字の少し上に統一
+  const pinAbove = (textX: number, baselineY: number, fontSize: number) =>
+    toNorm(textX, baselineY - fontSize - 5);
+
   // --- 5F ---
-  if (text.includes('5F8') || text.includes('5-8')) return { floor: 5, coords: toNorm(175, 100) };
-  if (text.includes('多目的5B') || text.includes('多目的教室5B')) return { floor: 5, coords: toNorm(175, 178) };
-  if (text.includes('5F7') || text.includes('5-7')) return { floor: 5, coords: toNorm(280, 105) };
-  if (text.includes('5F6') || text.includes('5-6')) return { floor: 5, coords: toNorm(360, 105) };
-  if (text.includes('5F5') || text.includes('5-5')) return { floor: 5, coords: toNorm(440, 105) };
-  if (text.includes('5Fホール') || text.includes('5階ホール')) return { floor: 5, coords: toNorm(520, 100) };
-  if (text.includes('5F4') || text.includes('5-4')) return { floor: 5, coords: toNorm(600, 105) };
-  if (text.includes('5F3') || text.includes('5-3')) return { floor: 5, coords: toNorm(680, 105) };
-  if (text.includes('5F2') || text.includes('5-2')) return { floor: 5, coords: toNorm(760, 105) };
-  if (text.includes('5F1') || text.includes('5-1')) return { floor: 5, coords: toNorm(865, 100) };
-  if (text.includes('多目的5A') || text.includes('多目的教室5A')) return { floor: 5, coords: toNorm(865, 178) };
+  if (text.includes('5F8') || text.includes('5-8')) return { floor: 5, coords: pinAbove(175, 122, 13) };
+  if (text.includes('多目的5B') || text.includes('多目的教室5B')) return { floor: 5, coords: pinAbove(175, 198, 10.5) };
+  if (text.includes('5F7') || text.includes('5-7')) return { floor: 5, coords: pinAbove(281.7, 122, 12) };
+  if (text.includes('5F6') || text.includes('5-6')) return { floor: 5, coords: pinAbove(361.1, 122, 12) };
+  if (text.includes('5F5') || text.includes('5-5')) return { floor: 5, coords: pinAbove(440.5, 122, 12) };
+  if (text.includes('5Fホール') || text.includes('5階ホール')) return { floor: 5, coords: pinAbove(519.9, 122, 12) };
+  if (text.includes('5F4') || text.includes('5-4')) return { floor: 5, coords: pinAbove(599.3, 122, 12) };
+  if (text.includes('5F3') || text.includes('5-3')) return { floor: 5, coords: pinAbove(678.7, 122, 12) };
+  if (text.includes('5F2') || text.includes('5-2')) return { floor: 5, coords: pinAbove(758.1, 122, 12) };
+  if (text.includes('5F1') || text.includes('5-1')) return { floor: 5, coords: pinAbove(865, 122, 13) };
+  if (text.includes('多目的5A') || text.includes('多目的教室5A')) return { floor: 5, coords: pinAbove(865, 198, 10.5) };
 
   // --- 4F ---
-  if (text.includes('4F8') || text.includes('4-8')) return { floor: 4, coords: toNorm(175, 100) };
-  if (text.includes('多目的4B') || text.includes('多目的教室4B')) return { floor: 4, coords: toNorm(175, 178) };
-  if (text.includes('4F7') || text.includes('4-7')) return { floor: 4, coords: toNorm(280, 105) };
-  if (text.includes('4F6') || text.includes('4-6')) return { floor: 4, coords: toNorm(360, 105) };
-  if (text.includes('4F5') || text.includes('4-5')) return { floor: 4, coords: toNorm(440, 105) };
-  if (text.includes('4Fホール') || text.includes('4階ホール')) return { floor: 4, coords: toNorm(520, 100) };
-  if (text.includes('4F4') || text.includes('4-4')) return { floor: 4, coords: toNorm(600, 105) };
-  if (text.includes('4F3') || text.includes('4-3')) return { floor: 4, coords: toNorm(680, 105) };
-  if (text.includes('4F2') || text.includes('4-2')) return { floor: 4, coords: toNorm(760, 105) };
-  if (text.includes('4F1') || text.includes('4-1')) return { floor: 4, coords: toNorm(865, 100) };
-  if (text.includes('第2視聴覚') || text.includes('第二視聴覚')) return { floor: 4, coords: toNorm(865, 178) };
+  if (text.includes('4F8') || text.includes('4-8')) return { floor: 4, coords: pinAbove(175, 122, 13) };
+  if (text.includes('多目的4B') || text.includes('多目的教室4B')) return { floor: 4, coords: pinAbove(175, 198, 10.5) };
+  if (text.includes('4F7') || text.includes('4-7')) return { floor: 4, coords: pinAbove(281.7, 122, 12) };
+  if (text.includes('4F6') || text.includes('4-6')) return { floor: 4, coords: pinAbove(361.1, 122, 12) };
+  if (text.includes('4F5') || text.includes('4-5')) return { floor: 4, coords: pinAbove(440.5, 122, 12) };
+  if (text.includes('4Fホール') || text.includes('4階ホール')) return { floor: 4, coords: pinAbove(519.9, 122, 12) };
+  if (text.includes('4F4') || text.includes('4-4')) return { floor: 4, coords: pinAbove(599.3, 122, 12) };
+  if (text.includes('4F3') || text.includes('4-3')) return { floor: 4, coords: pinAbove(678.7, 122, 12) };
+  if (text.includes('4F2') || text.includes('4-2')) return { floor: 4, coords: pinAbove(758.1, 122, 12) };
+  if (text.includes('4F1') || text.includes('4-1')) return { floor: 4, coords: pinAbove(865, 122, 13) };
+  if (text.includes('第2視聴覚') || text.includes('第二視聴覚')) return { floor: 4, coords: pinAbove(865, 198, 10.5) };
 
   // --- 3F ---
-  if (text.includes('3F8') || text.includes('3-8')) return { floor: 3, coords: toNorm(175, 100) };
-  if (text.includes('多目的3B') || text.includes('多目的教室3B')) return { floor: 3, coords: toNorm(175, 178) };
-  if (text.includes('3F7') || text.includes('3-7')) return { floor: 3, coords: toNorm(280, 105) };
-  if (text.includes('3F6') || text.includes('3-6')) return { floor: 3, coords: toNorm(360, 105) };
-  if (text.includes('3F5') || text.includes('3-5')) return { floor: 3, coords: toNorm(440, 105) };
-  if (text.includes('3Fホール') || text.includes('3階ホール')) return { floor: 3, coords: toNorm(520, 100) };
-  if (text.includes('3F4') || text.includes('3-4')) return { floor: 3, coords: toNorm(600, 105) };
-  if (text.includes('3F3') || text.includes('3-3')) return { floor: 3, coords: toNorm(680, 105) };
-  if (text.includes('3F2') || text.includes('3-2')) return { floor: 3, coords: toNorm(760, 105) };
-  if (text.includes('3F1') || text.includes('3-1')) return { floor: 3, coords: toNorm(865, 100) };
-  if (text.includes('定時制図書')) return { floor: 3, coords: toNorm(865, 178) };
-  if (text.includes('調理')) return { floor: 3, coords: toNorm(248, 286) };
-  if (text.includes('被服')) return { floor: 3, coords: toNorm(248, 424) };
-  if (text.includes('視聴覚')) return { floor: 3, coords: toNorm(520, 362) };
-  if (text.includes('音楽')) return { floor: 3, coords: toNorm(520, 502) };
-  if (text.includes('社会')) return { floor: 3, coords: toNorm(792, 404) };
+  if (text.includes('3F8') || text.includes('3-8')) return { floor: 3, coords: pinAbove(175, 122, 13) };
+  if (text.includes('多目的3B') || text.includes('多目的教室3B')) return { floor: 3, coords: pinAbove(175, 198, 10.5) };
+  if (text.includes('3F7') || text.includes('3-7')) return { floor: 3, coords: pinAbove(281.7, 122, 12) };
+  if (text.includes('3F6') || text.includes('3-6')) return { floor: 3, coords: pinAbove(361.1, 122, 12) };
+  if (text.includes('3F5') || text.includes('3-5')) return { floor: 3, coords: pinAbove(440.5, 122, 12) };
+  if (text.includes('3Fホール') || text.includes('3階ホール')) return { floor: 3, coords: pinAbove(519.9, 122, 12) };
+  if (text.includes('3F4') || text.includes('3-4')) return { floor: 3, coords: pinAbove(599.3, 122, 12) };
+  if (text.includes('3F3') || text.includes('3-3')) return { floor: 3, coords: pinAbove(678.7, 122, 12) };
+  if (text.includes('3F2') || text.includes('3-2')) return { floor: 3, coords: pinAbove(758.1, 122, 12) };
+  if (text.includes('3F1') || text.includes('3-1')) return { floor: 3, coords: pinAbove(865, 122, 13) };
+  if (text.includes('定時制図書')) return { floor: 3, coords: pinAbove(865, 192, 9.5) };
+  if (text.includes('調理')) return { floor: 3, coords: pinAbove(248, 290, 12) };
+  if (text.includes('被服')) return { floor: 3, coords: pinAbove(248, 428, 12) };
+  if (text.includes('視聴覚')) return { floor: 3, coords: pinAbove(520, 367, 12) };
+  if (text.includes('音楽')) return { floor: 3, coords: pinAbove(520, 507, 12) };
+  if (text.includes('社会')) return { floor: 3, coords: pinAbove(792, 408, 11) };
 
   // --- 2F ---
-  if (text.includes('生徒会')) return { floor: 2, coords: toNorm(175, 100) };
-  if (text.includes('放送')) return { floor: 2, coords: toNorm(175, 200) };
-  if (text.includes('作法')) return { floor: 2, coords: toNorm(368, 105) };
-  if (text.includes('2Fホール') || text.includes('2階ホール')) return { floor: 2, coords: toNorm(520, 108) };
-  if (text.includes('会議室A')) return { floor: 2, coords: toNorm(646, 105) };
-  if (text.includes('会議室B')) return { floor: 2, coords: toNorm(714, 105) };
-  if (text.includes('会議室C')) return { floor: 2, coords: toNorm(778, 105) };
-  if (text.includes('学習室')) return { floor: 2, coords: toNorm(865, 100) };
-  if (text.includes('面談室')) return { floor: 2, coords: toNorm(865, 210) };
-  if (text.includes('化学')) return { floor: 2, coords: toNorm(255, 278) };
-  if (text.includes('生物')) return { floor: 2, coords: toNorm(255, 422) };
-  if (text.includes('物理')) return { floor: 2, coords: toNorm(378, 272) };
-  if (text.includes('地学')) return { floor: 2, coords: toNorm(378, 412) };
-  if (text.includes('理科講義')) return { floor: 2, coords: toNorm(520, 342) };
-  if (text.includes('英語')) return { floor: 2, coords: toNorm(520, 458) };
-  if (text.includes('情報')) return { floor: 2, coords: toNorm(662, 352) };
-  if (text.includes('多目的ホール')) return { floor: 2, coords: toNorm(755, 520) };
-  if (text.includes('研修室')) return { floor: 2, coords: toNorm(875, 550) };
+  if (text.includes('生徒会')) return { floor: 2, coords: pinAbove(175, 122, 10) };
+  if (text.includes('放送')) return { floor: 2, coords: pinAbove(175, 218, 9.5) };
+  if (text.includes('作法')) return { floor: 2, coords: pinAbove(363, 122, 11.5) };
+  if (text.includes('2Fホール') || text.includes('2階ホール')) return { floor: 2, coords: pinAbove(520, 128, 13) };
+  if (text.includes('会議室A')) return { floor: 2, coords: pinAbove(646, 122, 9.5) };
+  if (text.includes('会議室B')) return { floor: 2, coords: pinAbove(716, 122, 9.5) };
+  if (text.includes('会議室C')) return { floor: 2, coords: pinAbove(785, 122, 9.5) };
+  if (text.includes('学習室')) return { floor: 2, coords: pinAbove(865, 122, 11.5) };
+  if (text.includes('面談室')) return { floor: 2, coords: pinAbove(865, 226, 10.5) };
+  if (text.includes('化学')) return { floor: 2, coords: pinAbove(248, 277, 11) };
+  if (text.includes('生物')) return { floor: 2, coords: pinAbove(248, 406, 11) };
+  if (text.includes('物理')) return { floor: 2, coords: pinAbove(371, 273, 11) };
+  if (text.includes('地学')) return { floor: 2, coords: pinAbove(371, 398, 11) };
+  if (text.includes('理科講義')) return { floor: 2, coords: pinAbove(520, 397, 11) };
+  if (text.includes('英語')) return { floor: 2, coords: pinAbove(520, 513, 11) };
+  if (text.includes('教育情報')) return { floor: 2, coords: pinAbove(669, 268, 10.5) };
+  if (text.includes('情報')) return { floor: 2, coords: pinAbove(669, 340, 11) };
+  if (text.includes('多目的ホール')) return { floor: 2, coords: pinAbove(686, 553, 9.5) };
+  if (text.includes('研修室')) return { floor: 2, coords: pinAbove(866, 556, 11.5) };
 
   // --- 1F ---
-  if (text.includes('第2体育館') || text.includes('第二体育館')) return { floor: 1, coords: toNorm(96, 110) };
-  if (text.includes('格技') || text.includes('柔剣道')) return { floor: 1, coords: toNorm(96, 224) };
+  if (text.includes('第2体育館') || text.includes('第二体育館')) return { floor: 1, coords: pinAbove(96, 140, 12) };
+  if (text.includes('格技') || text.includes('柔剣道')) return { floor: 1, coords: pinAbove(96, 252, 11) };
   if (text.includes('第1体育館') || text.includes('第一体育館') || text.includes('体育館') || text.includes('ステージ')) {
-    return { floor: 1, coords: toNorm(115, 375) };
+    return { floor: 1, coords: pinAbove(115, 420, 13) };
   }
-  if (text.includes('書道')) return { floor: 1, coords: toNorm(342, 105) };
-  if (text.includes('売店')) return { floor: 1, coords: toNorm(440, 105) };
-  if (text.includes('1Fホール') || text.includes('1階ホール')) return { floor: 1, coords: toNorm(530, 102) };
-  if (text.includes('生徒玄関') || text.includes('玄関')) return { floor: 1, coords: toNorm(530, 200) };
-  if (text.includes('工芸')) return { floor: 1, coords: toNorm(695, 105) };
-  if (text.includes('美術')) return { floor: 1, coords: toNorm(865, 105) };
-  if (text.includes('図書')) return { floor: 1, coords: toNorm(375, 330) };
+  if (text.includes('書道')) return { floor: 1, coords: pinAbove(342, 122, 11.5) };
+  if (text.includes('売店')) return { floor: 1, coords: pinAbove(440, 122, 10) };
+  if (text.includes('1Fホール') || text.includes('1階ホール')) return { floor: 1, coords: pinAbove(530, 122, 13) };
+  if (text.includes('生徒玄関') || text.includes('玄関')) return { floor: 1, coords: pinAbove(530, 206, 12.5) };
+  if (text.includes('工芸')) return { floor: 1, coords: pinAbove(695, 122, 11.5) };
+  if (text.includes('美術')) return { floor: 1, coords: pinAbove(860, 124, 11.5) };
+  if (text.includes('図書')) return { floor: 1, coords: pinAbove(370, 367, 12) };
   if (
     text.includes('ドーム') ||
     text.includes('ロータリー') ||
@@ -111,10 +116,10 @@ export const resolveAutoPinFromLocation = (
     text.includes('前庭') ||
     text.includes('屋外')
   ) {
-    return { floor: 1, coords: toNorm(530, 395) };
+    return { floor: 1, coords: pinAbove(530, 381, 13) };
   }
-  if (text.includes('食堂')) return { floor: 1, coords: toNorm(725, 534) };
-  if (text.includes('資料展示')) return { floor: 1, coords: toNorm(892, 545) };
+  if (text.includes('食堂')) return { floor: 1, coords: pinAbove(682, 566, 11.5) };
+  if (text.includes('資料展示')) return { floor: 1, coords: pinAbove(873, 584, 11) };
 
   return null;
 };
