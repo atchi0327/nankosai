@@ -282,7 +282,11 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   triviaCards = [],
   onSaveTriviaCard,
   onDeleteTriviaCard,
-  onReorderTriviaCards
+  onReorderTriviaCards,
+  faqItems = [],
+  onSaveFaqItem,
+  onDeleteFaqItem,
+  onReorderFaqItems
 }) => {
   const showEmoji = Boolean(settings?.showDecorativeEmojis);
 
