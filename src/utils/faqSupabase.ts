@@ -3,7 +3,6 @@ import { FaqItem } from '../types';
 
 interface FaqRow {
   id: string;
-  category: string;
   question: string;
   answer: string;
   sort_order: number;
@@ -13,7 +12,6 @@ interface FaqRow {
 
 const mapRowToFaq = (row: FaqRow): FaqItem => ({
   id: row.id,
-  category: row.category || 'その他',
   question: row.question,
   answer: row.answer,
   sortOrder: row.sort_order ?? 0,
@@ -37,7 +35,6 @@ export const upsertFaqItem = async (item: FaqItem): Promise<FaqItem> => {
 
   const payload = {
     id: item.id,
-    category: item.category.trim() || 'その他',
     question: item.question.trim(),
     answer: item.answer.trim(),
     sort_order: item.sortOrder,
@@ -63,11 +60,12 @@ export const deleteFaqItem = async (id: string): Promise<void> => {
 
 export const reorderFaqItems = async (items: FaqItem[]): Promise<void> => {
   if (!supabase) throw new Error('Supabase が設定されていません');
+  const client = supabase;
   const now = new Date().toISOString();
 
   await Promise.all(
     items.map(async (item, index) => {
-      const { error } = await supabase
+      const { error } = await client
         .from('faq_items')
         .update({ sort_order: index, updated_at: now })
         .eq('id', item.id);
