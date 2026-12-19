@@ -71,6 +71,8 @@ export const HeaderMobile: React.FC<HeaderMobileProps> = ({
       ? 'スタンプラリー'
       : activeTab === 'lost'
       ? '落とし物'
+      : activeTab === 'geoguessr'
+      ? '校内ジオゲッサー'
       : '南高祭ポータル');
 
   const themeHex = resolveThemeHex(settings?.themeColor);
