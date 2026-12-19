@@ -1303,11 +1303,12 @@ const handleReorderFaqItems = async (reordered: FaqItem[]) => {
           />
         </div>
 
-        {/* スマホ専用：上部サブナビ（スタンプ・落とし物に1タップアクセス） */}
-        <div className="md:hidden bg-white/95 backdrop-blur-md px-3 py-1.5 flex items-center gap-2 shrink-0 z-20 shadow-2xs">
+        {/* スマホ専用：上部サブナビ（スタンプ・落とし物・場所当てに1タップアクセス） */}
+        <div className="md:hidden bg-white/95 backdrop-blur-md px-2.5 py-1.5 flex items-center gap-1.5 shrink-0 z-20 shadow-2xs overflow-x-auto">
           <button
+            type="button"
             onClick={() => setActiveTab('stamps')}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            className={`grow shrink-0 whitespace-nowrap flex items-center justify-center gap-1 py-1.5 px-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               activeTab === 'stamps'
                 ? 'bg-theme text-white shadow-xs'
                 : 'bg-slate-100/90 text-slate-700 hover:bg-slate-200/70'
@@ -1315,20 +1316,23 @@ const handleReorderFaqItems = async (reordered: FaqItem[]) => {
           >
             <Stamp className="w-3.5 h-3.5 shrink-0" />
             <span>スタンプ</span>
-            <span
-              className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono font-extrabold ${
-                activeTab === 'stamps'
-                  ? 'bg-white/20 text-white'
-                  : 'bg-theme-soft text-theme'
-              }`}
-            >
-              {stampSpots.filter((s) => s.collected).length}/{stampSpots.length}
-            </span>
+            {stampSpots.length > 0 && (
+              <span
+                className={`text-[10px] px-1.5 py-0.5 leading-none rounded-full font-mono font-extrabold tabular-nums whitespace-nowrap shrink-0 ${
+                  activeTab === 'stamps'
+                    ? 'bg-white/20 text-white'
+                    : 'bg-theme-soft text-theme'
+                }`}
+              >
+                {stampSpots.filter((s) => s.collected).length}/{stampSpots.length}
+              </span>
+            )}
           </button>
-
+        
           <button
+            type="button"
             onClick={() => setActiveTab('lost')}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            className={`grow shrink-0 whitespace-nowrap flex items-center justify-center gap-1 py-1.5 px-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               activeTab === 'lost'
                 ? 'bg-theme text-white shadow-xs'
                 : 'bg-slate-100/90 text-slate-700 hover:bg-slate-200/70'
@@ -1338,7 +1342,7 @@ const handleReorderFaqItems = async (reordered: FaqItem[]) => {
             <span>落とし物</span>
             {lostItems.filter((i) => i.status === 'stored').length > 0 && (
               <span
-                className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono font-extrabold ${
+                className={`text-[10px] px-1.5 py-0.5 leading-none rounded-full font-mono font-extrabold tabular-nums whitespace-nowrap shrink-0 ${
                   activeTab === 'lost'
                     ? 'bg-white/20 text-white'
                     : 'bg-amber-100 text-amber-800'
@@ -1348,9 +1352,11 @@ const handleReorderFaqItems = async (reordered: FaqItem[]) => {
               </span>
             )}
           </button>
+        
           <button
+            type="button"
             onClick={() => setActiveTab('geoguessr')}
-            className={`flex-1 flex items-center justify-center gap-1 py-1.5 px-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            className={`grow shrink-0 whitespace-nowrap flex items-center justify-center gap-1 py-1.5 px-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               activeTab === 'geoguessr'
                 ? 'bg-theme text-white shadow-xs'
                 : 'bg-slate-100/90 text-slate-700 hover:bg-slate-200/70'
@@ -1360,7 +1366,6 @@ const handleReorderFaqItems = async (reordered: FaqItem[]) => {
             <span>場所当て</span>
           </button>
         </div>
-
         {/* Emergency Banner (Top Alert) */}
         <EmergencyBanner
           announcements={enrichedAnnouncements}
