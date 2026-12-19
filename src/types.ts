@@ -238,6 +238,7 @@ export interface ModuleVisibility {
   lostAndFound: boolean;
   lostAndFound?: boolean;
   geoGuessr?: boolean;
+  faq?: boolean;
 }
 
 // Moderation Settings
