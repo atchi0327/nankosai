@@ -29,6 +29,8 @@ interface StampRallyProps {
   currentUser?: UserSession | null;
   themeColor?: string;
   settings?: FestivalSettings;
+  pendingStamp?: { spotId?: string; code: string } | null;
+  onClearPendingStamp?: () => void;
   onCollectStamp: (spotId: string) => void;
   onResetStamps?: () => void;
   onOpenStaffConsole?: (tab: 'booth' | 'schedule' | 'lost_item' | 'bulletin' | 'emergency' | 'stamp' | 'settings') => void;
@@ -40,6 +42,37 @@ interface CelebrationPopup {
   spotNumber: number;
   collectedCount: number;
   totalCount: number;
+  fromUrl?: boolean;
+}
+
+function parseStampScanInput(rawText: string): { spotId?: string; code: string } | null {
+  const trimmed = rawText.trim();
+  if (!trimmed) return null;
+
+  try {
+    const url = new URL(trimmed, window.location.origin);
+    const code = url.searchParams.get('stamp')?.trim();
+    const spotId =
+      url.searchParams.get('spot')?.trim() ||
+      url.searchParams.get('spotId')?.trim() ||
+      undefined;
+    if (code) return { spotId, code };
+  } catch {
+    // URLでない場合は下の処理へ
+  }
+
+  if (trimmed.includes('stamp=')) {
+    const queryPart = (trimmed.includes('?') ? trimmed.split('?')[1] : trimmed).split('#')[0];
+    const params = new URLSearchParams(queryPart);
+    const code = params.get('stamp')?.trim();
+    const spotId =
+      params.get('spot')?.trim() ||
+      params.get('spotId')?.trim() ||
+      undefined;
+    if (code) return { spotId, code };
+  }
+
+  return { code: trimmed };
 }
 
 export const StampRally: React.FC<StampRallyProps> = ({
@@ -47,6 +80,8 @@ export const StampRally: React.FC<StampRallyProps> = ({
   stats,
   themeColor,
   settings,
+  pendingStamp,
+  onClearPendingStamp,
   onCollectStamp
 }) => {
   const theme = getThemePalette(themeColor);
@@ -73,6 +108,7 @@ export const StampRally: React.FC<StampRallyProps> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const animationFrameRef = useRef<number | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const handledPendingKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!selectedSpotId && stampSpots.length > 0) {
@@ -142,32 +178,45 @@ export const StampRally: React.FC<StampRallyProps> = ({
     }
   };
 
-  // スタンプ1個獲得時の自動クローズ（2.8秒後）
+  // スタンプ1個獲得時の自動クローズ（URL経由時は案内を読めるよう少し長め）
   useEffect(() => {
     if (!celebration || celebration.type === 'complete') return;
+    const delay = celebration.fromUrl ? 4500 : 2800;
     const timer = setTimeout(() => {
       setCelebration(null);
-    }, 2800);
+    }, delay);
     return () => clearTimeout(timer);
   }, [celebration]);
 
   // サーバー側RPC照合＋ロック判定の共通処理
-  const verifyAndCollectSpot = async (targetId: string, rawCode: string) => {
-    let clean = rawCode.trim();
-    if (clean.includes('stamp=')) {
-      const urlCode = clean.split('stamp=')[1]?.split('&')[0];
-      if (urlCode) clean = urlCode.trim();
+  const verifyAndCollectSpot = async (
+    fallbackTargetId: string,
+    rawCode: string,
+    fromUrl = false
+  ) => {
+    const parsed = parseStampScanInput(rawCode);
+    if (!parsed || isVerifying) return;
+
+    if (parsed.spotId && !stampSpots.some((s) => s.id === parsed.spotId)) {
+      setCodeError('このQRコードに対応するスポットが見つかりませんでした。');
+      return;
     }
-    if (!targetId || !clean || isVerifying) return;
+
+    const targetId = parsed.spotId || fallbackTargetId;
+    const clean = parsed.code;
+    if (!targetId || !clean) return;
 
     if (Date.now() < lockUntil) {
-      setCodeError(`入力ミスが続いたためロック中です（あと ${remainingSeconds} 秒）`);
+      const left = Math.max(1, Math.ceil((lockUntil - Date.now()) / 1000));
+      setCodeError(`入力ミスが続いたためロック中です（あと ${left} 秒）`);
       return;
     }
 
     const targetIndex = stampSpots.findIndex((s) => s.id === targetId);
     const targetSpot = stampSpots[targetIndex];
     if (!targetSpot) return;
+
+    setSelectedSpotId(targetId);
 
     if (targetSpot.collected) {
       setCodeError('このスタンプは既に獲得済みです！');
@@ -210,7 +259,8 @@ export const StampRally: React.FC<StampRallyProps> = ({
           spotTitle: targetSpot.title,
           spotNumber: targetSpot.order || targetIndex + 1,
           collectedCount: nextCollectedCount,
-          totalCount
+          totalCount,
+          fromUrl
         });
       } else {
         const nextAttempts = failedAttempts + 1;
@@ -237,6 +287,28 @@ export const StampRally: React.FC<StampRallyProps> = ({
       setIsVerifying(false);
     }
   };
+
+  // 標準カメラ経由（?spot=...&stamp=...）の自動照合
+  useEffect(() => {
+    if (!pendingStamp) {
+      handledPendingKeyRef.current = null;
+      return;
+    }
+    if (stampSpots.length === 0) return;
+
+    const key = `${pendingStamp.spotId ?? ''}::${pendingStamp.code}`;
+    if (handledPendingKeyRef.current === key) return;
+    handledPendingKeyRef.current = key;
+
+    const fallbackId = pendingStamp.spotId || selectedSpotId || stampSpots[0]?.id;
+    const rawInput = pendingStamp.spotId
+      ? `?spot=${encodeURIComponent(pendingStamp.spotId)}&stamp=${encodeURIComponent(pendingStamp.code)}`
+      : pendingStamp.code;
+
+    void verifyAndCollectSpot(fallbackId, rawInput, true).finally(() => {
+      onClearPendingStamp?.();
+    });
+  }, [pendingStamp, stampSpots]);
 
   const handleVerifyPasscode = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -784,6 +856,11 @@ export const StampRally: React.FC<StampRallyProps> = ({
                     </span>
                     / {celebration.totalCount} 個
                   </p>
+                  {celebration.fromUrl && (
+                    <p className="text-[11px] font-bold text-slate-600 bg-slate-100 rounded-xl px-3 py-1.5 mt-2">
+                      2個目からは「カメラを起動」ボタンで読み取れます
+                    </p>
+                  )}
                 </>
               )}
             </div>
