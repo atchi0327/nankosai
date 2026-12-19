@@ -199,7 +199,11 @@ export const GeoGuessrView: React.FC<GeoGuessrViewProps> = ({ settings, isAdmin 
   }, [setZoomAndPan]);
 
   const clearPointerState = useCallback(() => {
-    activePointersRef.current.clear();
+    if (activePointersRef.current instanceof Map) {
+      activePointersRef.current.clear();
+    } else {
+      activePointersRef.current = new Map();
+    }
     pointerDownPosRef.current = null;
     prevPinchRef.current = null;
     didDragRef.current = false;
@@ -309,7 +313,11 @@ export const GeoGuessrView: React.FC<GeoGuessrViewProps> = ({ settings, isAdmin 
 
     // マウス操作時は古いポインタ残りをクリア
     if (e.pointerType === 'mouse') {
-      activePointersRef.current.clear();
+      if (activePointersRef.current instanceof Map) {
+        activePointersRef.current.clear();
+      } else {
+        activePointersRef.current = new Map();
+      }
     }
 
     try {
