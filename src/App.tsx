@@ -832,7 +832,7 @@ export default function App() {
         ...b,
         congestion: 'sold_out',
         waitTimeMinutes: 0,
-        statusMessage: '本日の一般公開は終了しました',
+        statusMessage: '',
         lastUpdated: nowTime
       };
       saveBoothToSupabase(nb);
