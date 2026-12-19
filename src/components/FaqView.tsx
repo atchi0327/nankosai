@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { HelpCircle, ChevronDown, Search } from 'lucide-react';
+import { HelpCircle, ChevronDown, Search, X } from 'lucide-react';
 import { FaqItem } from '../types';
 
 interface FaqViewProps {
@@ -8,7 +8,6 @@ interface FaqViewProps {
 }
 
 export const FaqView: React.FC<FaqViewProps> = ({ items, compact = false }) => {
-  const [selectedCategory, setSelectedCategory] = useState<string>('すべて');
   const [keyword, setKeyword] = useState<string>('');
   const [openIds, setOpenIds] = useState<Set<string>>(() => new Set());
 
@@ -20,23 +19,16 @@ export const FaqView: React.FC<FaqViewProps> = ({ items, compact = false }) => {
     [items]
   );
 
-  const categories = useMemo(() => {
-    const unique = Array.from(new Set(publishedItems.map((i) => i.category).filter(Boolean)));
-    return ['すべて', ...unique];
-  }, [publishedItems]);
-
   const filteredItems = useMemo(() => {
     const q = keyword.trim().toLowerCase();
-    return publishedItems.filter((item) => {
-      if (selectedCategory !== 'すべて' && item.category !== selectedCategory) return false;
-      if (!q) return true;
-      return (
+    if (!q) return publishedItems;
+    return publishedItems.filter(
+      (item) =>
         item.question.toLowerCase().includes(q) ||
         item.answer.toLowerCase().includes(q) ||
         item.category.toLowerCase().includes(q)
-      );
-    });
-  }, [publishedItems, selectedCategory, keyword]);
+    );
+  }, [publishedItems, keyword]);
 
   const toggleItem = (id: string) => {
     setOpenIds((prev) => {
@@ -59,47 +51,31 @@ export const FaqView: React.FC<FaqViewProps> = ({ items, compact = false }) => {
               よくある質問
             </h2>
             <p className="text-[11px] sm:text-xs text-slate-500">
-              タップすると回答が開きます
+              キーワードで検索・タップすると回答が開きます
             </p>
           </div>
         </div>
 
-        {/* 検索＆カテゴリ絞り込み */}
+        {/* 検索バー（常に表示） */}
         {publishedItems.length > 0 && (
-          <div className="space-y-2.5">
-            {!compact && (
-              <div className="relative">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={keyword}
-                  onChange={(e) => setKeyword(e.target.value)}
-                  placeholder="キーワードで検索..."
-                  className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-100 text-xs sm:text-sm font-bold text-slate-900 outline-none"
-                />
-              </div>
-            )}
-
-            {categories.length > 2 && (
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-                {categories.map((cat) => {
-                  const isActive = selectedCategory === cat;
-                  return (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => setSelectedCategory(cat)}
-                      className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
-                        isActive
-                          ? 'bg-theme text-white shadow-2xs'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
-                      }`}
-                    >
-                      {cat}
-                    </button>
-                  );
-                })}
-              </div>
+          <div className="relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              placeholder="キーワードで検索（例: 持ち物、日時、一般公開）"
+              className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-slate-100 text-xs sm:text-sm font-bold text-slate-900 outline-none focus:ring-2 focus:ring-theme/30"
+            />
+            {keyword && (
+              <button
+                type="button"
+                onClick={() => setKeyword('')}
+                aria-label="検索をクリア"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
             )}
           </div>
         )}
@@ -109,7 +85,7 @@ export const FaqView: React.FC<FaqViewProps> = ({ items, compact = false }) => {
           <div className="py-8 text-center text-xs font-bold text-slate-400">
             {publishedItems.length === 0
               ? '現在、よくある質問を準備中です。'
-              : '一致する質問が見つかりませんでした。'}
+              : `「${keyword}」に一致する質問が見つかりませんでした。`}
           </div>
         ) : (
           <div className="space-y-2">
