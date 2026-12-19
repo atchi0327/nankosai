@@ -1437,6 +1437,8 @@ const handleReorderFaqItems = async (reordered: FaqItem[]) => {
                           onOpenDetailModal={(booth) => setSelectedBoothForDetail(booth)}
                           onOpenNotifications={() => setIsNotificationOpen(true)}
                           triviaCards={triviaCards}
+                          faqItems={faqItems}
+                          isAdmin={currentUser?.role === 'admin'}
                         />
                       )}
 
@@ -1452,6 +1454,7 @@ const handleReorderFaqItems = async (reordered: FaqItem[]) => {
                           currentUser={currentUser}
                           themeColor={settings.themeColor}
                           settings={settings}
+                          isAdmin={currentUser?.role === 'admin'}
                         />
                       )}
 
@@ -1483,6 +1486,7 @@ const handleReorderFaqItems = async (reordered: FaqItem[]) => {
                           onToggleFavorite={handleToggleFavorite}
                           themeColor={settings.themeColor}
                           settings={settings}
+                          isAdmin={currentUser?.role === 'admin'}
                         />
                       )}
 
@@ -1500,6 +1504,7 @@ const handleReorderFaqItems = async (reordered: FaqItem[]) => {
                           onOpenStaffConsole={(tab, targetId) =>
                             handleOpenStaffConsole(tab as StaffConsoleTab, undefined, targetId)
                           }
+                          isAdmin={currentUser?.role === 'admin'}
                         />
                       )}
 
@@ -1523,6 +1528,7 @@ const handleReorderFaqItems = async (reordered: FaqItem[]) => {
                           onViewBoothOnMap={handleViewBoothOnMap}
                           onOpenLogin={() => setIsLoginModalOpen(true)}
                           onUpdateSettings={handleUpdateSettings}
+                          isAdmin={currentUser?.role === 'admin'}
                         />
                       )}
 
@@ -1534,6 +1540,7 @@ const handleReorderFaqItems = async (reordered: FaqItem[]) => {
                           currentUser={currentUser}
                           themeColor={settings.themeColor}
                           onCollectStamp={handleCollectStamp}
+                          isAdmin={currentUser?.role === 'admin'}
                         />
                       )}
 
@@ -1545,6 +1552,7 @@ const handleReorderFaqItems = async (reordered: FaqItem[]) => {
                           onOpenLogin={() => setIsLoginModalOpen(true)}
                           onAddLostItem={handleAddLostItem}
                           onUpdateStatus={handleUpdateLostItemStatus}
+                          isAdmin={currentUser?.role === 'admin'}
                         />
                       )}
                       {tabId === 'geoguessr' && (
