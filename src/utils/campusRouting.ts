@@ -24,17 +24,17 @@ interface GraphEdge {
 }
 
 const ROUTING_NODES: GraphNode[] = [
-  // 1F 屋外（ドーム下・体育館側）
-  { id: '1f-outdoor-gym', floor: 1, svgX: 195, svgY: 360, isOutdoor: true },
+  // 1F 屋外（ドーム下・屋外広場のみ）
   { id: '1f-outdoor-dome-top', floor: 1, svgX: 530, svgY: 280, isOutdoor: true },
   { id: '1f-outdoor-dome', floor: 1, svgX: 530, svgY: 385, isOutdoor: true },
 
   // 1F 生徒玄関（唯一の屋内・屋外接続ゲート）
   { id: '1f-entrance', floor: 1, svgX: 530, svgY: 218 },
 
-  // 1F 校舎内廊下・階段
+  // 1F 校舎内廊下・階段（体育館側もすべて屋内廊下 x=168 で接続）
+  { id: '1f-gym-top', floor: 1, svgX: 168, svgY: 155 },
   { id: '1f-gym-north', floor: 1, svgX: 168, svgY: 168 },
-  { id: '1f-gym-south', floor: 1, svgX: 168, svgY: 280 },
+  { id: '1f-gym-south', floor: 1, svgX: 168, svgY: 306 },
   { id: '1f-west-stair-corr', floor: 1, svgX: 268, svgY: 168 },
   { id: '1f-west-stair', floor: 1, svgX: 268, svgY: 204, stairName: '西階段' },
   { id: '1f-west-corr', floor: 1, svgX: 311, svgY: 168 },
@@ -53,8 +53,10 @@ const ROUTING_NODES: GraphNode[] = [
   { id: '1f-se-corner', floor: 1, svgX: 805, svgY: 540 },
   { id: '1f-se-south', floor: 1, svgX: 805, svgY: 610 },
 
-  // 2F 廊下・階段
-  { id: '2f-west-end', floor: 2, svgX: 225, svgY: 168 },
+  // 2F 廊下・階段（左右の縦廊下 x=231 / x=809 と多目的ホール接続に対応）
+  { id: '2f-west-north', floor: 2, svgX: 231, svgY: 148 },
+  { id: '2f-west-end', floor: 2, svgX: 231, svgY: 168 },
+  { id: '2f-west-south', floor: 2, svgX: 231, svgY: 200 },
   { id: '2f-west-stair-corr', floor: 2, svgX: 268, svgY: 168 },
   { id: '2f-west-stair', floor: 2, svgX: 268, svgY: 204, stairName: '西階段' },
   { id: '2f-west-corr', floor: 2, svgX: 311, svgY: 168 },
@@ -62,7 +64,9 @@ const ROUTING_NODES: GraphNode[] = [
   { id: '2f-east-corr', floor: 2, svgX: 729, svgY: 168 },
   { id: '2f-east-stair-corr', floor: 2, svgX: 772, svgY: 168 },
   { id: '2f-east-stair', floor: 2, svgX: 772, svgY: 204, stairName: '東階段' },
-  { id: '2f-east-end', floor: 2, svgX: 815, svgY: 168 },
+  { id: '2f-east-north', floor: 2, svgX: 809, svgY: 148 },
+  { id: '2f-east-end', floor: 2, svgX: 809, svgY: 168 },
+  { id: '2f-east-south', floor: 2, svgX: 809, svgY: 200 },
   { id: '2f-west-mid', floor: 2, svgX: 311, svgY: 330 },
   { id: '2f-west-low', floor: 2, svgX: 311, svgY: 448 },
   { id: '2f-south-west-stair-corr', floor: 2, svgX: 352, svgY: 448 },
@@ -73,6 +77,7 @@ const ROUTING_NODES: GraphNode[] = [
   { id: '2f-east-mid', floor: 2, svgX: 729, svgY: 330 },
   { id: '2f-east-low', floor: 2, svgX: 729, svgY: 448 },
   { id: '2f-east-bottom', floor: 2, svgX: 729, svgY: 496 },
+  { id: '2f-multihall-entry', floor: 2, svgX: 724, svgY: 515 },
   { id: '2f-se-corner', floor: 2, svgX: 805, svgY: 496 },
   { id: '2f-se-south', floor: 2, svgX: 805, svgY: 585 },
 
@@ -121,13 +126,13 @@ const ROUTING_NODES: GraphNode[] = [
 
 const ROUTING_EDGES: GraphEdge[] = [
   // 屋外 & 生徒玄関
-  { from: '1f-outdoor-gym', to: '1f-outdoor-dome-top', cost: 280, isCorridor: true },
   { from: '1f-outdoor-dome-top', to: '1f-outdoor-dome', cost: 105, isCorridor: true },
   { from: '1f-outdoor-dome-top', to: '1f-entrance', cost: 62 },
   { from: '1f-entrance', to: '1f-center', cost: 50 },
 
   // 1F 校舎内廊下
-  { from: '1f-gym-north', to: '1f-gym-south', cost: 112, isCorridor: true },
+  { from: '1f-gym-top', to: '1f-gym-north', cost: 13, isCorridor: true },
+  { from: '1f-gym-north', to: '1f-gym-south', cost: 138, isCorridor: true },
   { from: '1f-gym-north', to: '1f-west-stair-corr', cost: 100, isCorridor: true },
   { from: '1f-west-stair-corr', to: '1f-west-corr', cost: 43, isCorridor: true },
   { from: '1f-west-stair-corr', to: '1f-west-stair', cost: 36 },
@@ -147,13 +152,17 @@ const ROUTING_EDGES: GraphEdge[] = [
   { from: '1f-se-corner', to: '1f-se-south', cost: 70, isCorridor: true },
 
   // 2F
-  { from: '2f-west-end', to: '2f-west-stair-corr', cost: 43, isCorridor: true },
+  { from: '2f-west-north', to: '2f-west-end', cost: 20, isCorridor: true },
+  { from: '2f-west-end', to: '2f-west-south', cost: 32, isCorridor: true },
+  { from: '2f-west-end', to: '2f-west-stair-corr', cost: 37, isCorridor: true },
   { from: '2f-west-stair-corr', to: '2f-west-corr', cost: 43, isCorridor: true },
   { from: '2f-west-stair-corr', to: '2f-west-stair', cost: 36 },
   { from: '2f-west-corr', to: '2f-center', cost: 209, isCorridor: true },
   { from: '2f-center', to: '2f-east-corr', cost: 209, isCorridor: true },
   { from: '2f-east-corr', to: '2f-east-stair-corr', cost: 43, isCorridor: true },
-  { from: '2f-east-stair-corr', to: '2f-east-end', cost: 43, isCorridor: true },
+  { from: '2f-east-stair-corr', to: '2f-east-end', cost: 37, isCorridor: true },
+  { from: '2f-east-north', to: '2f-east-end', cost: 20, isCorridor: true },
+  { from: '2f-east-end', to: '2f-east-south', cost: 32, isCorridor: true },
   { from: '2f-east-stair-corr', to: '2f-east-stair', cost: 36 },
   { from: '2f-west-corr', to: '2f-west-mid', cost: 162, isCorridor: true },
   { from: '2f-west-mid', to: '2f-west-low', cost: 118, isCorridor: true },
@@ -166,6 +175,7 @@ const ROUTING_EDGES: GraphEdge[] = [
   { from: '2f-east-corr', to: '2f-east-mid', cost: 162, isCorridor: true },
   { from: '2f-east-mid', to: '2f-east-low', cost: 118, isCorridor: true },
   { from: '2f-east-low', to: '2f-east-bottom', cost: 48, isCorridor: true },
+  { from: '2f-east-bottom', to: '2f-multihall-entry', cost: 20, isCorridor: true },
   { from: '2f-east-bottom', to: '2f-se-corner', cost: 76, isCorridor: true },
   { from: '2f-se-corner', to: '2f-se-south', cost: 89, isCorridor: true },
 
@@ -229,7 +239,7 @@ export const computeCampusRoute = (
   goal: { label: string; floor: number; svgX: number; svgY: number }
 ) => {
   const isOutdoorPoint = (floor: number, x: number, y: number) =>
-    floor === 1 && (x < 215 || (x > 420 && x < 640 && y > 255));
+    floor === 1 && x > 420 && x < 640 && y > 255;
 
   const nodeMap = new Map<string, GraphNode>(ROUTING_NODES.map((n) => [n.id, n]));
 
