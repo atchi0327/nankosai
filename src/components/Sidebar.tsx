@@ -115,7 +115,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     },
     {
       id: 'booths',
-      label: 'ブース混雑状況',
+      label: 'ブース一覧',
       description: 'リアルタイム待ち時間',
       icon: Flame,
       isLocked: vis.boothList === false || vis.congestionList === false
