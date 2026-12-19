@@ -85,12 +85,24 @@ export const FaqManagerPanel: React.FC<FaqManagerPanelProps> = ({
       resetForm();
     } catch (err) {
       console.error('FAQ save failed:', err);
-      const detail = err instanceof Error ? err.message : String(err);
+      let detail = '';
+      if (err instanceof Error) {
+        detail = err.message;
+      } else if (err && typeof err === 'object') {
+        const e = err as { code?: string; message?: string; details?: string; hint?: string };
+        detail = [e.code ? `[${e.code}]` : '', e.message, e.details, e.hint]
+          .filter(Boolean)
+          .join(' / ');
+      }
+      if (!detail) {
+        try {
+          detail = JSON.stringify(err);
+        } catch {
+          detail = String(err);
+        }
+      }
       setErrorMessage(`保存に失敗しました: ${detail}`);
     } finally {
-      setIsSaving(false);
-    }
-  };
 
   const handleTogglePublish = async (item: FaqItem) => {
     setErrorMessage(null);
