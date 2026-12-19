@@ -140,6 +140,15 @@ interface StaffConsoleModalProps {
     newAnnData: Omit<Announcement, 'id' | 'timestamp' | 'read'>
   ) => void;
   onDeleteAnnouncement?: (id: string) => void;
+  onUpdateAnnouncement?: (
+    id: string,
+    updates: {
+      title: string;
+      content: string;
+      urgency: 'normal' | 'important' | 'emergency';
+      category: 'safety' | 'schedule_change' | 'lost_item' | 'general';
+    }
+  ) => void | Promise<void>;
   settings?: FestivalSettings;
   onUpdateSettings?: (updated: Partial<FestivalSettings>) => void;
   onToggleBanAuthor?: (authorName: string) => void;
@@ -276,6 +285,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   announcements = [],
   onAddAnnouncement,
   onDeleteAnnouncement,
+  onUpdateAnnouncement,
   settings,
   onUpdateSettings,
   onToggleBanAuthor,
@@ -453,6 +463,8 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   const [annUrgency, setAnnUrgency] = useState<'normal' | 'important' | 'emergency'>('important');
   const [annCategory, setAnnCategory] = useState<'general' | 'lost_item' | 'schedule_change' | 'safety' | 'booth_news'>('safety');
   const [annSuccess, setAnnSuccess] = useState('');
+  const [editingAnnId, setEditingAnnId] = useState<string | null>(null);
+  const annFormRef = useRef<HTMLFormElement | null>(null);
 
   type SettingsSubTab = 'basic' | 'guide' | 'trivia' | 'faq' | 'users';
   const [settingsSubTab, setSettingsSubTab] = useState<SettingsSubTab>('basic');
@@ -1899,20 +1911,52 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   };
 
   // --- Handlers for Emergency Broadcast ---
+  const resetAnnouncementForm = () => {
+    setEditingAnnId(null);
+    setAnnTitle('');
+    setAnnContent('');
+    setAnnUrgency('important');
+    setAnnCategory('safety');
+  };
+  
+  const handleStartEditAnnouncement = (ann: Announcement) => {
+    setEditingAnnId(ann.id);
+    setAnnTitle(ann.title);
+    setAnnContent(ann.content);
+    setAnnUrgency(ann.urgency);
+    setAnnCategory(
+      (ann.category as 'safety' | 'schedule_change' | 'lost_item' | 'general') ||
+        'general'
+    );
+    setAnnSuccess('');
+    setTimeout(() => {
+      annFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 0);
+  };
+  
   const handleSubmitEmergency = (e: React.FormEvent) => {
     e.preventDefault();
     if (!annTitle.trim() || !annContent.trim()) return;
-
-    onAddAnnouncement({
+  
+    const payload = {
       title: annTitle.trim(),
       content: annContent.trim(),
       urgency: annUrgency,
       category: annCategory
-    });
-
-    setAnnTitle('');
-    setAnnContent('');
-    setAnnSuccess('全端末へアナウンスを発信しました');
+    };
+  
+    if (editingAnnId !== null) {
+      if (!onUpdateAnnouncement) return;
+      onUpdateAnnouncement(editingAnnId, payload);
+      resetAnnouncementForm();
+      setAnnSuccess('アナウンス内容を更新しました');
+    } else {
+      onAddAnnouncement(payload);
+      setAnnTitle('');
+      setAnnContent('');
+      setAnnSuccess('全端末へアナウンスを発信しました');
+    }
+  
     setTimeout(() => setAnnSuccess(''), 2500);
   };
 
@@ -6220,15 +6264,45 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
           {activeTab === 'emergency' && currentUser.role === 'admin' && (
             <div className="space-y-4 text-xs">
               <form
+                ref={annFormRef}
                 onSubmit={handleSubmitEmergency}
-                className="space-y-3 p-4 bg-red-50/80 rounded-2xl"
+                className={`space-y-3 p-4 rounded-2xl transition-colors ${
+                  editingAnnId !== null
+                    ? 'bg-amber-50/90 ring-1 ring-amber-300'
+                    : 'bg-red-50/80'
+                }`}
               >
-                <div className="font-black text-red-900 text-xs sm:text-sm flex items-center gap-1.5">
-                  <Megaphone className="w-4 h-4 text-red-600" />
-                  <span>全端末への緊急アナウンス発信</span>
+                <div
+                  className={`font-black text-xs sm:text-sm flex items-center justify-between gap-2 ${
+                    editingAnnId !== null ? 'text-amber-900' : 'text-red-900'
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5">
+                    {editingAnnId !== null ? (
+                      <Edit3 className="w-4 h-4 text-amber-600" />
+                    ) : (
+                      <Megaphone className="w-4 h-4 text-red-600" />
+                    )}
+                    <span>
+                      {editingAnnId !== null
+                        ? 'アナウンス内容の編集'
+                        : '全端末への緊急アナウンス発信'}
+                    </span>
+                  </div>
+                  {editingAnnId !== null && (
+                    <span className="text-[10px] px-2 py-0.5 rounded bg-amber-200/80 text-amber-900 font-black">
+                      編集中
+                    </span>
+                  )}
                 </div>
-                <p className="text-[11px] text-red-800 font-medium">
-                  発信すると、すべての来場者画面の上部バナーおよび通知センターに即時通知されます。
+                <p
+                  className={`text-[11px] font-medium ${
+                    editingAnnId !== null ? 'text-amber-800' : 'text-red-800'
+                  }`}
+                >
+                  {editingAnnId !== null
+                    ? '変更を保存すると、来場者画面の上部バナーおよび通知センターの内容が更新されます。'
+                    : '発信すると、すべての来場者画面の上部バナーおよび通知センターに即時通知されます。'}
                 </p>
 
                 {annSuccess && (
@@ -6293,69 +6367,104 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                   </div>
                 </div>
 
-                <div className="flex justify-end pt-1">
+                <div className="flex justify-end gap-2 pt-1">
+                  {editingAnnId !== null && (
+                    <button
+                      type="button"
+                      onClick={resetAnnouncementForm}
+                      className="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 font-bold rounded-xl cursor-pointer transition-colors"
+                    >
+                      キャンセル
+                    </button>
+                  )}
                   <button
                     type="submit"
-                    disabled={!annTitle.trim()}
-                    className="px-6 py-2 bg-red-600 hover:bg-red-700 text-white font-black rounded-xl shadow-xs transition-all disabled:opacity-50 cursor-pointer"
+                    disabled={!annTitle.trim() || !annContent.trim()}
+                    className={`px-6 py-2 text-white font-black rounded-xl shadow-xs transition-all disabled:opacity-50 cursor-pointer ${
+                      editingAnnId !== null
+                        ? 'bg-amber-600 hover:bg-amber-700'
+                        : 'bg-red-600 hover:bg-red-700'
+                    }`}
                   >
-                    アナウンスを発信
+                    {editingAnnId !== null ? '変更を保存' : 'アナウンスを発信'}
                   </button>
                 </div>
               </form>
 
               <div className="space-y-2 pt-2">
                 <h4 className="font-black text-slate-800">
-                  発信済みお知らせ・緊急通知の削除管理（{announcements.length}件）
+                  発信済みお知らせ・緊急通知の編集・削除管理（{announcements.length}件）
                 </h4>
                 <div className="space-y-1.5">
-                  {announcements.map((ann) => (
-                    <div
-                      key={ann.id}
-                      className="p-3 bg-slate-50 rounded-xl flex items-start justify-between gap-3"
-                    >
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span
-                            className={`text-[10px] font-black px-2 py-0.5 rounded ${
-                              ann.urgency === 'emergency'
-                                ? 'bg-red-600 text-white'
+                  {announcements.map((ann) => {
+                    const isEditingThis = editingAnnId === ann.id;
+                    return (
+                      <div
+                        key={ann.id}
+                        className={`p-3 rounded-xl flex items-start justify-between gap-3 transition-colors ${
+                          isEditingThis
+                            ? 'bg-amber-50/70 ring-1 ring-amber-400'
+                            : 'bg-slate-50'
+                        }`}
+                      >
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span
+                              className={`text-[10px] font-black px-2 py-0.5 rounded ${
+                                ann.urgency === 'emergency'
+                                  ? 'bg-red-600 text-white'
+                                  : ann.urgency === 'important'
+                                  ? 'bg-amber-500 text-white'
+                                  : 'bg-slate-200 text-slate-700'
+                              }`}
+                            >
+                              {ann.urgency === 'emergency'
+                                ? '緊急'
                                 : ann.urgency === 'important'
-                                ? 'bg-amber-500 text-white'
-                                : 'bg-slate-200 text-slate-700'
-                            }`}
-                          >
-                            {ann.urgency === 'emergency'
-                              ? '緊急'
-                              : ann.urgency === 'important'
-                              ? '重要'
-                              : '通常'}
-                          </span>
-                          <span className="font-black text-slate-900">{ann.title}</span>
-                          <span className="text-[10px] text-slate-400 font-medium">
-                            {ann.timestamp}
-                          </span>
+                                ? '重要'
+                                : '通常'}
+                            </span>
+                            <span className="font-black text-slate-900">{ann.title}</span>
+                            <span className="text-[10px] text-slate-400 font-medium">
+                              {ann.timestamp}
+                            </span>
+                          </div>
+                          <p className="text-slate-600 text-[11px] font-medium line-clamp-2">
+                            {ann.content}
+                          </p>
                         </div>
-                        <p className="text-slate-600 text-[11px] font-medium line-clamp-2">
-                          {ann.content}
-                        </p>
+                        <div className="flex items-center gap-1 shrink-0">
+                          {onUpdateAnnouncement && (
+                            <button
+                              type="button"
+                              onClick={() => handleStartEditAnnouncement(ann)}
+                              className="p-1.5 text-slate-400 hover:text-slate-800 hover:bg-white rounded-lg cursor-pointer"
+                              title="お知らせを編集"
+                            >
+                              <Edit3 className="w-4 h-4" />
+                            </button>
+                          )}
+                          {onDeleteAnnouncement && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (window.confirm(`お知らせ「${ann.title}」を削除しますか？`)) {
+                                  if (editingAnnId === ann.id) {
+                                    resetAnnouncementForm();
+                                  }
+                                  onDeleteAnnouncement(ann.id);
+                                }
+                              }}
+                              className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg cursor-pointer"
+                              title="お知らせを削除"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
                       </div>
-                      {onDeleteAnnouncement && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (window.confirm(`お知らせ「${ann.title}」を削除しますか？`)) {
-                              onDeleteAnnouncement(ann.id);
-                            }
-                          }}
-                          className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg shrink-0 cursor-pointer"
-                          title="お知らせを削除"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             </div>
