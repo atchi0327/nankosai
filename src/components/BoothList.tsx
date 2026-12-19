@@ -581,11 +581,6 @@ export const BoothList: React.FC<BoothListProps> = ({
         <div>
           表示中: <span className="font-extrabold text-slate-800">{sortedBooths.length}</span> 件 / 全{' '}
           {booths.length} 件
-          {sortBy === 'recommended' && (
-            <span className="ml-2 text-[11px] text-theme font-bold">
-              ※ 空き状況・お気に入り数から自動表示
-            </span>
-          )}
         </div>
       </div>
 
