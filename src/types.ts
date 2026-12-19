@@ -236,6 +236,8 @@ export interface ModuleVisibility {
   bulletin: boolean;
   stampRally: boolean;
   lostAndFound: boolean;
+  lostAndFound?: boolean;
+  geoGuessr?: boolean;
 }
 
 // Moderation Settings
