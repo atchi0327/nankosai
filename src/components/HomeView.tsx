@@ -1,11 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { FESTIVAL_OFFICIAL_GUIDE } from '../data/initialData';
 import {
   FestivalSettings,
   Booth,
   TimelineEvent,
   Announcement,
-  TriviaCard
+  TriviaCard,
+  FaqItem
 } from '../types';
 import {
   Clock,
@@ -21,21 +22,19 @@ import {
   MessageSquareQuote,
   ShieldCheck,
   Award,
-  MessageSquareQuote,
   GraduationCap,
   User,
   Users,
-  Building2,
   Leaf,
-  Sparkles,
-  ShieldCheck,
   Music,
   Megaphone,
-  Info
+  Info,
+  HelpCircle
 } from 'lucide-react';
 import { NavTabId } from './Sidebar';
 import { TransitBoard } from './TransitBoard';
 import { TriviaCardSlider } from './TriviaCardSlider';
+import { FaqModal } from './FaqModal';
 
 interface HomeViewProps {
   settings: FestivalSettings;
@@ -49,6 +48,8 @@ interface HomeViewProps {
   onOpenBoothDetail?: (booth: Booth) => void;
   onOpenDetailModal?: (booth: Booth) => void;
   onOpenNotifications?: () => void;
+  faqItems?: FaqItem[];
+  isAdmin?: boolean;
 }
 
 const LEGACY_GREETING_ICON_MAP: Record<string, string> = {
@@ -120,9 +121,20 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onNavigateTab,
   onNavigate,
   onOpenBoothDetail,
-  onOpenDetailModal
+  onOpenDetailModal,
+  faqItems = [],
+  isAdmin = false
 }) => {
   const [isGuideOpen, setIsGuideOpen] = useState(false);
+  const [isFaqModalOpen, setIsFaqModalOpen] = useState(false);
+
+  const isFaqPublished = settings?.moduleVisibility?.faq ?? true;
+  const isFaqAdminPreview = !isFaqPublished && isAdmin;
+  const canShowFaqButton = isFaqPublished || isFaqAdminPreview;
+  const publishedFaqCount = useMemo(
+    () => faqItems.filter((item) => item.isPublished).length,
+    [faqItems]
+  );
 
   const handleNav = (tab: NavTabId) => {
     if (typeof onNavigateTab === 'function') {
@@ -296,7 +308,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <p className="text-xs sm:text-sm font-mono font-extrabold tracking-[0.28em] text-indigo-500/80 uppercase pl-0.5">
               NANKOSAI
             </p>
-            <h1 className="text-3xl sm:text-5xl lg:text-6xl　tracking-tight text-slate-900 leading-[1.12]">
+            <h1 className="text-3xl sm:text-5xl lg:text-6xl tracking-tight text-slate-900 leading-[1.12]">
               {settings.siteTitle}
             </h1>
 
@@ -447,59 +459,113 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
       )}
 
-      {/* 3. QUICK ACCESS TILES (PC画面のみ表示・スマホは上下固定ナビに集約) */}
-      <div className="hidden md:grid grid-cols-4 gap-3">
-        <button
-          onClick={() => handleNav('booths')}
-          className="p-4 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 shadow-xs flex flex-col items-center text-center group transition-all"
-        >
-          <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
-            <Building2 className="w-6 h-6" />
-          </div>
-          <span className="text-sm font-bold text-slate-800">ブース混雑状況</span>
-          <span className="text-[11px] text-slate-400 mt-0.5">
-            全{booths.length}団体 待ち時間確認
-          </span>
-        </button>
-
-        <button
-          onClick={() => handleNav('schedule')}
-          className="p-4 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 shadow-xs flex flex-col items-center text-center group transition-all"
-        >
-          <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
-            <Clock className="w-6 h-6" />
-          </div>
-          <span className="text-sm font-bold text-slate-800">タイムスケジュール</span>
-          <span className="text-[11px] text-slate-400 mt-0.5">
-            第1体育館＆ホール
-          </span>
-        </button>
-
-        <button
-          onClick={() => handleNav('map')}
-          className="p-4 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 shadow-xs flex flex-col items-center text-center group transition-all"
-        >
-          <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
-            <Sparkles className="w-6 h-6" />
-          </div>
-          <span className="text-sm font-bold text-slate-800">校内マップ</span>
-          <span className="text-[11px] text-slate-400 mt-0.5">
-            各階・トイレ・エコステ
-          </span>
-        </button>
-
-        <button
-          onClick={() => handleNav('stamps')}
-          className="p-4 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 shadow-xs flex flex-col items-center text-center group transition-all"
-        >
-          <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
-            <Award className="w-6 h-6" />
-          </div>
-          <span className="text-sm font-bold text-slate-800">スタンプラリー</span>
-          <span className="text-[11px] text-slate-400 mt-0.5">
-            QRスキャンで景品GET
-          </span>
-        </button>
+      {/* 3. QUICK ACCESS TILES & FAQ BUTTON */}
+      <div className="space-y-2.5">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3">
+          <button
+            type="button"
+            onClick={() => handleNav('booths')}
+            className="p-3 md:p-4 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 shadow-xs flex flex-row md:flex-col items-center md:text-center gap-2.5 md:gap-0 group transition-all cursor-pointer"
+          >
+            <div className="w-9 h-9 md:w-12 md:h-12 rounded-xl md:rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center md:mb-2 shrink-0 group-hover:scale-110 transition-transform">
+              <Building2 className="w-4 h-4 md:w-6 md:h-6" />
+            </div>
+            <div className="text-left md:text-center min-w-0">
+              <span className="text-xs md:text-sm font-bold text-slate-800 block leading-tight">
+                ブース混雑状況
+              </span>
+              <span className="text-[10px] md:text-[11px] text-slate-400 mt-0.5 block truncate">
+                全{booths.length}団体 待ち時間
+              </span>
+            </div>
+          </button>
+      
+          <button
+            type="button"
+            onClick={() => handleNav('schedule')}
+            className="p-3 md:p-4 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 shadow-xs flex flex-row md:flex-col items-center md:text-center gap-2.5 md:gap-0 group transition-all cursor-pointer"
+          >
+            <div className="w-9 h-9 md:w-12 md:h-12 rounded-xl md:rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center md:mb-2 shrink-0 group-hover:scale-110 transition-transform">
+              <Clock className="w-4 h-4 md:w-6 md:h-6" />
+            </div>
+            <div className="text-left md:text-center min-w-0">
+              <span className="text-xs md:text-sm font-bold text-slate-800 block leading-tight">
+                タイムスケジュール
+              </span>
+              <span className="text-[10px] md:text-[11px] text-slate-400 mt-0.5 block truncate">
+                第1体育館＆ホール
+              </span>
+            </div>
+          </button>
+      
+          <button
+            type="button"
+            onClick={() => handleNav('map')}
+            className="p-3 md:p-4 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 shadow-xs flex flex-row md:flex-col items-center md:text-center gap-2.5 md:gap-0 group transition-all cursor-pointer"
+          >
+            <div className="w-9 h-9 md:w-12 md:h-12 rounded-xl md:rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center md:mb-2 shrink-0 group-hover:scale-110 transition-transform">
+              <Sparkles className="w-4 h-4 md:w-6 md:h-6" />
+            </div>
+            <div className="text-left md:text-center min-w-0">
+              <span className="text-xs md:text-sm font-bold text-slate-800 block leading-tight">
+                校内マップ
+              </span>
+              <span className="text-[10px] md:text-[11px] text-slate-400 mt-0.5 block truncate">
+                各階・トイレ・エコステ
+              </span>
+            </div>
+          </button>
+      
+          <button
+            type="button"
+            onClick={() => handleNav('stamps')}
+            className="p-3 md:p-4 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 shadow-xs flex flex-row md:flex-col items-center md:text-center gap-2.5 md:gap-0 group transition-all cursor-pointer"
+          >
+            <div className="w-9 h-9 md:w-12 md:h-12 rounded-xl md:rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center md:mb-2 shrink-0 group-hover:scale-110 transition-transform">
+              <Award className="w-4 h-4 md:w-6 md:h-6" />
+            </div>
+            <div className="text-left md:text-center min-w-0">
+              <span className="text-xs md:text-sm font-bold text-slate-800 block leading-tight">
+                スタンプラリー
+              </span>
+              <span className="text-[10px] md:text-[11px] text-slate-400 mt-0.5 block truncate">
+                QRスキャンで景品GET
+              </span>
+            </div>
+          </button>
+        </div>
+      
+        {canShowFaqButton && (
+          <button
+            type="button"
+            onClick={() => setIsFaqModalOpen(true)}
+            className="w-full px-4 py-3 bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl shadow-xs flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] cursor-pointer"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-theme-soft text-theme flex items-center justify-center shrink-0">
+                <HelpCircle className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-xs sm:text-sm font-black text-slate-900">
+                    よくある質問
+                  </span>
+                  {isFaqAdminPreview && (
+                    <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-black">
+                      準備中（管理者のみ）
+                    </span>
+                  )}
+                </div>
+                <span className="text-[10px] sm:text-[11px] font-bold text-slate-500">
+                  {publishedFaqCount > 0
+                    ? `場所・日時・持ち物など（${publishedFaqCount}件）`
+                    : 'タップして確認'}
+                </span>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+          </button>
+        )}
       </div>
 
       {/* 4. POPULAR BOOTHS PREVIEW */}
@@ -899,6 +965,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
         <TransitBoard />
       </section>
+      <FaqModal
+        isOpen={isFaqModalOpen}
+        onClose={() => setIsFaqModalOpen(false)}
+        items={faqItems}
+        isAdminPreview={isFaqAdminPreview}
+      />
     </div>
   );
 };
