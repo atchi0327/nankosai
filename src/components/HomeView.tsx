@@ -1014,7 +1014,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <div className="space-y-4">
           <div className="flex items-start justify-between flex-wrap gap-2 pb-3 border-b border-slate-100">
             <p className="text-xs sm:text-sm text-slate-600">
-              〒064-8611 札幌市中央区南18条西6丁目1番1号（駐車場はございませんので公共交通機関をご利用ください）
+              〒064-8611 札幌市中央区南18条西6丁目1番1号
+            </p>
+            <p className="text-xs sm:text-sm text-slate-600">
+            （駐車場はございませんので公共交通機関をご利用ください）
             </p>
             <a
               href="https://maps.google.com/?q=北海道札幌南高等学校"
