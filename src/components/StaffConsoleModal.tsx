@@ -348,7 +348,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
   const [newBoothCategory, setNewBoothCategory] = useState<BoothCategory>('屋台');
   const [newBoothLocation, setNewBoothLocation] = useState('');
   const [newBoothCongestion, setNewBoothCongestion] = useState<CongestionLevel>('vacant');
-  const [newBoothStatusMessage, setNewBoothStatusMessage] = useState('オープンしました！ぜひお越しください！');
+  const [newBoothStatusMessage, setNewBoothStatusMessage] = useState('');
   const [newBoothDesc, setNewBoothDesc] = useState('');
   const [newBoothLogoUrl, setNewBoothLogoUrl] = useState<string | undefined>(undefined);
   const [newBoothInstagramUrl, setNewBoothInstagramUrl] = useState('');
@@ -1200,9 +1200,8 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
       logoIcon: creatingVending ? '🥤' : '🎪',
       congestion: creatingVending ? 'vacant' : newBoothCongestion,
       statusMessage:
-        newBoothStatusMessage.trim() ||
-        (creatingVending ? '' : 'オープンしました！ぜひお越しください！'),
-      lastUpdated: new Date().toLocaleTimeString('ja-JP', {
+        newBoothStatusMessage.trim(),
+        lastUpdated: new Date().toLocaleTimeString('ja-JP', {
         hour: '2-digit',
         minute: '2-digit'
       }),
@@ -1229,7 +1228,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     setNewBoothLocation('');
     setNewBoothPinCoords(undefined);
     setNewBoothCongestion('vacant');
-    setNewBoothStatusMessage('オープンしました！ぜひお越しください！');
+    setNewBoothStatusMessage('');
     setNewBoothDesc('');
     setNewBoothHighlights('');
     setNewBoothLogoUrl(undefined);
