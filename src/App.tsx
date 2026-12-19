@@ -89,6 +89,13 @@ import {
 } from './utils/triviaSupabase';
 import { fetchMyStaffRole } from './utils/authSupabase';
 import { GeoGuessrView } from './components/GeoGuessrView';
+import {
+  fetchFaqItems,
+  upsertFaqItem,
+  deleteFaqItem,
+  reorderFaqItems,
+  subscribeFaqItems
+} from './utils/faqSupabase';
 
 // 容量上限（QuotaExceededError）でも画面をクラッシュさせない安全な保存関数
 const safeSetItem = (key: string, value: string) => {
