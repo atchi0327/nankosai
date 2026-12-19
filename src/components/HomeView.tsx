@@ -646,7 +646,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </span>
               <span className="text-[10px] font-bold text-slate-500 block truncate">
                 {triviaCards.length > 0
-                  ? `トリビアを見る（${triviaCards.length}件）`
+                  ? `豆知識を見る（${triviaCards.length}件）`
                   : '学校の魅力紹介'}
               </span>
             </div>
@@ -1035,7 +1035,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         isOpen={openModal === 'trivia'}
         onClose={() => setOpenModal(null)}
         title="南高の豆知識"
-        subtitle="学校の魅力やトリビア"
+        subtitle="学校の魅力・あるある"
         icon={<Lightbulb className="w-5 h-5" />}
       >
         {triviaCards.length > 0 ? (
