@@ -5,7 +5,7 @@ export const GEO_GUESSR_QUESTIONS: GeoGuessrQuestion[] = [
     id: 'q01',
     imageUrl: '/geoguessr/q01.webp',
     answerFloor: 5,
-    answerCoords: { x: 44.8, y: 32.3 },
+    answerCoords: { x: 27.3, y: 23.1 },
     answerLabel: '5F7前の廊下の窓',
     hint: '窓の外にドーム周辺の通路がある',
     difficulty: 'normal'
