@@ -336,3 +336,13 @@ export interface TriviaCard {
   sortOrder: number;
   updatedAt?: string;
 }
+export interface GeoGuessrQuestion {
+  id: string;
+  imageUrl: string; // 例: '/geoguessr/q01.webp'
+  answerFloor: 1 | 2 | 3 | 4 | 5;
+  answerCoords: { x: number; y: number }; // CampusMap 共通の正規化座標
+  answerLabel: string; // 例: '2F 物理教室前の廊下'
+  hint?: string;
+  explanation?: string;
+  difficulty?: 'easy' | 'normal' | 'hard';
+}
