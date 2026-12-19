@@ -54,7 +54,28 @@
             html.className = (html.className ? html.className + ' ' : '') + 'legacy-browser';
           }
         }
-    
+
+        function isHiddenWorking() {
+          if (!document.body) return true;
+          var test = document.createElement('div');
+          test.className = 'hidden';
+          test.style.position = 'absolute';
+          document.body.appendChild(test);
+          var display = window.getComputedStyle(test).display;
+          document.body.removeChild(test);
+          return display === 'none';
+        }
+
+        function runHiddenCheck() {
+          if (isHiddenWorking()) return;
+          // 反映が一瞬遅れただけのケースを誤検知しないよう、少し待ってから再確認
+          window.setTimeout(function () {
+            if (!isHiddenWorking()) {
+              enableLegacy();
+            }
+          }, 300);
+        }
+
         try {
           // URL末尾に ?legacy=1 を付けると新しいスマホ/PCでも簡易版を確認できます
           var forceLegacy = window.location.search.indexOf('legacy=1') !== -1;
@@ -63,24 +84,18 @@
             typeof CSS !== 'undefined' &&
             typeof CSS.supports === 'function' &&
             CSS.supports('color', 'oklch(0% 0 0)');
-    
+
           if (forceLegacy || !supportsLayer || !supportsOklch) {
             enableLegacy();
             return;
           }
-    
-          // 追加保険：読み込み後に実際の .hidden クラスが効いているか確認
-          window.addEventListener('DOMContentLoaded', function () {
-            var test = document.createElement('div');
-            test.className = 'hidden';
-            test.style.position = 'absolute';
-            document.body.appendChild(test);
-            var display = window.getComputedStyle(test).display;
-            document.body.removeChild(test);
-            if (display !== 'none') {
-              enableLegacy();
-            }
-          });
+
+          // DOMContentLoaded 時点だと CSS 未適用のことがあるため load 後に確認する
+          if (document.readyState === 'complete') {
+            runHiddenCheck();
+          } else {
+            window.addEventListener('load', runHiddenCheck);
+          }
         } catch (e) {
           enableLegacy();
         }
@@ -99,4 +114,3 @@
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-
