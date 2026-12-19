@@ -484,14 +484,22 @@ export default function App() {
   }, [activeTab, settings.siteTitle]);
 
   useEffect(() => {
-    if (!currentUser && settings.moduleVisibility) {
-      const vis = settings.moduleVisibility as any;
-      if (vis.boothList === false || vis.congestionList === false) setBooths([]);
-      if (vis.timetable === false || vis.timelineSchedule === false) setTimeline([]);
-      if (vis.stampRally === false) setStampSpots([]);
-      if (vis.lostAndFound === false) setLostItems([]);
-    }
-  }, [currentUser, settings.moduleVisibility]);
+    if (currentUser?.role !== 'admin' || !isSupabaseConfigured()) return;
+    let cancelled = false;
+    Promise.all([
+      loadBoothsFromSupabase(),
+      loadTimelineFromSupabase(),
+      loadLostItemsFromSupabase()
+    ]).then(([remoteBooths, remoteTimeline, remoteLost]) => {
+      if (cancelled) return;
+      if (remoteBooths?.length) setBooths(remoteBooths);
+      if (remoteTimeline?.length) setTimeline(remoteTimeline);
+      if (remoteLost) setLostItems(remoteLost);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUser?.role]);
 
   useEffect(() => {
     safeSetItem('matsuri_festival_settings', JSON.stringify(settings));
@@ -1320,10 +1328,10 @@ export default function App() {
           {(['home', 'booths', 'map', 'schedule', 'bulletin', 'stamps', 'lost', 'geoguessr' ] as NavTabId[]).map((tabId) => {
             if (!visitedTabs.has(tabId)) return null;
             const isCurrent = activeTab === tabId;
-            const underConstruction =
-              isTabUnderConstruction(tabId) &&
-              !(tabId === 'geoguessr' && currentUser?.role === 'admin');
-            const isMapView = tabId === 'map' && !underConstruction;
+            const isHiddenForPublic = isTabUnderConstruction(tabId);
+            const isAdminPreview = isHiddenForPublic && currentUser?.role === 'admin';
+            const underConstruction = isHiddenForPublic && !isAdminPreview;
+            const isMapView = tabId === 'map' && !underConstruction;  
 
             return (
               <div
@@ -1345,6 +1353,11 @@ export default function App() {
                     : 'w-full h-full overflow-y-auto overscroll-y-contain p-3 sm:p-5 md:p-6 lg:p-8'
                 }`}
               >
+                {isCurrent && isAdminPreview && (
+                <div className="fixed top-16 md:top-3 right-3 z-30 pointer-events-none px-3 py-1 rounded-full bg-amber-500/95 text-white text-[11px] font-black shadow-md">
+                  管理者プレビュー中（一般には準備中）
+                </div>
+              )}
                 <div className={isMapView ? 'w-full h-full' : 'max-w-6xl mx-auto pb-24 md:pb-8'}>
                   {underConstruction ? (
                     <div className="bg-white rounded-3xl p-8 sm:p-12 text-center shadow-xs space-y-4 max-w-lg mx-auto mt-10">
