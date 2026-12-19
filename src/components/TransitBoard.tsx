@@ -565,6 +565,7 @@ export const TransitBoard: React.FC = () => {
           >
             <span>公式ウェブサイト</span>
             <ExternalLink className="w-3 h-3" />
+          </a>
         </div>
     </div>
   );
