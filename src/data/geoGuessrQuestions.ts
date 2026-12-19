@@ -4,12 +4,11 @@ export const GEO_GUESSR_QUESTIONS: GeoGuessrQuestion[] = [
   {
     id: 'q01',
     imageUrl: '/geoguessr/q01.webp',
-    answerFloor: 1,
-    answerCoords: { x: 51.1, y: 59.8 }, // 1F ドーム下付近（例）
-    answerLabel: '1F ドーム下（屋外広場）',
-    hint: '屋外から見上げた場所です',
-    explanation: '屋根の形と光が入る角度が目印です！',
-    difficulty: 'easy'
+    answerFloor: 5,
+    answerCoords: { x: 44.8, y: 32.3 },
+    answerLabel: '5F7前の廊下の窓',
+    hint: '窓の外にドーム周辺の通路がある',
+    difficulty: 'normal'
   },
   {
     id: 'q02',
