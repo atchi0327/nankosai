@@ -477,7 +477,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
           <div className="text-left md:text-center min-w-0">
             <span className="text-xs md:text-sm font-bold text-slate-800 block leading-tight">
-              ブース混雑状況
+              ブース一覧(混雑状況)
             </span>
             <span className="text-[10px] md:text-[11px] text-slate-400 mt-0.5 block truncate">
               全{booths.length}団体 待ち時間
