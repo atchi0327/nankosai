@@ -11,7 +11,7 @@
     font-family: 'Plus Jakarta Sans', 'Zen Kaku Gothic New', sans-serif;
   }
   .font-sans {
-  font-family: 'Plus Jakarta Sans', 'Zen Kaku Gothic New', sans-serif !important;
+    font-family: 'Plus Jakarta Sans', 'Zen Kaku Gothic New', sans-serif !important;
   }
 }
 
@@ -74,20 +74,15 @@ body {
 
 @layer base {
   body {
-    /* 日本語の文節ごとに自然な位置で改行する */
+    /* PC・Android Chrome など対応ブラウザでは日本語の文節ごとに改行する */
     word-break: auto-phrase;
-    /* 画面幅を超える長い英数字やURLだけははみ出さないよう折り返す */
-    overflow-wrap: anywhere;
+    /* 画面幅を超える長い英数字やURLだけはみ出さないよう折り返す */
+    overflow-wrap: break-word;
   }
 
-  /* 見出しは各行の長さをバランスよく揃える（1文字だけ次の行に落ちるのを防ぐ） */
+  /* 見出しは各行の長さをバランスよく揃える */
   h1, h2, h3, h4 {
     text-wrap: balance;
-  }
-
-  /* 通常の文章も最後の行が短くなりすぎないよう自動調整する */
-  p {
-    text-wrap: pretty;
   }
 }
 
