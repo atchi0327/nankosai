@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo, useEffect } from 'react';
+import React, { useState, useRef, useMemo, useEffect, useCallback } from 'react';
 import {
   Camera,
   MapPin,
@@ -93,13 +93,17 @@ const MapPinShape: React.FC<{
   color: string;
   label?: string;
   zoom: number;
-}> = ({ svgX, svgY, color, label, zoom }) => {
-  const pinScale = Math.max(0.45, Math.min(1.05, 0.9 / Math.pow(zoom, 0.65)));
+  showPulse?: boolean;
+}> = ({ svgX, svgY, color, label, zoom, showPulse = false }) => {
+  const pinScale = Math.max(0.5, Math.min(1.1, 0.95 / Math.pow(zoom, 0.65)));
   return (
     <g
       transform={`translate(${svgX}, ${svgY}) scale(${pinScale})`}
-      className="pointer-events-none"
+      style={{ pointerEvents: 'none' }}
     >
+      {showPulse && (
+        <circle cx="0" cy="0" r="14" fill={color} opacity="0.22" />
+      )}
       <ellipse cx="0" cy="0" rx="7" ry="2.6" fill="rgba(15,23,42,0.28)" />
       <path
         d="M 0 0 C -2 -8, -12 -14, -12 -22 A 12 12 0 1 1 12 -22 C 12 -14, 2 -8, 0 0 Z"
@@ -136,7 +140,10 @@ const MapPinShape: React.FC<{
 };
 
 export const GeoGuessrView: React.FC<GeoGuessrViewProps> = ({ settings, isAdmin = false }) => {
-  const themeHex = useMemo(() => resolveThemeHex(settings.themeColor), [settings.themeColor]);
+  const themeHex = useMemo(
+    () => resolveThemeHex(settings.themeColor) || '#E11D48',
+    [settings.themeColor]
+  );
 
   const [phase, setPhase] = useState<GamePhase>('intro');
   const [questions, setQuestions] = useState<GeoGuessrQuestion[]>([]);
@@ -165,41 +172,101 @@ export const GeoGuessrView: React.FC<GeoGuessrViewProps> = ({ settings, isAdmin 
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const zoomRef = useRef<number>(1);
   const panRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
-  zoomRef.current = zoom;
-  panRef.current = pan;
 
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const groupRef = useRef<SVGGElement | null>(null);
   const activePointersRef = useRef>(new Map());
   const pointerDownPosRef = useRef<{ x: number; y: number } | null>(null);
   const prevPinchRef = useRef<{ dist: number; midSvg: { x: number; y: number } } | null>(null);
   const didDragRef = useRef<boolean>(false);
   const wasPinchingRef = useRef<boolean>(false);
+  const lastPointerPlaceAtRef = useRef<number>(0);
+  const lastDragEndAtRef = useRef<number>(0);
 
   const currentQuestion = questions[currentIndex];
   const latestRecord = records[records.length - 1];
   const totalScore = records.reduce((sum, r) => sum + r.result.score, 0);
   const maxPossibleScore = Math.max(questions.length, 1) * 1000;
 
-  const resetMapTransform = () => {
-    setZoom(1);
-    setPan({ x: 0, y: 0 });
-  };
+  const setZoomAndPan = useCallback((nextZoom: number, nextPan: { x: number; y: number }) => {
+    zoomRef.current = nextZoom;
+    panRef.current = nextPan;
+    setZoom(nextZoom);
+    setPan(nextPan);
+  }, []);
 
-  // デスクトップ向けマウスホイールズーム（passive warning回避のためnative登録）
+  const resetMapTransform = useCallback(() => {
+    setZoomAndPan(1, { x: 0, y: 0 });
+  }, [setZoomAndPan]);
+
+  const clearPointerState = useCallback(() => {
+    activePointersRef.current.clear();
+    pointerDownPosRef.current = null;
+    prevPinchRef.current = null;
+    didDragRef.current = false;
+    wasPinchingRef.current = false;
+  }, []);
+
+  // 画面切替やウィンドウフォーカス外れでポインタが残らないように掃除
+  useEffect(() => {
+    clearPointerState();
+    const handleBlur = () => clearPointerState();
+    window.addEventListener('blur', handleBlur);
+    return () => window.removeEventListener('blur', handleBlur);
+  }, [phase, clearPointerState]);
+
+  // getScreenCTM を使わず getBoundingClientRect() から確実に SVG 座標を計算
+  const clientToSvgPoint = useCallback((clientX: number, clientY: number) => {
+    const svgEl = svgRef.current;
+    if (!svgEl) return null;
+    const rect = svgEl.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+
+    const fitScale = Math.min(rect.width / VIEW_BOX.w, rect.height / VIEW_BOX.h);
+    if (fitScale <= 0) return null;
+
+    const renderedW = VIEW_BOX.w * fitScale;
+    const renderedH = VIEW_BOX.h * fitScale;
+    const offsetX = (rect.width - renderedW) / 2;
+    const offsetY = (rect.height - renderedH) / 2;
+
+    return {
+      x: VIEW_BOX.x + (clientX - rect.left - offsetX) / fitScale,
+      y: VIEW_BOX.y + (clientY - rect.top - offsetY) / fitScale,
+      fitScale
+    };
+  }, []);
+
+  const placePinAtClientPos = useCallback(
+    (clientX: number, clientY: number) => {
+      const svgPt = clientToSvgPoint(clientX, clientY);
+      if (!svgPt) return;
+
+      const curZoom = zoomRef.current;
+      const curPan = panRef.current;
+      if (curZoom <= 0) return;
+
+      const localX = (svgPt.x - curPan.x) / curZoom;
+      const localY = (svgPt.y - curPan.y) / curZoom;
+
+      const clampedSvgX = Math.max(VIEW_BOX.x, Math.min(VIEW_BOX.x + VIEW_BOX.w, localX));
+      const clampedSvgY = Math.max(VIEW_BOX.y, Math.min(VIEW_BOX.y + VIEW_BOX.h, localY));
+      const norm = svgToNorm(clampedSvgX, clampedSvgY);
+
+      setGuessFloor(activeFloor);
+      setGuessCoords(norm);
+    },
+    [activeFloor, clientToSvgPoint]
+  );
+
+  // デスクトップ向けマウスホイールズーム
   useEffect(() => {
     const svgEl = svgRef.current;
     if (!svgEl) return;
 
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      const ctm = svgEl.getScreenCTM();
-      if (!ctm) return;
-
-      const pt = svgEl.createSVGPoint();
-      pt.x = e.clientX;
-      pt.y = e.clientY;
-      const cursorSvg = pt.matrixTransform(ctm.inverse());
+      const cursorSvg = clientToSvgPoint(e.clientX, e.clientY);
+      if (!cursorSvg) return;
 
       const prevZoom = zoomRef.current;
       const prevPan = panRef.current;
@@ -209,8 +276,7 @@ export const GeoGuessrView: React.FC<GeoGuessrViewProps> = ({ settings, isAdmin 
       const localX = (cursorSvg.x - prevPan.x) / prevZoom;
       const localY = (cursorSvg.y - prevPan.y) / prevZoom;
 
-      setZoom(nextZoom);
-      setPan({
+      setZoomAndPan(nextZoom, {
         x: cursorSvg.x - localX * nextZoom,
         y: cursorSvg.y - localY * nextZoom
       });
@@ -218,7 +284,7 @@ export const GeoGuessrView: React.FC<GeoGuessrViewProps> = ({ settings, isAdmin 
 
     svgEl.addEventListener('wheel', onWheel, { passive: false });
     return () => svgEl.removeEventListener('wheel', onWheel);
-  }, [phase]);
+  }, [phase, clientToSvgPoint, setZoomAndPan]);
 
   const zoomByCenter = (factor: number) => {
     const prevZoom = zoomRef.current;
@@ -229,46 +295,29 @@ export const GeoGuessrView: React.FC<GeoGuessrViewProps> = ({ settings, isAdmin 
     const localX = (centerSvgX - prevPan.x) / prevZoom;
     const localY = (centerSvgY - prevPan.y) / prevZoom;
 
-    setZoom(nextZoom);
-    setPan({
+    setZoomAndPan(nextZoom, {
       x: centerSvgX - localX * nextZoom,
       y: centerSvgY - localY * nextZoom
     });
   };
 
-  const clientToSvgPoint = (clientX: number, clientY: number) => {
-    const svgEl = svgRef.current;
-    if (!svgEl) return null;
-    const ctm = svgEl.getScreenCTM();
-    if (!ctm) return null;
-    const pt = svgEl.createSVGPoint();
-    pt.x = clientX;
-    pt.y = clientY;
-    return pt.matrixTransform(ctm.inverse());
-  };
-
-  const placePinAtClientPos = (clientX: number, clientY: number) => {
-    const groupEl = groupRef.current;
-    const svgEl = svgRef.current;
-    if (!groupEl || !svgEl) return;
-    const ctm = groupEl.getScreenCTM();
-    if (!ctm) return;
-
-    const pt = svgEl.createSVGPoint();
-    pt.x = clientX;
-    pt.y = clientY;
-    const localPt = pt.matrixTransform(ctm.inverse());
-    const norm = svgToNorm(localPt.x, localPt.y);
-
-    setGuessFloor(activeFloor);
-    setGuessCoords(norm);
-  };
-
   const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+
     const svgEl = svgRef.current;
     if (!svgEl) return;
 
-    svgEl.setPointerCapture(e.pointerId);
+    // マウス操作時は古いポインタ残りをクリア
+    if (e.pointerType === 'mouse') {
+      activePointersRef.current.clear();
+    }
+
+    try {
+      svgEl.setPointerCapture(e.pointerId);
+    } catch {
+      // 未対応・例外発生時はそのまま継続
+    }
+
     activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
     if (activePointersRef.current.size === 1) {
@@ -308,8 +357,7 @@ export const GeoGuessrView: React.FC<GeoGuessrViewProps> = ({ settings, isAdmin 
         const localX = (prevPinch.midSvg.x - prevPan.x) / prevZoom;
         const localY = (prevPinch.midSvg.y - prevPan.y) / prevZoom;
 
-        setZoom(nextZoom);
-        setPan({
+        setZoomAndPan(nextZoom, {
           x: midSvg.x - localX * nextZoom,
           y: midSvg.y - localY * nextZoom
         });
@@ -320,25 +368,34 @@ export const GeoGuessrView: React.FC<GeoGuessrViewProps> = ({ settings, isAdmin 
 
     if (activePointersRef.current.size === 1 && !wasPinchingRef.current) {
       const start = pointerDownPosRef.current;
-      if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 7) {
+      if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) {
         didDragRef.current = true;
       }
 
       if (didDragRef.current) {
-        const ctm = svgEl.getScreenCTM();
-        if (!ctm || ctm.a === 0 || ctm.d === 0) return;
-        const dxSvg = (e.clientX - prevPos.x) / ctm.a;
-        const dySvg = (e.clientY - prevPos.y) / ctm.d;
-        setPan((prev) => ({ x: prev.x + dxSvg, y: prev.y + dySvg }));
+        const rect = svgEl.getBoundingClientRect();
+        const fitScale = Math.min(rect.width / VIEW_BOX.w, rect.height / VIEW_BOX.h);
+        if (fitScale <= 0) return;
+        const dxSvg = (e.clientX - prevPos.x) / fitScale;
+        const dySvg = (e.clientY - prevPos.y) / fitScale;
+        setZoomAndPan(zoomRef.current, {
+          x: panRef.current.x + dxSvg,
+          y: panRef.current.y + dySvg
+        });
       }
     }
   };
 
   const handlePointerUpOrCancel = (e: React.PointerEvent<SVGSVGElement>, isCancel = false) => {
     const svgEl = svgRef.current;
-    if (svgEl && svgEl.hasPointerCapture(e.pointerId)) {
-      svgEl.releasePointerCapture(e.pointerId);
+    try {
+      if (svgEl && svgEl.hasPointerCapture?.(e.pointerId)) {
+        svgEl.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // 例外は無視
     }
+
     const hadPointer = activePointersRef.current.delete(e.pointerId);
 
     if (activePointersRef.current.size === 1) {
@@ -356,12 +413,36 @@ export const GeoGuessrView: React.FC<GeoGuessrViewProps> = ({ settings, isAdmin 
 
       if (canPlacePin) {
         placePinAtClientPos(e.clientX, e.clientY);
+        lastPointerPlaceAtRef.current = Date.now();
+      } else if (isCancel || didDragRef.current || wasPinchingRef.current) {
+        lastDragEndAtRef.current = Date.now();
       }
+
       pointerDownPosRef.current = null;
       prevPinchRef.current = null;
       didDragRef.current = false;
       wasPinchingRef.current = false;
     }
+  };
+
+  const handleLostPointerCapture = (e: React.PointerEvent<SVGSVGElement>) => {
+    activePointersRef.current.delete(e.pointerId);
+    if (activePointersRef.current.size === 0) {
+      pointerDownPosRef.current = null;
+      prevPinchRef.current = null;
+      didDragRef.current = false;
+      wasPinchingRef.current = false;
+    }
+  };
+
+  // Pointer系イベントを取りこぼすブラウザ向けのフォールバック
+  const handleSvgClick = (e: React.MouseEvent<SVGSVGElement>) => {
+    if (phase !== 'playing' && phase !== 'picker') return;
+    const now = Date.now();
+    if (now - lastPointerPlaceAtRef.current < 400 || now - lastDragEndAtRef.current < 400) {
+      return;
+    }
+    placePinAtClientPos(e.clientX, e.clientY);
   };
 
   const startGame = () => {
@@ -411,7 +492,6 @@ export const GeoGuessrView: React.FC<GeoGuessrViewProps> = ({ settings, isAdmin 
     };
 
     setRecords((prev) => [...prev, record]);
-    // 結果確認時はすぐ正解の位置が見えるよう正解の階を表示
     setActiveFloor(currentQuestion.answerFloor);
     resetMapTransform();
     setPhase('result');
@@ -585,17 +665,34 @@ export const GeoGuessrView: React.FC<GeoGuessrViewProps> = ({ settings, isAdmin 
           <svg
             ref={svgRef}
             viewBox={`${VIEW_BOX.x} ${VIEW_BOX.y} ${VIEW_BOX.w} ${VIEW_BOX.h}`}
-            className={`w-full h-full touch-none ${
-              phase === 'playing' || phase === 'picker' ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'
+            preserveAspectRatio="xMidYMid meet"
+            style={{ touchAction: 'none' }}
+            className={`block w-full h-full touch-none ${
+              phase === 'playing' || phase === 'picker'
+                ? 'cursor-crosshair'
+                : 'cursor-grab active:cursor-grabbing'
             }`}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={(e) => handlePointerUpOrCancel(e, false)}
             onPointerCancel={(e) => handlePointerUpOrCancel(e, true)}
+            onLostPointerCapture={handleLostPointerCapture}
+            onClick={handleSvgClick}
           >
-            <g ref={groupRef} transform={`translate(${pan.x} ${pan.y}) scale(${zoom})`}>
-              {/* 図面（onSelectRoom未指定のため、部屋の上も含めどこでもタップで座標取得できる） */}
-              <CampusFloorBlueprint floor={activeFloor} showFacilities />
+            {/* 背景余白含めて全面でイベントを受け取る透明面 */}
+            <rect
+              x={VIEW_BOX.x}
+              y={VIEW_BOX.y}
+              width={VIEW_BOX.w}
+              height={VIEW_BOX.h}
+              fill="transparent"
+            />
+
+            <g transform={`translate(${pan.x} ${pan.y}) scale(${zoom})`}>
+              {/* 図面側の内部クリック・選択判定を完全に無効化してどこでもピンを刺せるようにする */}
+              <g className="pointer-events-none" style={{ pointerEvents: 'none' }}>
+                <CampusFloorBlueprint floor={activeFloor} showFacilities />
+              </g>
 
               {showConnectorLine && guessSvg && answerSvg && (
                 <line
@@ -608,7 +705,7 @@ export const GeoGuessrView: React.FC<GeoGuessrViewProps> = ({ settings, isAdmin 
                   strokeDasharray="6 5"
                   strokeLinecap="round"
                   opacity="0.75"
-                  className="pointer-events-none"
+                  style={{ pointerEvents: 'none' }}
                 />
               )}
 
@@ -619,6 +716,7 @@ export const GeoGuessrView: React.FC<GeoGuessrViewProps> = ({ settings, isAdmin 
                   color={isResult ? '#F97316' : themeHex}
                   label={isResult ? '予想' : phase === 'picker' ? '座標' : 'ここ？'}
                   zoom={zoom}
+                  showPulse={!isResult}
                 />
               )}
 
