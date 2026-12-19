@@ -1209,6 +1209,43 @@ export default function App() {
     setIsStaffConsoleOpen(false);
   };
 
+  const [faqItems, setFaqItems] = useState<FaqItem[]>([]);
+
+useEffect(() => {
+  const load = () => {
+    fetchFaqItems()
+      .then(setFaqItems)
+      .catch((err) => console.error('Failed to fetch FAQ items:', err));
+  };
+  load();
+  const unsubscribe = subscribeFaqItems(load);
+  return unsubscribe;
+}, [currentUser?.role]);
+
+const handleSaveFaqItem = async (item: FaqItem) => {
+  if (currentUser?.role !== 'admin') throw new Error('権限がありません');
+  const saved = await upsertFaqItem(item);
+  setFaqItems((prev) => {
+    const exists = prev.some((i) => i.id === saved.id);
+    const next = exists
+      ? prev.map((i) => (i.id === saved.id ? saved : i))
+      : [...prev, saved];
+    return next.sort((a, b) => a.sortOrder - b.sortOrder);
+  });
+};
+
+const handleDeleteFaqItem = async (id: string) => {
+  if (currentUser?.role !== 'admin') throw new Error('権限がありません');
+  await deleteFaqItem(id);
+  setFaqItems((prev) => prev.filter((i) => i.id !== id));
+};
+
+const handleReorderFaqItems = async (reordered: FaqItem[]) => {
+  if (currentUser?.role !== 'admin') throw new Error('権限がありません');
+  await reorderFaqItems(reordered);
+  setFaqItems(reordered);
+};
+
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-slate-100 text-slate-900 font-sans overscroll-none">
       {/* 1. SIDEBAR (Desktop & Mobile Drawer) */}
