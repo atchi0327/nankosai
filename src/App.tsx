@@ -1710,6 +1710,10 @@ const handleReorderFaqItems = async (reordered: FaqItem[]) => {
         onSaveTriviaCard={handleSaveTriviaCard}
         onDeleteTriviaCard={handleDeleteTriviaCard}
         onReorderTriviaCards={handleReorderTriviaCards}
+        faqItems={faqItems}
+        onSaveFaqItem={handleSaveFaqItem}
+        onDeleteFaqItem={handleDeleteFaqItem}
+        onReorderFaqItems={handleReorderFaqItems}
       />
     </div>
   );
