@@ -77,7 +77,8 @@ import {
   PackageSearch,
   Construction,
   ArrowLeft,
-  ArrowUp
+  ArrowUp,
+  Camera
 } from 'lucide-react';
 import {
   fetchTriviaCards,
@@ -87,6 +88,7 @@ import {
   subscribeTriviaCards
 } from './utils/triviaSupabase';
 import { fetchMyStaffRole } from './utils/authSupabase';
+import { GeoGuessrView } from './components/GeoGuessrView';
 
 // 容量上限（QuotaExceededError）でも画面をクラッシュさせない安全な保存関数
 const safeSetItem = (key: string, value: string) => {
@@ -1189,6 +1191,7 @@ export default function App() {
     if (tab === 'bulletin' && (vis.bulletin === false || vis.bulletinBoard === false)) return true;
     if (tab === 'stamps' && vis.stampRally === false) return true;
     if (tab === 'lost' && vis.lostAndFound === false) return true;
+    if (tab === 'geoguessr' && vis.geoGuessr === false) return true;
     return false;
   };
 
@@ -1293,6 +1296,17 @@ export default function App() {
               </span>
             )}
           </button>
+          <button
+            onClick={() => setActiveTab('geoguessr')}
+            className={`flex-1 flex items-center justify-center gap-1 py-1.5 px-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              activeTab === 'geoguessr'
+                ? 'bg-theme text-white shadow-xs'
+                : 'bg-slate-100/90 text-slate-700 hover:bg-slate-200/70'
+            }`}
+          >
+            <Camera className="w-3.5 h-3.5 shrink-0" />
+            <span>場所当て</span>
+          </button>
         </div>
 
         {/* Emergency Banner (Top Alert) */}
@@ -1303,7 +1317,7 @@ export default function App() {
 
         {/* Main Content Container（タブごとに独立スクロール＆マップ状態保持） */}
         <main className="flex-1 relative overflow-hidden">
-          {(['home', 'booths', 'map', 'schedule', 'bulletin', 'stamps', 'lost'] as NavTabId[]).map((tabId) => {
+          {(['home', 'booths', 'map', 'schedule', 'bulletin', 'stamps', 'lost', 'geoguessr' ] as NavTabId[]).map((tabId) => {
             if (!visitedTabs.has(tabId)) return null;
             const isCurrent = activeTab === tabId;
             const underConstruction = isTabUnderConstruction(tabId);
@@ -1472,6 +1486,12 @@ export default function App() {
                           onOpenLogin={() => setIsLoginModalOpen(true)}
                           onAddLostItem={handleAddLostItem}
                           onUpdateStatus={handleUpdateLostItemStatus}
+                        />
+                      )}
+                      {tabId === 'geoguessr' && (
+                        <GeoGuessrView
+                          settings={settings}
+                          isAdmin={currentUser?.role === 'admin'}
                         />
                       )}
                     </>
