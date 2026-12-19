@@ -21,12 +21,30 @@ interface FaqManagerPanelProps {
   onReorder: (reordered: FaqItem[]) => Promise<void>;
 }
 
-
 const generateFaqId = (): string => {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return `faq-${crypto.randomUUID()}`;
   }
   return `faq-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+};
+
+const formatFaqError = (err: unknown): string => {
+  if (err instanceof Error) {
+    return err.message || String(err);
+  }
+  if (err && typeof err === 'object') {
+    const e = err as { code?: string; message?: string; details?: string; hint?: string };
+    const detail = [e.code ? `[${e.code}]` : '', e.message, e.details, e.hint]
+      .filter(Boolean)
+      .join(' / ');
+    if (detail) return detail;
+    try {
+      return JSON.stringify(err);
+    } catch {
+      return String(err);
+    }
+  }
+  return String(err);
 };
 
 export const FaqManagerPanel: React.FC<FaqManagerPanelProps> = ({
@@ -43,7 +61,6 @@ export const FaqManagerPanel: React.FC<FaqManagerPanelProps> = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const sortedItems = [...items].sort((a, b) => a.sortOrder - b.sortOrder);
-
 
   const resetForm = () => {
     setEditingId(null);
@@ -85,24 +102,11 @@ export const FaqManagerPanel: React.FC<FaqManagerPanelProps> = ({
       resetForm();
     } catch (err) {
       console.error('FAQ save failed:', err);
-      let detail = '';
-      if (err instanceof Error) {
-        detail = err.message;
-      } else if (err && typeof err === 'object') {
-        const e = err as { code?: string; message?: string; details?: string; hint?: string };
-        detail = [e.code ? `[${e.code}]` : '', e.message, e.details, e.hint]
-          .filter(Boolean)
-          .join(' / ');
-      }
-      if (!detail) {
-        try {
-          detail = JSON.stringify(err);
-        } catch {
-          detail = String(err);
-        }
-      }
-      setErrorMessage(`保存に失敗しました: ${detail}`);
+      setErrorMessage(`保存に失敗しました: ${formatFaqError(err)}`);
     } finally {
+      setIsSaving(false);
+    }
+  };
 
   const handleTogglePublish = async (item: FaqItem) => {
     setErrorMessage(null);
@@ -110,7 +114,7 @@ export const FaqManagerPanel: React.FC<FaqManagerPanelProps> = ({
       await onSave({ ...item, isPublished: !item.isPublished });
     } catch (err) {
       console.error('FAQ toggle failed:', err);
-      setErrorMessage('公開状態の切り替えに失敗しました。');
+      setErrorMessage(`公開状態の切り替えに失敗しました: ${formatFaqError(err)}`);
     }
   };
 
@@ -128,7 +132,7 @@ export const FaqManagerPanel: React.FC<FaqManagerPanelProps> = ({
       await onReorder(reordered);
     } catch (err) {
       console.error('FAQ reorder failed:', err);
-      setErrorMessage('並び替えの保存に失敗しました。');
+      setErrorMessage(`並び替えの保存に失敗しました: ${formatFaqError(err)}`);
     }
   };
 
@@ -140,7 +144,7 @@ export const FaqManagerPanel: React.FC<FaqManagerPanelProps> = ({
       if (editingId === item.id) resetForm();
     } catch (err) {
       console.error('FAQ delete failed:', err);
-      setErrorMessage('削除に失敗しました。');
+      setErrorMessage(`削除に失敗しました: ${formatFaqError(err)}`);
     }
   };
 
