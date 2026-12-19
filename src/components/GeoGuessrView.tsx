@@ -174,7 +174,7 @@ export const GeoGuessrView: React.FC<GeoGuessrViewProps> = ({ settings, isAdmin 
   const panRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
 
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const activePointersRef = useRef>(new Map());
+  const activePointersRef = useRef(new Map());
   const pointerDownPosRef = useRef<{ x: number; y: number } | null>(null);
   const prevPinchRef = useRef<{ dist: number; midSvg: { x: number; y: number } } | null>(null);
   const didDragRef = useRef<boolean>(false);
