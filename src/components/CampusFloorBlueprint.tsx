@@ -93,7 +93,7 @@ export const resolveAutoPinFromLocation = (
   if (text.includes('英語')) return { floor: 2, coords: pinAbove(520, 513, 11) };
   if (text.includes('教育情報')) return { floor: 2, coords: pinAbove(669, 268, 10.5) };
   if (text.includes('情報')) return { floor: 2, coords: pinAbove(669, 340, 11) };
-  if (text.includes('多目的ホール')) return { floor: 2, coords: pinAbove(685, 535, 9.5) };
+  if (text.includes('多目的ホール')) return { floor: 2, coords: pinAbove(677, 536, 9.5) };
   if (text.includes('研修室')) return { floor: 2, coords: pinAbove(866, 556, 11.5) };
 
   // --- 1F ---
@@ -509,7 +509,7 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
       {/* ==================== 2F LAYOUT ==================== */}
       {floor === 2 && (
         <g>
-          {/* 廊下（2層描画：3Fと同じ左右縦廊下＋全階共通軸 x=295 / x=713） */}
+          {/* 廊下（2層描画：左右縦廊下＋全階共通軸 x=295 / x=713＋多目的ホール接続） */}
           <g stroke="#CBD5E1" strokeWidth="3" strokeLinejoin="round">
             <rect x="220" y="88" width="22" height="140" fill="#FEF9C3" />
             <rect x="798" y="88" width="22" height="140" fill="#FEF9C3" />
@@ -517,9 +517,11 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
             <rect x="295" y="152" width="32" height="308" fill="#FEF9C3" />
             <rect x="713" y="152" width="32" height="354" fill="#FEF9C3" />
             <rect x="295" y="436" width="450" height="24" fill="#FEF9C3" />
-            {/* 南東側 多目的ホール接続・L字廊下（研修室・便所前） */}
-            <rect x="713" y="486" width="22" height="44" fill="#FEF9C3" />
+            {/* 多目的ホール 左上接続廊下（本館南廊下 → ホール開口） */}
+            <rect x="631" y="460" width="30" height="48" fill="#FEF9C3" />
+            {/* 南東側 L字廊下（多目的ホール右出口〜研修準備室上〜研修室・便所前） */}
             <rect x="713" y="486" width="102" height="20" fill="#FEF9C3" />
+            <rect x="713" y="506" width="22" height="42" fill="#FEF9C3" />
             <rect x="795" y="486" width="20" height="112" fill="#FEF9C3" />
           </g>
           <g fill="#FEF9C3" stroke="none">
@@ -529,8 +531,9 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
             <rect x="295" y="152" width="32" height="308" />
             <rect x="713" y="152" width="32" height="354" />
             <rect x="295" y="436" width="450" height="24" />
-            <rect x="713" y="486" width="22" height="44" />
+            <rect x="631" y="460" width="30" height="48" />
             <rect x="713" y="486" width="102" height="20" />
+            <rect x="713" y="506" width="22" height="42" />
             <rect x="795" y="486" width="20" height="112" />
           </g>
 
@@ -686,42 +689,35 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
             <text x="792" y="407" fill="#0F172A" fontSize="11" fontWeight="900" textAnchor="middle">全日制職員室</text>
           </g>
 
-          {/* 南東エリア：多目的ホール（1F食堂と同一中心 cx=685, cy=560, r=46） */}
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-multihall', '多目的ホール (2F)', 685, 540)}>
-            {/* 1F食堂の円形輪郭（左下側は点線で表現） */}
-            <circle
-              cx="685"
-              cy="560"
-              r="46"
-              fill="#FFFBEB"
-              fillOpacity="0.45"
-              stroke="#D97706"
-              strokeWidth="1.5"
-              strokeDasharray="4 3"
-            />
-            {/* 2F多目的ホールの室内形状 */}
+          {/* 南東エリア：多目的ホール（実線のみ・左上廊下と直結） */}
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-multihall', '多目的ホール (2F)', 677, 540)}>
             <path
-              d="M 641 545 A 46 46 0 0 1 730 551 Q 680 568 641 545 Z"
+              d="M 631 504 V 540 A 46 38 0 1 0 661.3 504.3 V 504 Z"
               fill="#FFFBEB"
+              stroke="none"
+            />
+            <path
+              d="M 631 504 V 540 A 46 38 0 1 0 661.3 504.3"
+              fill="none"
               stroke={getStroke('2f-multihall', '#D97706')}
               strokeWidth={getStrokeWidth('2f-multihall')}
             />
-            <text x="685" y="535" fill="#92400E" fontSize="9.5" fontWeight="900" textAnchor="middle">多目的</text>
-            <text x="685" y="547" fill="#92400E" fontSize="9.5" fontWeight="900" textAnchor="middle">ホール</text>
+            <text x="677" y="536" fill="#92400E" fontSize="9.5" fontWeight="900" textAnchor="middle">多目的</text>
+            <text x="677" y="549" fill="#92400E" fontSize="9.5" fontWeight="900" textAnchor="middle">ホール</text>
           </g>
 
-          {/* 南東エリア：研修準備室・男子便所・女子便所 */}
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-training-prep', '研修準備室 (2F)', 765, 523)}>
-            <rect x="735" y="506" width="60" height="34" fill="#F8FAFC" stroke={getStroke('2f-training-prep', '#1E293B')} strokeWidth={getStrokeWidth('2f-training-prep')} />
-            <text x="765" y="527" fill="#334155" fontSize="8" fontWeight="800" textAnchor="middle">研修準備室</text>
+          {/* 南東エリア：研修準備室・男子便所・女子便所（比率 42 : 25 : 25） */}
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-training-prep', '研修準備室 (2F)', 772, 527)}>
+            <rect x="735" y="506" width="60" height="42" fill="#F8FAFC" stroke={getStroke('2f-training-prep', '#1E293B')} strokeWidth={getStrokeWidth('2f-training-prep')} />
+            <text x="765" y="531" fill="#334155" fontSize="8" fontWeight="800" textAnchor="middle">研修準備室</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-wc-m', '男子便所 (2F)', 765, 554)}>
-            <rect x="735" y="540" width="60" height="29" fill="#EFF6FF" stroke={getStroke('2f-wc-m', '#1E293B')} strokeWidth={getStrokeWidth('2f-wc-m')} />
-            <text x="765" y="558" fill="#1E3A8A" fontSize="8" fontWeight="800" textAnchor="middle">男子便所</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-wc-m', '男子便所 (2F)', 772, 560.5)}>
+            <rect x="735" y="548" width="60" height="25" fill="#EFF6FF" stroke={getStroke('2f-wc-m', '#1E293B')} strokeWidth={getStrokeWidth('2f-wc-m')} />
+            <text x="765" y="564" fill="#1E3A8A" fontSize="8" fontWeight="800" textAnchor="middle">男子便所</text>
           </g>
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-wc-f', '女子便所 (2F)', 765, 583)}>
-            <rect x="735" y="569" width="60" height="29" fill="#FDF2F8" stroke={getStroke('2f-wc-f', '#1E293B')} strokeWidth={getStrokeWidth('2f-wc-f')} />
-            <text x="765" y="587" fill="#831843" fontSize="8" fontWeight="800" textAnchor="middle">女子便所</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-wc-f', '女子便所 (2F)', 772, 585.5)}>
+            <rect x="735" y="573" width="60" height="25" fill="#FDF2F8" stroke={getStroke('2f-wc-f', '#1E293B')} strokeWidth={getStrokeWidth('2f-wc-f')} />
+            <text x="765" y="589" fill="#831843" fontSize="8" fontWeight="800" textAnchor="middle">女子便所</text>
           </g>
 
           {/* 南東エリア：研修室・物品庫 */}
@@ -737,7 +733,6 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
 
           {/* 南東エリア：談話コーナー・吹抜・湾曲階段 */}
           <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-lounge', '談話コーナー (2F)', 786, 622)}>
-            {/* 縦廊下との接続口（x=795..815）は枠線を空け、研修室の下に10pxの通路帯を残す */}
             <path
               d="M 795 598 H 750 A 74 58 0 0 0 898 598 H 815"
               fill="#FEF9C3"
@@ -748,31 +743,30 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
             <text x="786" y="627" fill="#334155" fontSize="7.5" fontWeight="800" textAnchor="middle">コーナー</text>
           </g>
           <g pointerEvents="none">
-            {/* 湾曲階段（外周 rx=74 ry=58 / 内周 rx=61 ry=45 の同心楕円） */}
             <path
               d="M 815 642.5 L 815 655.6 A 74 58 0 0 0 896.9 608 L 883.5 608 A 61 45 0 0 1 815 642.5 Z"
               fill="#E2E8F0"
               stroke="#475569"
               strokeWidth="1.4"
             />
-            {/* 吹抜 */}
             <path
               d="M 815 608 L 883.5 608 A 61 45 0 0 1 815 642.5 Z"
               fill="#F8FAFC"
               stroke="#475569"
               strokeWidth="1.4"
             />
-            <line x1="825.3" y1="643.0" x2="825.5" y2="656.0" stroke="#475569" strokeWidth="1" />
-            <line x1="835.6" y1="642.2" x2="838.0" y2="654.9" stroke="#475569" strokeWidth="1" />
-            <line x1="845.5" y1="640.1" x2="850.1" y2="652.3" stroke="#475569" strokeWidth="1" />
-            <line x1="854.9" y1="636.8" x2="861.5" y2="648.0" stroke="#475569" strokeWidth="1" />
-            <line x1="863.3" y1="632.4" x2="871.7" y2="642.3" stroke="#475569" strokeWidth="1" />
-            <line x1="870.7" y1="627.0" x2="880.6" y2="635.4" stroke="#475569" strokeWidth="1" />
-            <line x1="876.6" y1="620.8" x2="887.8" y2="627.3" stroke="#475569" strokeWidth="1" />
-            <line x1="880.9" y1="614.3" x2="893.0" y2="619.0" stroke="#475569" strokeWidth="1" />
+            <line x1="815" y1="608" x2="815" y2="655.6" stroke="#1E293B" strokeWidth="1.4" />
+            <line x1="826.1" y1="643.0" x2="826.6" y2="656.0" stroke="#475569" strokeWidth="1" />
+            <line x1="836.7" y1="642.0" x2="839.4" y2="654.7" stroke="#475569" strokeWidth="1" />
+            <line x1="846.9" y1="639.7" x2="851.7" y2="651.8" stroke="#475569" strokeWidth="1" />
+            <line x1="856.3" y1="636.2" x2="863.2" y2="647.2" stroke="#475569" strokeWidth="1" />
+            <line x1="864.8" y1="631.4" x2="873.5" y2="641.1" stroke="#475569" strokeWidth="1" />
+            <line x1="872.1" y1="625.7" x2="882.3" y2="633.7" stroke="#475569" strokeWidth="1" />
+            <line x1="877.9" y1="619.1" x2="889.3" y2="625.2" stroke="#475569" strokeWidth="1" />
+            <line x1="881.7" y1="612.7" x2="894.0" y2="616.9" stroke="#475569" strokeWidth="1" />
             <text x="841" y="625" fill="#475569" fontSize="8.5" fontWeight="800" textAnchor="middle">吹抜</text>
           </g>
-
+          
           {/* ★ 2F 全教室の入口マーク（最前面に一括描画） */}
           <DoorMark x={220} y={135} orientation="v" />
           <DoorMark x={220} y={174} orientation="v" />
@@ -799,10 +793,10 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
           <DoorMark x={713} y={406} orientation="v" />
           <DoorMark x={745} y={266} orientation="v" />
           <DoorMark x={745} y={403} orientation="v" />
-          <DoorMark x={724} y={506} />
-          <DoorMark x={795} y={523} orientation="v" />
-          <DoorMark x={795} y={554} orientation="v" />
-          <DoorMark x={795} y={583} orientation="v" />
+          <DoorMark x={723} y={540} orientation="v" />
+          <DoorMark x={795} y={536} orientation="v" />
+          <DoorMark x={795} y={560} orientation="v" />
+          <DoorMark x={795} y={584} orientation="v" />
           <DoorMark x={815} y={552} orientation="v" />
         </g>
       )}
