@@ -16,14 +16,23 @@ import {
   Sliders,
   PanelLeftClose,
   PanelLeft,
-  MessageSquarePlus
+  MessageSquarePlus,
+  Camera
 } from 'lucide-react';
 import { UserSession, FestivalSettings } from '../types';
 import { StaffConsoleTab } from './StaffConsoleModal';
 import { resolveThemeHex } from '../utils/themeColors';
 import { FeedbackModal } from './FeedbackModal';
 
-export type NavTabId = 'home' | 'booths' | 'map' | 'schedule' | 'lost' | 'bulletin' | 'stamps';
+export type NavTabId =
+  | 'home'
+  | 'booths'
+  | 'map'
+  | 'schedule'
+  | 'lost'
+  | 'bulletin'
+  | 'stamps'
+  | 'geoguessr';
 
 interface SidebarProps {
   activeTab: NavTabId;
@@ -152,6 +161,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
           ? 'bg-emerald-500 text-white'
           : 'bg-amber-400 text-slate-900',
       isLocked: vis.stampRally === false
+    },
+    {
+      id: 'geoguessr',
+      label: '校内ジオゲッサー',
+      description: '写真から場所を当てよう',
+      icon: Camera,
+      isLocked: vis.geoGuessr === false
     }
   ];
 
