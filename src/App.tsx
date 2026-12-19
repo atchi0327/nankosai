@@ -977,6 +977,24 @@ export default function App() {
     );
   };
 
+  const handleUpdateAnnouncement = (
+  id: string,
+  updates: Omit<Announcement, 'id' | 'timestamp' | 'read'>
+) => {
+  const target = announcements.find((a) => a.id === id);
+  if (!target) return;
+
+  const updatedAnn: Announcement = {
+    ...target,
+    ...updates
+  };
+
+  setAnnouncements((prev) =>
+    prev.map((a) => (a.id === id ? updatedAnn : a))
+  );
+  saveAnnouncementToSupabase(updatedAnn);
+};
+
   const handleCollectStamp = async (spotId: string) => {
     const updated = stampSpots.map((s) => (s.id === spotId ? { ...s, collected: true } : s));
     setStampSpots(updated);
@@ -1716,6 +1734,7 @@ const handleReorderFaqItems = async (reordered: FaqItem[]) => {
         announcements={announcements}
         onAddAnnouncement={handleAddAnnouncement}
         onDeleteAnnouncement={handleDeleteAnnouncement}
+        onUpdateAnnouncement={handleUpdateAnnouncement}
         settings={settings}
         onUpdateSettings={handleUpdateSettings}
         onToggleBanAuthor={handleToggleBanAuthor}
