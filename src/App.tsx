@@ -244,15 +244,51 @@ export default function App() {
     }
   });
 
+  // QRコードURL（?spot=...&stamp=...）経由で開いたときの保持用
+  const [pendingStamp, setPendingStamp] = useState<{
+    spotId?: string;
+    code: string;
+  } | null>(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get('stamp')?.trim();
+      if (!code) return null;
+      const spotId =
+        params.get('spot')?.trim() ||
+        params.get('spotId')?.trim() ||
+        undefined;
+      return { spotId, code };
+    } catch {
+      return null;
+    }
+  });
+
   // 3. Navigation & Modals state
   const [activeTab, setActiveTab] = useState<NavTabId>(() => {
     try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('stamp')?.trim()) return 'stamps';
       const saved = localStorage.getItem('matsuri_active_tab');
       return (saved as NavTabId) || 'home';
     } catch {
       return 'home';
     }
   });
+
+  useEffect(() => {
+    if (!pendingStamp) return;
+
+    setActiveTab('stamps');
+
+    // リロード時の再反応・共有ミス防止のためクエリを消す
+    const params = new URLSearchParams(window.location.search);
+    params.delete('stamp');
+    params.delete('spot');
+    params.delete('spotId');
+    const nextQuery = params.toString();
+    const nextUrl = `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ''}${window.location.hash}`;
+    window.history.replaceState({}, '', nextUrl);
+  }, [pendingStamp]);
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
@@ -978,22 +1014,22 @@ export default function App() {
   };
 
   const handleUpdateAnnouncement = (
-  id: string,
-  updates: Omit<Announcement, 'id' | 'timestamp' | 'read'>
-) => {
-  const target = announcements.find((a) => a.id === id);
-  if (!target) return;
+    id: string,
+    updates: Partial<Omit<Announcement, 'id' | 'timestamp' | 'read'>>
+  ) => {
+    const target = announcements.find((a) => a.id === id);
+    if (!target) return;
 
-  const updatedAnn: Announcement = {
-    ...target,
-    ...updates
+    const updatedAnn: Announcement = {
+      ...target,
+      ...updates
+    };
+
+    setAnnouncements((prev) =>
+      prev.map((a) => (a.id === id ? updatedAnn : a))
+    );
+    saveAnnouncementToSupabase(updatedAnn);
   };
-
-  setAnnouncements((prev) =>
-    prev.map((a) => (a.id === id ? updatedAnn : a))
-  );
-  saveAnnouncementToSupabase(updatedAnn);
-};
 
   const handleCollectStamp = async (spotId: string) => {
     const updated = stampSpots.map((s) => (s.id === spotId ? { ...s, collected: true } : s));
@@ -1236,40 +1272,40 @@ export default function App() {
 
   const [faqItems, setFaqItems] = useState<FaqItem[]>([]);
 
-useEffect(() => {
-  const load = () => {
-    fetchFaqItems()
-      .then(setFaqItems)
-      .catch((err) => console.error('Failed to fetch FAQ items:', err));
+  useEffect(() => {
+    const load = () => {
+      fetchFaqItems()
+        .then(setFaqItems)
+        .catch((err) => console.error('Failed to fetch FAQ items:', err));
+    };
+    load();
+    const unsubscribe = subscribeFaqItems(load);
+    return unsubscribe;
+  }, [currentUser?.role]);
+
+  const handleSaveFaqItem = async (item: FaqItem) => {
+    if (currentUser?.role !== 'admin') throw new Error('権限がありません');
+    const saved = await upsertFaqItem(item);
+    setFaqItems((prev) => {
+      const exists = prev.some((i) => i.id === saved.id);
+      const next = exists
+        ? prev.map((i) => (i.id === saved.id ? saved : i))
+        : [...prev, saved];
+      return next.sort((a, b) => a.sortOrder - b.sortOrder);
+    });
   };
-  load();
-  const unsubscribe = subscribeFaqItems(load);
-  return unsubscribe;
-}, [currentUser?.role]);
 
-const handleSaveFaqItem = async (item: FaqItem) => {
-  if (currentUser?.role !== 'admin') throw new Error('権限がありません');
-  const saved = await upsertFaqItem(item);
-  setFaqItems((prev) => {
-    const exists = prev.some((i) => i.id === saved.id);
-    const next = exists
-      ? prev.map((i) => (i.id === saved.id ? saved : i))
-      : [...prev, saved];
-    return next.sort((a, b) => a.sortOrder - b.sortOrder);
-  });
-};
+  const handleDeleteFaqItem = async (id: string) => {
+    if (currentUser?.role !== 'admin') throw new Error('権限がありません');
+    await deleteFaqItem(id);
+    setFaqItems((prev) => prev.filter((i) => i.id !== id));
+  };
 
-const handleDeleteFaqItem = async (id: string) => {
-  if (currentUser?.role !== 'admin') throw new Error('権限がありません');
-  await deleteFaqItem(id);
-  setFaqItems((prev) => prev.filter((i) => i.id !== id));
-};
-
-const handleReorderFaqItems = async (reordered: FaqItem[]) => {
-  if (currentUser?.role !== 'admin') throw new Error('権限がありません');
-  await reorderFaqItems(reordered);
-  setFaqItems(reordered);
-};
+  const handleReorderFaqItems = async (reordered: FaqItem[]) => {
+    if (currentUser?.role !== 'admin') throw new Error('権限がありません');
+    await reorderFaqItems(reordered);
+    setFaqItems(reordered);
+  };
 
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-slate-100 text-slate-900 font-sans overscroll-none">
@@ -1346,7 +1382,7 @@ const handleReorderFaqItems = async (reordered: FaqItem[]) => {
               </span>
             )}
           </button>
-        
+
           <button
             type="button"
             onClick={() => setActiveTab('lost')}
@@ -1370,7 +1406,7 @@ const handleReorderFaqItems = async (reordered: FaqItem[]) => {
               </span>
             )}
           </button>
-        
+
           <button
             type="button"
             onClick={() => setActiveTab('geoguessr')}
@@ -1384,6 +1420,7 @@ const handleReorderFaqItems = async (reordered: FaqItem[]) => {
             <span>場所当て</span>
           </button>
         </div>
+
         {/* Emergency Banner (Top Alert) */}
         <EmergencyBanner
           announcements={enrichedAnnouncements}
@@ -1392,13 +1429,13 @@ const handleReorderFaqItems = async (reordered: FaqItem[]) => {
 
         {/* Main Content Container（タブごとに独立スクロール＆マップ状態保持） */}
         <main className="flex-1 relative overflow-hidden">
-          {(['home', 'booths', 'map', 'schedule', 'bulletin', 'stamps', 'lost', 'geoguessr' ] as NavTabId[]).map((tabId) => {
+          {(['home', 'booths', 'map', 'schedule', 'bulletin', 'stamps', 'lost', 'geoguessr'] as NavTabId[]).map((tabId) => {
             if (!visitedTabs.has(tabId)) return null;
             const isCurrent = activeTab === tabId;
             const isHiddenForPublic = isTabUnderConstruction(tabId);
             const isAdminPreview = isHiddenForPublic && currentUser?.role === 'admin';
             const underConstruction = isHiddenForPublic && !isAdminPreview;
-            const isMapView = tabId === 'map' && !underConstruction;  
+            const isMapView = tabId === 'map' && !underConstruction;
 
             return (
               <div
@@ -1421,10 +1458,10 @@ const handleReorderFaqItems = async (reordered: FaqItem[]) => {
                 }`}
               >
                 {isCurrent && isAdminPreview && (
-                <div className="fixed top-16 md:top-3 right-3 z-30 pointer-events-none px-3 py-1 rounded-full bg-amber-500/95 text-white text-[11px] font-black shadow-md">
-                  管理者プレビュー中（一般には準備中）
-                </div>
-              )}
+                  <div className="fixed top-16 md:top-3 right-3 z-30 pointer-events-none px-3 py-1 rounded-full bg-amber-500/95 text-white text-[11px] font-black shadow-md">
+                    管理者プレビュー中（一般には準備中）
+                  </div>
+                )}
                 <div className={isMapView ? 'w-full h-full' : 'max-w-6xl mx-auto pb-24 md:pb-8'}>
                   {underConstruction ? (
                     <div className="bg-white rounded-3xl p-8 sm:p-12 text-center shadow-xs space-y-4 max-w-lg mx-auto mt-10">
@@ -1562,6 +1599,8 @@ const handleReorderFaqItems = async (reordered: FaqItem[]) => {
                           stats={stampStats}
                           currentUser={currentUser}
                           themeColor={settings.themeColor}
+                          pendingStamp={pendingStamp}
+                          onClearPendingStamp={() => setPendingStamp(null)}
                           onCollectStamp={handleCollectStamp}
                           isAdmin={currentUser?.role === 'admin'}
                         />
