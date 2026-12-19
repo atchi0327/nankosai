@@ -2741,7 +2741,6 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                         onCloseAllBooths();
                         if (!isEditingVending) {
                           setCongestion('sold_out');
-                          setStatusMessage('本日の一般公開は終了しました');
                         }
                         setBoothSaveSuccess('全団体を一括で「完売 / 終了」に更新しました（自動販売機は除外）');
                         setTimeout(() => setBoothSaveSuccess(''), 3000);
