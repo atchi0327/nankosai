@@ -66,6 +66,8 @@ import {
 import { decorEmoji } from '../utils/themeColors';
 import { TriviaConsoleSection } from './TriviaConsoleSection';
 import { StaffUserConsoleSection } from './StaffUserConsoleSection';
+import { FaqItem } from '../types';
+import { FaqManagerPanel } from './console/FaqManagerPanel';
 
 export type StaffConsoleTab =
   | 'booth'
@@ -145,6 +147,10 @@ interface StaffConsoleModalProps {
   onSaveTriviaCard?: (card: TriviaCard) => Promise<void>;
   onDeleteTriviaCard?: (id: string) => Promise<void>;
   onReorderTriviaCards?: (reordered: TriviaCard[]) => Promise<void>;
+  faqItems?: FaqItem[];
+  onSaveFaqItem?: (item: FaqItem) => Promise<void>;
+  onDeleteFaqItem?: (id: string) => Promise<void>;
+  onReorderFaqItems?: (reordered: FaqItem[]) => Promise<void>;
 }
 
 const normalizeHexColor = (raw?: string): string => {
