@@ -954,7 +954,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
       locationName: editBoothLocation.trim() || currentBooth.locationName,
       category: editBoothCategory,
       congestion: savingVending ? currentBooth.congestion : congestion,
-      statusMessage: statusMessage.trim() || (savingVending ? '' : '混雑状況を更新しました'),
+      statusMessage: statusMessage.trim(),
       description: descriptionText.trim(),
       menuOrHighlights: parsedHighlights,
       menuItems,
