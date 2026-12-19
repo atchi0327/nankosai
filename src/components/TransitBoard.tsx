@@ -551,19 +551,21 @@ export const TransitBoard: React.FC = () => {
       </div>
 
       {/* フッター注釈＆公式リンク */}
-      <div className="flex items-center justify-between flex-wrap gap-2 text-[11px] text-slate-400 pt-1">
-        <span>時刻表に基づく目安です</span>
-        <span>天候・交通状況により前後します</span>
-        <a
-          href={currentStation.officialUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-sky-400 hover:underline font-bold"
-        >
-          <span>公式ウェブサイト</span>
-          <ExternalLink className="w-3 h-3" />
-        </a>
-      </div>
+      <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400 pt-1">
+        <div className="flex flex-col gap-0.5">
+          <span>時刻表に基づく目安です</span>
+          <span>天候・交通状況により前後します</span>
+        </div>
+        <div>
+          <a
+            href={currentStation.officialUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-sky-400 hover:underline font-bold"
+          >
+            <span>公式ウェブサイト</span>
+            <ExternalLink className="w-3 h-3" />
+        </div>
     </div>
   );
 };
