@@ -241,7 +241,7 @@ export const FaqManagerPanel: React.FC<FaqManagerPanelProps> = ({
                 <div className="text-xs sm:text-sm font-black text-slate-900">
                   Q. {item.question}
                 </div>
-                <div className="text-[11px] text-slate-600 whitespace-pre-line line-clamp-2">
+                <div className="text-[11px] text-slate-600 whitespace-pre-line">
                   A. {item.answer}
                 </div>
               </div>
