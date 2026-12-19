@@ -352,7 +352,6 @@ export interface GeoGuessrQuestion {
 
 export interface FaqItem {
   id: string;
-  category: string; // 例: '会場・入場' | 'ブース・飲食' | 'ステージ' | 'その他'
   question: string;
   answer: string;
   sortOrder: number;
