@@ -502,20 +502,6 @@ export const BoothList: React.FC<BoothListProps> = ({
               />
               <span>お気に入り ({favorites.length})</span>
             </button>
-
-            {/* Toggle Stamp Spots Only */}
-            <button
-              type="button"
-              onClick={() => setOnlyStamps(!onlyStamps)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
-                onlyStamps
-                  ? 'bg-amber-100 text-amber-800'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              <Award className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-              <span>スタンプ対象のみ</span>
-            </button>
           </div>
 
           {/* Sort Control */}
