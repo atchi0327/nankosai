@@ -29,12 +29,15 @@ import {
   Music,
   Megaphone,
   Info,
-  HelpCircle
+  HelpCircle,
+  MapPin,
+  Lightbulb
 } from 'lucide-react';
 import { NavTabId } from './Sidebar';
 import { TransitBoard } from './TransitBoard';
 import { TriviaCardSlider } from './TriviaCardSlider';
 import { FaqModal } from './FaqModal';
+import { InfoModal } from './InfoModal';
 
 interface HomeViewProps {
   settings: FestivalSettings;
