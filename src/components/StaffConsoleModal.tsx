@@ -4899,7 +4899,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                         [
                           {
                             key: 'congestionList',
-                            label: 'ブース混雑状況',
+                            label: 'ブース一覧',
                             desc: '全ブースの一覧と混雑度'
                           },
                           { key: 'map', label: '校内マップ', desc: 'フロア別配置図' },
