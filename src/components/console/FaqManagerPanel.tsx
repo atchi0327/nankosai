@@ -21,7 +21,6 @@ interface FaqManagerPanelProps {
   onReorder: (reordered: FaqItem[]) => Promise<void>;
 }
 
-const DEFAULT_CATEGORIES = ['会場・入場', 'ブース・飲食', 'ステージ', '持ち物・設備', 'その他'];
 
 const generateFaqId = (): string => {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -37,7 +36,6 @@ export const FaqManagerPanel: React.FC<FaqManagerPanelProps> = ({
   onReorder
 }) => {
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [category, setCategory] = useState<string>(DEFAULT_CATEGORIES[0]);
   const [question, setQuestion] = useState<string>('');
   const [answer, setAnswer] = useState<string>('');
   const [isPublished, setIsPublished] = useState<boolean>(true);
@@ -46,13 +44,9 @@ export const FaqManagerPanel: React.FC<FaqManagerPanelProps> = ({
 
   const sortedItems = [...items].sort((a, b) => a.sortOrder - b.sortOrder);
 
-  const existingCategories = Array.from(
-    new Set([...DEFAULT_CATEGORIES, ...sortedItems.map((i) => i.category).filter(Boolean)])
-  );
 
   const resetForm = () => {
     setEditingId(null);
-    setCategory(DEFAULT_CATEGORIES[0]);
     setQuestion('');
     setAnswer('');
     setIsPublished(true);
@@ -61,7 +55,6 @@ export const FaqManagerPanel: React.FC<FaqManagerPanelProps> = ({
 
   const handleStartEdit = (item: FaqItem) => {
     setEditingId(item.id);
-    setCategory(item.category);
     setQuestion(item.question);
     setAnswer(item.answer);
     setIsPublished(item.isPublished);
@@ -82,7 +75,6 @@ export const FaqManagerPanel: React.FC<FaqManagerPanelProps> = ({
       const targetExisting = editingId ? sortedItems.find((i) => i.id === editingId) : undefined;
       const nextItem: FaqItem = {
         id: editingId || generateFaqId(),
-        category: category.trim() || 'その他',
         question: question.trim(),
         answer: answer.trim(),
         sortOrder: targetExisting ? targetExisting.sortOrder : sortedItems.length,
@@ -182,40 +174,6 @@ export const FaqManagerPanel: React.FC<FaqManagerPanelProps> = ({
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div>
-            <label className="text-[11px] font-bold text-slate-600 block mb-1">カテゴリ</label>
-            <input
-              type="text"
-              list="faq-category-options"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              placeholder="例: 会場・入場"
-              className="w-full px-3 py-2 rounded-xl bg-white text-xs font-bold text-slate-900 outline-none shadow-2xs"
-            />
-            <datalist id="faq-category-options">
-              {existingCategories.map((cat) => (
-                <option key={cat} value={cat} />
-              ))}
-            </datalist>
-          </div>
-
-          <div className="flex items-end">
-            <button
-              type="button"
-              onClick={() => setIsPublished((p) => !p)}
-              className={`w-full py-2 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
-                isPublished
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-slate-300 text-slate-700'
-              }`}
-            >
-              {isPublished ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-              <span>{isPublished ? '公開中' : '非公開（下書き）'}</span>
-            </button>
-          </div>
-        </div>
-
         <div>
           <label className="text-[11px] font-bold text-slate-600 block mb-1">質問（Q）</label>
           <input
@@ -263,20 +221,6 @@ export const FaqManagerPanel: React.FC<FaqManagerPanelProps> = ({
               } ${!item.isPublished ? 'opacity-70' : ''}`}
             >
               <div className="flex-1 min-w-0 space-y-1">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">
-                    {item.category}
-                  </span>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-                      item.isPublished
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : 'bg-amber-100 text-amber-800'
-                    }`}
-                  >
-                    {item.isPublished ? '公開中' : '非公開'}
-                  </span>
-                </div>
                 <div className="text-xs sm:text-sm font-black text-slate-900">
                   Q. {item.question}
                 </div>
