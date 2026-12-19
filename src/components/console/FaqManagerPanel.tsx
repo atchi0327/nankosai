@@ -85,7 +85,8 @@ export const FaqManagerPanel: React.FC<FaqManagerPanelProps> = ({
       resetForm();
     } catch (err) {
       console.error('FAQ save failed:', err);
-      setErrorMessage('保存に失敗しました。権限や通信状態を確認してください。');
+      const detail = err instanceof Error ? err.message : String(err);
+      setErrorMessage(`保存に失敗しました: ${detail}`);
     } finally {
       setIsSaving(false);
     }
