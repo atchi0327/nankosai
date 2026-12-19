@@ -4757,9 +4757,9 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-700 font-medium">
-                  準備中の機能は、一般来場者のメニューから「準備中画面」が表示されます（関係者ツールからいつでも公開に変更可能）。
+                  準備中の機能は、一般来場者のメニューから「準備中画面」が表示されます（管理者は準備中でもプレビュー・確認できます）。
                 </p>
-
+              
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1">
                   {(
                     [
@@ -4788,6 +4788,11 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                         key: 'lostAndFound',
                         label: '落とし物・忘れ物情報',
                         desc: '拾得物の登録・検索'
+                      },
+                      {
+                        key: 'geoGuessr',
+                        label: '校内ジオゲッサー',
+                        desc: '写真から校内の場所当て'
                       }
                     ] as const
                   ).map((mod) => {
@@ -4816,7 +4821,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                             {mod.desc}
                           </div>
                         </div>
-
+              
                         <button
                           type="button"
                           onClick={() => {
