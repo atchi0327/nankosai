@@ -1320,7 +1320,9 @@ export default function App() {
           {(['home', 'booths', 'map', 'schedule', 'bulletin', 'stamps', 'lost', 'geoguessr' ] as NavTabId[]).map((tabId) => {
             if (!visitedTabs.has(tabId)) return null;
             const isCurrent = activeTab === tabId;
-            const underConstruction = isTabUnderConstruction(tabId);
+            const underConstruction =
+              isTabUnderConstruction(tabId) &&
+              !(tabId === 'geoguessr' && currentUser?.role === 'admin');
             const isMapView = tabId === 'map' && !underConstruction;
 
             return (
