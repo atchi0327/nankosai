@@ -6,7 +6,8 @@ import {
   TimelineEvent,
   Announcement,
   TriviaCard,
-  FaqItem
+  FaqItem,
+  isFacilityBooth
 } from '../types';
 import {
   Clock,
