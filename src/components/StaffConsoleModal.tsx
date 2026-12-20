@@ -2248,7 +2248,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                 >
                   <div className="font-black text-xs sm:text-sm text-amber-900 flex items-center gap-1.5">
                     <Plus className="w-4 h-4" />
-                    <span>新規出展団体（ブース）・自動販売機 登録</span>
+                    <span>新規出展団体（ブース）・施設 登録</span>
                   </div>
 
                   {/* 企画ジャンル */}
@@ -2279,7 +2279,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                       <option value="アトラクション">{decorEmoji('🎪', showEmoji)}アトラクション</option>
                       <option value="カジノ">{decorEmoji('♠️', showEmoji)}カジノ</option>
                       <option value="脱出ゲーム">{decorEmoji('🧪', showEmoji)}脱出ゲーム</option>
-                      <option value="自動販売機">{decorEmoji('🥤', showEmoji)}自動販売機</option>
+                      <option value="施設">{decorEmoji('🏢', showEmoji)}施設</option>
                     </select>
                   </div>
 
@@ -2293,7 +2293,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                         required
                         placeholder={
                           isCreatingVending
-                            ? '例: 本館1F 自動販売機（飲料）'
+                            ? '例: 本館1F 自動販売機（飲料） / 公衆電話'
                             : '例: 戦慄の廃校舎〜呪われた理科室〜'
                         }
                         value={newBoothName}
@@ -2339,7 +2339,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                   {/* 初期混雑状況 */}
                   {isCreatingVending ? (
                     <div className="p-2.5 bg-white/80 rounded-xl text-[11px] font-bold text-slate-600">
-                      自動販売機のため、団体名・混雑状況は自動で非表示になります。
+                      施設（自動販売機・公衆電話など）のため、団体名・混雑状況は自動で非表示になります。
                     </div>
                   ) : (
                     <div className="space-y-1.5">
@@ -2378,7 +2378,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                   <div>
                     <label className="text-xs font-black text-slate-700">
                       {isCreatingVending
-                        ? '案内メモ（任意・決済方法や取扱商品など）'
+                        ? '案内メモ（任意・決済方法や利用条件など）'
                         : '来場者へのお知らせ・状況一言（任意）'}
                     </label>
                     <input
@@ -2387,7 +2387,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                       onChange={(e) => setNewBoothStatusMessage(e.target.value)}
                       placeholder={
                         isCreatingVending
-                          ? '例: 現金・交通系IC対応 / 飲料・軽食'
+                          ? '例: 現金・交通系IC対応 / 硬貨・テレホンカード可'
                           : '例: オープンしました！ぜひお越しください！'
                       }
                       className="w-full p-2.5 bg-white rounded-xl text-xs sm:text-sm font-bold mt-1 focus:ring-2 focus:ring-theme focus:outline-hidden"
@@ -2440,7 +2440,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                         {newBoothLogoUrl ? (
                           <img src={newBoothLogoUrl} alt="Logo" className="w-full h-full object-contain" />
                         ) : (
-                          <span className="text-2xl">{isCreatingVending ? '🥤' : '🎪'}</span>
+                          <span className="text-2xl">{isCreatingVending ? '🏢' : '🎪'}</span>
                         )}
                       </div>
                       <div className="space-y-1.5 text-xs">
@@ -2719,7 +2719,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                       type="submit"
                       className="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-black rounded-xl shadow-xs cursor-pointer"
                     >
-                      {isCreatingVending ? '自動販売機を登録' : 'ブースを登録'}
+                      {isCreatingVending ? '施設を登録' : 'ブースを登録'}
                     </button>
                   </div>
                 </form>
@@ -2731,19 +2731,19 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                   <div>
                     <p className="text-xs font-black text-purple-900">全体公開終了・一括ステータス変更</p>
                     <p className="text-[11px] font-bold text-purple-700">
-                      全団体のステータスを「完売 / 終了」に一括変更します（自動販売機は対象外）
+                      全団体のステータスを「完売 / 終了」に一括変更します（施設は対象外）
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => {
-                      if (window.confirm('全団体のステータスを一括で「完売 / 終了」に変更しますか？（自動販売機は除外されます）')) {
+                      if (window.confirm('全団体のステータスを一括で「完売 / 終了」に変更しますか？（施設は除外されます）')) {
                         onCloseAllBooths();
                         if (!isEditingVending) {
                           setCongestion('sold_out');
                           setStatusMessage('');
                         }
-                        setBoothSaveSuccess('全団体を一括で「完売 / 終了」に更新しました（自動販売機は除外）');
+                        setBoothSaveSuccess('全団体を一括で「完売 / 終了」に更新しました（施設は除外）');
                         setTimeout(() => setBoothSaveSuccess(''), 3000);
                       }
                     }}
@@ -2780,7 +2780,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     <option value="アトラクション">{decorEmoji('🎪', showEmoji)}アトラクション</option>
                     <option value="カジノ">{decorEmoji('♠️', showEmoji)}カジノ</option>
                     <option value="脱出ゲーム">{decorEmoji('🧪', showEmoji)}脱出ゲーム</option>
-                    <option value="自動販売機">{decorEmoji('🥤', showEmoji)}自動販売機</option>
+                    <option value="施設">{decorEmoji('🏢', showEmoji)}施設</option>
                   </select>
                 </div>
 
@@ -2794,7 +2794,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     onChange={(e) => setEditBoothName(e.target.value)}
                     placeholder={
                       isEditingVending
-                        ? '例: 本館1F 自動販売機（飲料）'
+                        ? '例: 本館1F 自動販売機（飲料） / 公衆電話'
                         : '例: 戦慄の廃校舎〜呪われた理科室〜'
                     }
                     className="w-full p-2.5 bg-slate-100/80 rounded-xl text-xs sm:text-sm font-bold mt-1 focus:bg-white focus:ring-2 focus:ring-theme focus:outline-hidden"
@@ -2839,7 +2839,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
               {/* Congestion Level Selector */}
               {isEditingVending ? (
                 <div className="p-2.5 bg-slate-100/80 rounded-xl text-[11px] font-bold text-slate-600">
-                  自動販売機のため、団体名・混雑状況は自動で非表示になります。
+                  施設（自動販売機・公衆電話など）のため、団体名・混雑状況は自動で非表示になります。
                 </div>
               ) : (
                 <div className="space-y-1.5">
@@ -2883,7 +2883,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
               <div>
                 <label className="text-xs font-black text-slate-700">
                   {isEditingVending
-                    ? '案内メモ（任意・決済方法や取扱商品など）'
+                    ? '案内メモ（任意・決済方法や利用条件など）'
                     : '来場者へのお知らせ・状況一言（任意）'}
                 </label>
                 <input
@@ -2892,7 +2892,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                   onChange={(e) => setStatusMessage(e.target.value)}
                   placeholder={
                     isEditingVending
-                      ? '例: 現金・交通系IC対応 / 飲料・軽食'
+                      ? '例: 現金・交通系IC対応 / 硬貨・テレホンカード可'
                       : '例: 只今焼き立てをご提供中！残りわずかです'
                   }
                   className="w-full p-2.5 bg-slate-100/80 rounded-xl text-xs sm:text-sm font-bold mt-1 focus:bg-white focus:ring-2 focus:ring-theme focus:outline-hidden"
@@ -2909,7 +2909,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                   value={descriptionText}
                   onChange={(e) => setDescriptionText(e.target.value)}
                   placeholder="例: ご希望の文字を葉書に筆で書いて無料でお渡しします。ぜひ1F書道教室にお越しください！"
-                  className="w-full px-3 py-2 bg-slate-100/80 rounded-xl text-xs sm:text-sm font-bold text-slate-800 focus:bg-white focus:ring-2 focus:ring-theme focus:outline-hidden"
+                  className="w-full px-3 py-2 bg-slate-100/80 rounded-xl text-xs sm:text-sm font-bold text-slate-800 focus:ring-2 focus:ring-theme focus:outline-hidden"
                 />
               </div>
 
@@ -2922,10 +2922,10 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                   value={highlightsText}
                   onChange={(e) => setHighlightsText(e.target.value)}
                   placeholder="例: Meta Quest 3使用, ランキング表示, 自作ゲーム体験"
-                  className="w-full px-3 py-2 bg-slate-100/80 rounded-xl text-xs sm:text-sm font-bold text-slate-800 focus:bg-white focus:ring-2 focus:ring-theme focus:outline-hidden"
+                  className="w-full px-3 py-2 bg-slate-100/80 rounded-xl text-xs sm:text-sm font-bold text-slate-800 focus:ring-2 focus:ring-theme focus:outline-hidden"
                 />
                 <p className="text-[11px] text-slate-500 font-medium">
-                  ※詳細画面にタグバッジとして表示されます（下の「ブース情報を保存・反映」で反映）
+                  ※詳細画面にタグバッジとして表示されます（下の「{isEditingVending ? '施設情報を保存・反映' : 'ブース情報を保存・反映'}」で反映）
                 </p>
               </div>
 
@@ -2949,7 +2949,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                     {logoUrl ? (
                       <img src={logoUrl} alt="Logo" className="w-full h-full object-contain" />
                     ) : (
-                      <span className="text-2xl">{isEditingVending ? '🥤' : (logoIcon || '🎪')}</span>
+                      <span className="text-2xl">{isEditingVending ? '🏢' : (logoIcon || '🎪')}</span>
                     )}
                   </div>
                   <div className="space-y-1.5 text-xs">
@@ -3346,7 +3346,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                       className="px-3 py-2 text-red-600 hover:bg-red-50 text-xs font-bold rounded-xl flex items-center gap-1 cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" />
-                      <span>ブースを削除</span>
+                      <span>{isEditingVending ? '施設を削除' : 'ブースを削除'}</span>
                     </button>
                   )
                 ) : <div />}
@@ -3356,7 +3356,7 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                   onClick={handleSaveBooth}
                   className="px-6 py-2.5 bg-theme hover:bg-theme-dark text-white text-xs sm:text-sm font-black rounded-xl shadow-xs transition-all active:scale-95 cursor-pointer"
                 >
-                  {isEditingVending ? '自動販売機情報を保存・反映' : 'ブース情報を保存・反映'}
+                  {isEditingVending ? '施設情報を保存・反映' : 'ブース情報を保存・反映'}
                 </button>
               </div>
             </div>
