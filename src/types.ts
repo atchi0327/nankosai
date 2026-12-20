@@ -1,3 +1,12 @@
+import {
+  Booth,
+  Building,
+  UserSession,
+  FestivalSettings,
+  isCongestionHidden,
+  isFacilityBooth
+} from '../types';
+
 export type CongestionLevel = 'vacant' | 'moderate' | 'crowded' | 'very_crowded' | 'sold_out';
 
 // Specific booth categories requested by user
