@@ -53,10 +53,13 @@ const GENRE_META_MAP: Record<
   'アトラクション': { label: 'アトラクション', emoji: '🎪', shortLabel: '企', badgeClass: 'bg-blue-50 text-blue-900' },
   'カジノ': { label: 'カジノ', emoji: '♠️', shortLabel: '遊', badgeClass: 'bg-violet-50 text-violet-900' },
   '脱出ゲーム': { label: '脱出ゲーム', emoji: '🧪', shortLabel: '謎', badgeClass: 'bg-cyan-50 text-cyan-900' },
-  '自動販売機': { label: '自動販売機', emoji: '🥤', shortLabel: '販', badgeClass: 'bg-cyan-50 text-cyan-900' }
+  '施設': { label: '施設', emoji: '🏢', shortLabel: '施', badgeClass: 'bg-cyan-50 text-cyan-900' }
 };
 
 const getBoothGenreMeta = (category?: string) => {
+  if (category === '自動販売機' || category === '公衆電話') {
+    return GENRE_META_MAP['施設'];
+  }
   if (category && GENRE_META_MAP[category]) {
     return GENRE_META_MAP[category];
   }
@@ -695,7 +698,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
               </span>
               <span className="flex items-center gap-1.5 col-span-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-cyan-600" />
-                自動販売機（混雑表示なし）
+                施設（自動販売機・公衆電話／混雑表示なし）
               </span>
             </div>
           </div>
@@ -713,7 +716,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                   <span>🎪企画</span>
                   <span>♠️カジノ</span>
                   <span>🧪脱出</span>
-                  <span>🥤自販機</span>
+                  <span>🏢施設</span>
                 </>
               ) : (
                 <>
@@ -726,7 +729,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                   <span>[企] 企画</span>
                   <span>[遊] カジノ</span>
                   <span>[謎] 脱出</span>
-                  <span>[販] 自販機</span>
+                  <span>[施] 施設</span>
                 </>
               )}
             </div>
@@ -988,7 +991,10 @@ export const CampusMap: React.FC<CampusMapProps> = ({
               const svgX = 70 + (booth.mapCoordinates.x / 100) * 900;
               const svgY = 50 + (booth.mapCoordinates.y / 100) * 560;
               const isSelected = selectedBoothId === booth.id;
-              const hideCongestion = isCongestionHidden(booth);
+              const genreMeta = getBoothGenreMeta(booth.category);
+              const hideCongestion = isCongestionHidden({
+                category: genreMeta.label as Booth['category']
+              });
 
               let pinColor = '#10B981';
               let pinStroke = '#065F46';
@@ -1016,8 +1022,6 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                   pinStroke = '#92400E';
                 }
               }
-
-              const genreMeta = getBoothGenreMeta(booth.category);
 
               return (
                 <g
@@ -1162,7 +1166,9 @@ export const CampusMap: React.FC<CampusMapProps> = ({
       {/* 5. BOTTOM SHEET: ブースタップ時のスライドアップシート */}
       {currentBooth && (() => {
         const selectedGenreMeta = getBoothGenreMeta(currentBooth.category);
-        const hideCongestion = isCongestionHidden(currentBooth);
+        const hideCongestion = isCongestionHidden({
+          category: selectedGenreMeta.label as Booth['category']
+        });
         const orgLabel = (currentBooth.organization || '').trim();
         return (
           <div
@@ -1226,7 +1232,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
               </div>
             </div>
 
-            {/* 混雑状況＆ひとことメモ（自動販売機は混雑状況・更新時刻を自動で非表示） */}
+            {/* 混雑状況＆ひとことメモ（施設は混雑状況・更新時刻を自動で非表示） */}
             {(!hideCongestion || currentBooth.statusMessage) && (
               <div className="p-2.5 bg-slate-50 rounded-2xl flex flex-wrap items-center justify-between gap-2 text-xs">
                 {!hideCongestion && (
@@ -1305,7 +1311,7 @@ export const CampusMap: React.FC<CampusMapProps> = ({
                   className="col-span-2 sm:flex-1 py-2.5 px-3.5 bg-theme hover:bg-theme-dark text-white rounded-xl text-xs font-black flex items-center justify-center gap-1.5 shadow-xs active:scale-95 cursor-pointer"
                 >
                   <Info className="w-3.5 h-3.5" />
-                  <span>{hideCongestion ? '詳細・商品を見る' : '詳細・メニューを見る'}</span>
+                  <span>{hideCongestion ? '詳細・案内を見る' : '詳細・メニューを見る'}</span>
                 </button>
               )}
 
