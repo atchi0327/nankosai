@@ -316,10 +316,6 @@ export const BoothList: React.FC<BoothListProps> = ({
         return aUnregistered ? 1 : -1;
       }
     }
-
-    const totalGroupCount = booths.filter((b) => !isFacilityBooth(b)).length;
-    const displayedGroupCount = sortedBooths.filter((b) => !isFacilityBooth(b)).length;
-    const displayedFacilityCount = sortedBooths.length - displayedGroupCount;
     
     if (sortBy === 'recommended') {
       const pA = getRecommendedPriority(a);
@@ -338,6 +334,10 @@ export const BoothList: React.FC<BoothListProps> = ({
     return 0;
   });
 
+  const totalGroupCount = booths.filter((b) => !isFacilityBooth(b)).length;
+  const displayedGroupCount = sortedBooths.filter((b) => !isFacilityBooth(b)).length;
+  const displayedFacilityCount = sortedBooths.length - displayedGroupCount;
+  
   return (
     <div className="space-y-5 animate-fade-in">
       {/* 1. FOOD & WASTE RULES ACCORDION */}
