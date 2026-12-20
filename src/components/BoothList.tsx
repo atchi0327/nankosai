@@ -101,6 +101,14 @@ export const BoothList: React.FC<BoothListProps> = ({
     return map[cat] || cat;
   };
 
+  const isFacilityBooth = (booth: Booth): boolean =>
+    normalizeBoothCategory(booth.category) === '施設';
+
+  const isBoothCongestionHidden = (booth: Booth): boolean =>
+    isCongestionHidden({
+      category: normalizeBoothCategory(booth.category) as Booth['category']
+    });
+  
   const isBoothCongestionHidden = (booth: Booth): boolean =>
     isCongestionHidden({
       category: normalizeBoothCategory(booth.category) as Booth['category']
@@ -313,6 +321,10 @@ export const BoothList: React.FC<BoothListProps> = ({
       }
     }
 
+    const totalGroupCount = booths.filter((b) => !isFacilityBooth(b)).length;
+    const displayedGroupCount = sortedBooths.filter((b) => !isFacilityBooth(b)).length;
+    const displayedFacilityCount = sortedBooths.length - displayedGroupCount;
+    
     if (sortBy === 'recommended') {
       const pA = getRecommendedPriority(a);
       const pB = getRecommendedPriority(b);
@@ -586,8 +598,23 @@ export const BoothList: React.FC<BoothListProps> = ({
       {/* 3. BOOTH COUNT & RECOMMENDED INFO */}
       <div className="flex items-center justify-between text-xs text-slate-500 px-1">
         <div>
-          表示中: <span className="font-extrabold text-slate-800">{sortedBooths.length}</span> 件 / 全{' '}
-          {booths.length} 件
+          {displayedGroupCount === 0 && displayedFacilityCount > 0 ? (
+            <>
+              表示中: 施設{' '}
+              <span className="font-extrabold text-slate-800">{displayedFacilityCount}</span> 件
+            </>
+          ) : (
+            <>
+              表示中:{' '}
+              <span className="font-extrabold text-slate-800">{displayedGroupCount}</span> 団体
+              {displayedFacilityCount > 0 && (
+                <span className="ml-1 text-slate-400">
+                  （＋施設 {displayedFacilityCount} 件）
+                </span>
+              )}{' '}
+              / 全 {totalGroupCount} 団体
+            </>
+          )}
         </div>
       </div>
 
