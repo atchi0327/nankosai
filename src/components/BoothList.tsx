@@ -94,10 +94,17 @@ export const BoothList: React.FC<BoothListProps> = ({
       rest: '飲食店',
       attraction: 'アトラクション',
       exhibition: 'クラブ',
-      stage: 'クラブ'
+      stage: 'クラブ',
+      '自動販売機': '施設',
+      '公衆電話': '施設'
     };
     return map[cat] || cat;
   };
+
+  const isBoothCongestionHidden = (booth: Booth): boolean =>
+    isCongestionHidden({
+      category: normalizeBoothCategory(booth.category) as Booth['category']
+    });
 
   const getCategoryIcon = (category?: string, customIcon?: string): string => {
     if (customIcon && customIcon !== '🎪') return customIcon;
@@ -112,7 +119,7 @@ export const BoothList: React.FC<BoothListProps> = ({
       'アトラクション': '🎪',
       'カジノ': '♠️',
       '脱出ゲーム': '🧪',
-      '自動販売機': '🥤'
+      '施設': '🏢'
     };
     return iconMap[normalized] || '🎪';
   };
@@ -194,7 +201,7 @@ export const BoothList: React.FC<BoothListProps> = ({
     { id: 'アトラクション', label: 'アトラクション', emoji: '🎪' },
     { id: 'カジノ', label: 'カジノ', emoji: '♠️' },
     { id: '脱出ゲーム', label: '脱出ゲーム', emoji: '🧪' },
-    { id: '自動販売機', label: '自動販売機', emoji: '🥤' }
+    { id: '施設', label: '施設', emoji: '🏢' }
   ];
 
   // Filtering with Intelligent Japanese Fuzzy Search
@@ -231,7 +238,7 @@ export const BoothList: React.FC<BoothListProps> = ({
     }
 
     if (selectedCongestionFilter !== 'all') {
-      if (isCongestionHidden(booth) || booth.congestion !== selectedCongestionFilter) {
+      if (isBoothCongestionHidden(booth) || booth.congestion !== selectedCongestionFilter) {
         return false;
       }
     }
@@ -270,7 +277,7 @@ export const BoothList: React.FC<BoothListProps> = ({
 
   const calculateRecommendedScore = (b: Booth) => {
     let score = 0;
-    if (!isCongestionHidden(b)) {
+    if (!isBoothCongestionHidden(b)) {
       if (b.congestion === 'vacant') score += 100;
       else if (b.congestion === 'moderate') score += 60;
       else if (b.congestion === 'crowded') score += 20;
@@ -291,8 +298,8 @@ export const BoothList: React.FC<BoothListProps> = ({
   };
 
   const getRecommendedPriority = (b: Booth) => {
-    // 自動販売機だけおすすめ順で一番後ろに配置（完売 / 終了より前にしたい場合は sold_out を 6、ここを 5 に変更）
-    if (normalizeBoothCategory(b.category) === '自動販売機') return 100;
+    // 施設だけおすすめ順で一番後ろに配置（完売 / 終了より前にしたい場合は sold_out を 6、ここを 5 に変更）
+    if (normalizeBoothCategory(b.category) === '施設') return 100;
     return congestionPriority[b.congestion] ?? 99;
   };
 
@@ -612,7 +619,7 @@ export const BoothList: React.FC<BoothListProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {sortedBooths.map((booth) => {
             const isFav = favorites.includes(booth.id);
-            const hideCongestion = isCongestionHidden(booth);
+            const hideCongestion = isBoothCongestionHidden(booth);
             const orgLabel = (booth.organization || '').trim();
             const canStaffEdit =
               currentUser &&
@@ -762,7 +769,7 @@ export const BoothList: React.FC<BoothListProps> = ({
                       hideCongestion ? (
                         <div className="text-[11px] font-bold text-slate-600 bg-slate-100 px-3 py-2 rounded-xl flex items-center gap-1.5">
                           <Info className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                          <span>商品・アレルゲン未登録（各商品のパッケージ表示をご確認ください）</span>
+                          <span>商品・アレルゲン未登録（該当する場合は各商品の表示をご確認ください）</span>
                         </div>
                       ) : isFoodCategory ? (
                         <div className="text-[11px] font-bold text-amber-800 bg-amber-50 px-3 py-2 rounded-xl flex items-center gap-1.5">
@@ -803,7 +810,7 @@ export const BoothList: React.FC<BoothListProps> = ({
                     </div>
                   )}
 
-                  {/* Congestion Status & Wait Time Badge (auto-hidden for vending machines) */}
+                  {/* Congestion Status & Wait Time Badge (auto-hidden for facilities) */}
                   {!hideCongestion && (
                     <div className="p-3 rounded-xl bg-slate-50 flex items-center justify-between gap-2">
                       <CongestionBadge
