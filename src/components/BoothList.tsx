@@ -108,11 +108,7 @@ export const BoothList: React.FC<BoothListProps> = ({
     isCongestionHidden({
       category: normalizeBoothCategory(booth.category) as Booth['category']
     });
-  
-  const isBoothCongestionHidden = (booth: Booth): boolean =>
-    isCongestionHidden({
-      category: normalizeBoothCategory(booth.category) as Booth['category']
-    });
+
 
   const getCategoryIcon = (category?: string, customIcon?: string): string => {
     if (customIcon && customIcon !== '🎪') return customIcon;
