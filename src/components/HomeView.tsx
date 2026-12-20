@@ -480,7 +480,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               ブース一覧(混雑状況)
             </span>
             <span className="text-[10px] md:text-[11px] text-slate-400 mt-0.5 block truncate">
-              全{booths.length}団体 待ち時間
+              全{booths.filter((b) => !isFacilityBooth(b)).length}団体 待ち時間
             </span>
           </div>
         </button>
