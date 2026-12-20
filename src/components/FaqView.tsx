@@ -29,9 +29,8 @@ export const FaqView: React.FC<FaqViewProps> = ({
     if (!q) return publishedItems;
     return publishedItems.filter(
       (item) =>
-        item.question.toLowerCase().includes(q) ||
-        item.answer.toLowerCase().includes(q) ||
-        item.category.toLowerCase().includes(q)
+        (item.question ?? '').toLowerCase().includes(q) ||
+        (item.answer ?? '').toLowerCase().includes(q)
     );
   }, [publishedItems, keyword]);
 
@@ -70,8 +69,8 @@ export const FaqView: React.FC<FaqViewProps> = ({
             type="text"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
-            placeholder="キーワードで検索（例: 持ち物、日時、一般公開）"
-            className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-slate-100 text-xs sm:text-sm font-bold text-slate-900 outline-none focus:ring-2 focus:ring-theme/30"
+            placeholder="キーワードで検索（持ち物・日時）"
+            className={`w-full pl-10 ${keyword ? 'pr-10' : 'pr-3.5'} py-2.5 rounded-xl bg-slate-100 text-xs sm:text-sm font-bold text-slate-900 outline-none focus:ring-2 focus:ring-theme/30`}
           />
           {keyword && (
             <button
@@ -109,11 +108,8 @@ export const FaqView: React.FC<FaqViewProps> = ({
                     <span className="w-6 h-6 rounded-lg bg-theme text-white text-xs font-black flex items-center justify-center shrink-0 mt-0.5">
                       Q
                     </span>
-                    <div className="min-w-0">
-                      <span className="text-[10px] font-bold text-slate-400 block">
-                        {item.category}
-                      </span>
-                      <span className="text-xs sm:text-sm font-black text-slate-900 leading-snug">
+                    <div className="min-w-0 pt-0.5">
+                      <span className="text-xs sm:text-sm font-black text-slate-900 leading-snug block">
                         {item.question}
                       </span>
                     </div>
@@ -130,7 +126,7 @@ export const FaqView: React.FC<FaqViewProps> = ({
                     <span className="w-6 h-6 rounded-lg bg-slate-900 text-white text-xs font-black flex items-center justify-center shrink-0 mt-1">
                       A
                     </span>
-                    <p className="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line pt-1">
+                    <p className="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line pt-1 min-w-0 flex-1">
                       {item.answer}
                     </p>
                   </div>
