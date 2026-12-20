@@ -85,6 +85,11 @@ export interface FacilityMarker {
   mapCoordinates: { x: number; y: number };
 }
 
+export const isFacilityBooth = (booth: Pick<Booth, 'category'>): boolean =>
+  booth.category === '施設' ||
+  booth.category === '自動販売機' ||
+  booth.category === '公衆電話';
+
 export type StageStatus = 'preparing' | 'in_progress' | 'ended';
 
 // Stage categories requested by user
