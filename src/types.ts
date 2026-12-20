@@ -11,7 +11,7 @@ export type BoothCategory =
   | 'アトラクション'
   | 'カジノ'
   | '脱出ゲーム'
-  | '自動販売機';
+  | '施設';
 
 export interface MenuItem {
   id: string;
@@ -31,7 +31,7 @@ export interface BoothSNS {
 export interface Booth {
   id: string;
   name: string;
-  organization: string; // e.g. "3年A組", "軽音楽部", "美術部"（自動販売機など団体名なしは ""）
+  organization: string; // e.g. "3年A組", "軽音楽部", "美術部"（自動販売機・公衆電話などの施設で団体名なしは ""）
   category: BoothCategory;
   buildingId: string; // "building-1", "building-2", "gym", "courtyard"
   floor: number; // 1, 2, 3
@@ -58,11 +58,11 @@ export interface Booth {
   sns?: BoothSNS;
 }
 
-// 自動販売機は混雑情報・一括終了・混雑絞り込みの対象から自動で除外する
+// 施設（自動販売機・公衆電話など）は混雑情報・一括終了・混雑絞り込みの対象から自動で除外する
 export function isCongestionHidden(
   booth?: Pick<Booth, 'category'> | null
 ): boolean {
-  return booth?.category === '自動販売機';
+  return booth?.category === '施設';
 }
 
 export interface Building {
@@ -236,7 +236,6 @@ export interface ModuleVisibility {
   bulletin: boolean;
   stampRally: boolean;
   lostAndFound: boolean;
-  lostAndFound?: boolean;
   geoGuessr?: boolean;
   faq?: boolean;
 }
@@ -339,6 +338,7 @@ export interface TriviaCard {
   sortOrder: number;
   updatedAt?: string;
 }
+
 export interface GeoGuessrQuestion {
   id: string;
   imageUrl: string; // 例: '/geoguessr/q01.webp'
