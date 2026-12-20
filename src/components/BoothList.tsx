@@ -105,10 +105,7 @@ export const BoothList: React.FC<BoothListProps> = ({
     normalizeBoothCategory(booth.category) === '施設';
 
   const isBoothCongestionHidden = (booth: Booth): boolean =>
-    isCongestionHidden({
-      category: normalizeBoothCategory(booth.category) as Booth['category']
-    });
-
+    isFacilityBooth(booth) || isCongestionHidden(booth);
 
   const getCategoryIcon = (category?: string, customIcon?: string): string => {
     if (customIcon && customIcon !== '🎪') return customIcon;
@@ -303,7 +300,7 @@ export const BoothList: React.FC<BoothListProps> = ({
 
   const getRecommendedPriority = (b: Booth) => {
     // 施設だけおすすめ順で一番後ろに配置（完売 / 終了より前にしたい場合は sold_out を 6、ここを 5 に変更）
-    if (normalizeBoothCategory(b.category) === '施設') return 100;
+    if (isFacilityBooth(b)) return 100;
     return congestionPriority[b.congestion] ?? 99;
   };
 
@@ -316,7 +313,7 @@ export const BoothList: React.FC<BoothListProps> = ({
         return aUnregistered ? 1 : -1;
       }
     }
-    
+
     if (sortBy === 'recommended') {
       const pA = getRecommendedPriority(a);
       const pB = getRecommendedPriority(b);
@@ -337,7 +334,7 @@ export const BoothList: React.FC<BoothListProps> = ({
   const totalGroupCount = booths.filter((b) => !isFacilityBooth(b)).length;
   const displayedGroupCount = sortedBooths.filter((b) => !isFacilityBooth(b)).length;
   const displayedFacilityCount = sortedBooths.length - displayedGroupCount;
-  
+
   return (
     <div className="space-y-5 animate-fade-in">
       {/* 1. FOOD & WASTE RULES ACCORDION */}
