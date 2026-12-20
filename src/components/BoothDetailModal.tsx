@@ -57,7 +57,9 @@ const normalizeBoothCategory = (category?: string): string => {
     rest: '飲食店',
     attraction: 'アトラクション',
     exhibition: 'クラブ',
-    stage: 'クラブ'
+    stage: 'クラブ',
+    '自動販売機': '施設',
+    '公衆電話': '施設'
   };
   return normalizeMap[category] || category;
 };
@@ -75,7 +77,7 @@ const getCategoryIcon = (category?: string, customIcon?: string): string => {
     'アトラクション': '🎪',
     'カジノ': '♠️',
     '脱出ゲーム': '🧪',
-    '自動販売機': '🥤'
+    '施設': '🏢'
   };
   return iconMap[normalized] || '🎪';
 };
@@ -123,9 +125,11 @@ export const BoothDetailModal: React.FC<BoothDetailModalProps> = ({
 
   if (!isOpen || !booth) return null;
 
-  const hideCongestion = isCongestionHidden(booth);
-  const orgLabel = (booth.organization || '').trim();
   const normalizedCategory = normalizeBoothCategory(booth.category);
+  const hideCongestion = isCongestionHidden({
+    category: normalizedCategory as Booth['category']
+  });
+  const orgLabel = (booth.organization || '').trim();
   const menuItems = booth.menuItems || [];
   const availableAllergens = Array.from(
     new Set(menuItems.flatMap((m) => m.allergens || []).filter((a) => a && a !== 'なし'))
@@ -254,7 +258,7 @@ export const BoothDetailModal: React.FC<BoothDetailModalProps> = ({
 
         {/* Modal Scrollable Body */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
-          {/* 1. Real-time Status Card (congestion auto-hidden for vending machines) */}
+          {/* 1. Real-time Status Card (congestion auto-hidden for facilities) */}
           {hideCongestion ? (
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
               <div className="flex items-center justify-between flex-wrap gap-2">
@@ -402,101 +406,103 @@ export const BoothDetailModal: React.FC<BoothDetailModalProps> = ({
           )}
 
           {/* 4. Unified Menu Section (お品書き・価格・アレルギー統合) */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between flex-wrap gap-2">
-              <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                <Utensils className="w-4 h-4 text-theme" />
-                {hideCongestion
-                  ? `取り扱い商品一覧 (${menuItems.length}品)`
-                  : `メニュー・お品書き一覧 (${menuItems.length}品)`}
-              </h3>
+          {(!hideCongestion || menuItems.length > 0) && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                  <Utensils className="w-4 h-4 text-theme" />
+                  {hideCongestion
+                    ? `取り扱い商品一覧 (${menuItems.length}品)`
+                    : `メニュー・お品書き一覧 (${menuItems.length}品)`}
+                </h3>
 
-              {/* Allergen Filter Select */}
-              {availableAllergens.length > 0 && (
-                <div className="flex items-center gap-1 text-xs">
-                  <span className="text-slate-400 text-[11px]">アレルギー除外:</span>
-                  <select
-                    value={selectedAllergenFilter}
-                    onChange={(e) => setSelectedAllergenFilter(e.target.value)}
-                    className="px-2 py-1 rounded-lg bg-slate-100 text-xs font-bold text-slate-700 border-none"
-                  >
-                    <option value="all">すべて表示</option>
-                    {availableAllergens.map((alg) => (
-                      <option key={alg} value={alg}>
-                        {alg}を含まない
-                      </option>
-                    ))}
-                  </select>
+                {/* Allergen Filter Select */}
+                {availableAllergens.length > 0 && (
+                  <div className="flex items-center gap-1 text-xs">
+                    <span className="text-slate-400 text-[11px]">アレルギー除外:</span>
+                    <select
+                      value={selectedAllergenFilter}
+                      onChange={(e) => setSelectedAllergenFilter(e.target.value)}
+                      className="px-2 py-1 rounded-lg bg-slate-100 text-xs font-bold text-slate-700 border-none"
+                    >
+                      <option value="all">すべて表示</option>
+                      {availableAllergens.map((alg) => (
+                        <option key={alg} value={alg}>
+                          {alg}を含まない
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              {menuItems.length === 0 ? (
+                <div className="p-4 rounded-2xl bg-slate-50 text-center text-xs text-slate-400">
+                  {hideCongestion
+                    ? '登録されている商品はありません。'
+                    : '登録されているメニューアイテムはありません。'}
+                </div>
+              ) : filteredMenuItems.length === 0 ? (
+                <div className="p-4 rounded-2xl bg-slate-50 text-center text-xs text-slate-500">
+                  {hideCongestion
+                    ? `「${selectedAllergenFilter}」を含まない商品は登録されていません。`
+                    : `「${selectedAllergenFilter}」を含まないメニューは登録されていません。`}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {filteredMenuItems.map((item) => (
+                    <div
+                      key={item.id}
+                      className={`p-3.5 rounded-2xl border transition-all ${
+                        item.isSoldOut
+                          ? 'bg-slate-100/80 border-slate-300 opacity-60'
+                          : 'bg-slate-50 border-slate-200'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="font-extrabold text-sm text-slate-900">{item.name}</span>
+                        <span className="font-black text-sm text-theme shrink-0 font-mono">
+                          {item.price}
+                        </span>
+                      </div>
+
+                      {item.description && (
+                        <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                          {item.description}
+                        </p>
+                      )}
+
+                      {/* Allergens badges & Sold-out tag */}
+                      <div className="mt-2.5 flex items-center justify-between flex-wrap gap-1">
+                        <div className="flex flex-wrap gap-1">
+                          {(item.allergens || []).map((alg, i) => {
+                            const color = ALLERGEN_COLOR_MAP[alg] || {
+                              bg: 'bg-slate-100',
+                              text: 'text-slate-700',
+                              border: 'border-slate-200'
+                            };
+                            return (
+                              <span
+                                key={i}
+                                className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md border ${color.bg} ${color.text} ${color.border}`}
+                              >
+                                {alg}
+                              </span>
+                            );
+                          })}
+                        </div>
+                        {item.isSoldOut && (
+                          <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-slate-800 text-white">
+                            SOLD OUT
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
-
-            {menuItems.length === 0 ? (
-              <div className="p-4 rounded-2xl bg-slate-50 text-center text-xs text-slate-400">
-                {hideCongestion
-                  ? '登録されている商品はありません。'
-                  : '登録されているメニューアイテムはありません。'}
-              </div>
-            ) : filteredMenuItems.length === 0 ? (
-              <div className="p-4 rounded-2xl bg-slate-50 text-center text-xs text-slate-500">
-                {hideCongestion
-                  ? `「${selectedAllergenFilter}」を含まない商品は登録されていません。`
-                  : `「${selectedAllergenFilter}」を含まないメニューは登録されていません。`}
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {filteredMenuItems.map((item) => (
-                  <div
-                    key={item.id}
-                    className={`p-3.5 rounded-2xl border transition-all ${
-                      item.isSoldOut
-                        ? 'bg-slate-100/80 border-slate-300 opacity-60'
-                        : 'bg-slate-50 border-slate-200'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="font-extrabold text-sm text-slate-900">{item.name}</span>
-                      <span className="font-black text-sm text-theme shrink-0 font-mono">
-                        {item.price}
-                      </span>
-                    </div>
-
-                    {item.description && (
-                      <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                        {item.description}
-                      </p>
-                    )}
-
-                    {/* Allergens badges & Sold-out tag */}
-                    <div className="mt-2.5 flex items-center justify-between flex-wrap gap-1">
-                      <div className="flex flex-wrap gap-1">
-                        {(item.allergens || []).map((alg, i) => {
-                          const color = ALLERGEN_COLOR_MAP[alg] || {
-                            bg: 'bg-slate-100',
-                            text: 'text-slate-700',
-                            border: 'border-slate-200'
-                          };
-                          return (
-                            <span
-                              key={i}
-                              className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md border ${color.bg} ${color.text} ${color.border}`}
-                            >
-                              {alg}
-                            </span>
-                          );
-                        })}
-                      </div>
-                      {item.isSoldOut && (
-                        <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-slate-800 text-white">
-                          SOLD OUT
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          )}
         </div>
 
         {/* Modal Bottom Actions */}
