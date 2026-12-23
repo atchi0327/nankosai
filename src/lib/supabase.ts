@@ -905,9 +905,12 @@ export async function deleteAnnouncementFromSupabase(announcementId: string): Pr
 export async function loadStampSpotsFromSupabase(): Promise<StampSpot[] | null> {
   if (!supabase) return null;
   try {
+    const { data: { session } } = await supabase.auth.getSession();
+    const columns = session ? '*' : 'id,title,location,hint,icon,order,reward_tag';
+
     const { data, error } = await supabase
       .from('stamp_spots')
-      .select('*')
+      .select(columns)
       .order('order', { ascending: true });
 
     if (error) {
