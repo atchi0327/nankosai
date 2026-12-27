@@ -157,6 +157,22 @@ export const CampusMap: React.FC<CampusMapProps> = ({
   const activeRoute =
     routeStart && routeGoal ? computeCampusRoute(routeStart, routeGoal) : null;
 
+    // 所要時間の目安（実際に歩いて数字を調整する）
+  const UNITS_PER_SECOND = 8; // 地図上で1秒に進む距離（仮の値）
+  const SECONDS_PER_FLOOR = 20; // 1階分の階段にかかる秒数（仮の値）
+
+  const routeMinutes = activeRoute
+    ? Math.max(1, Math.ceil((
+        (Object.values(activeRoute.pointsByFloor) as { x: number; y: number }[][]).reduce(
+          (total, points) =>
+            total + points.slice(1).reduce(
+              (sum, p, i) => sum + Math.hypot(p.x - points[i].x, p.y - points[i].y), 0),
+          0
+        ) / UNITS_PER_SECOND +
+        Math.abs(activeRoute.toFloor - activeRoute.fromFloor) * SECONDS_PER_FLOOR
+      ) / 60))
+    : null;
+  
   const applyTransformToDom = (next: { x: number; y: number; scale: number }) => {
     transformRef.current = next;
     if (transformLayerRef.current) {
@@ -574,6 +590,9 @@ export const CampusMap: React.FC<CampusMapProps> = ({
 
             {activeRoute && (
               <div className="bg-slate-50 rounded-xl p-2.5 space-y-1.5">
+               <div className="text-xs font-black text-orange-700">
+                  所要時間の目安：約{routeMinutes}分
+                </div>
                 {activeRoute.steps.map((step, i) => (
                   <div key={i} className="text-[11px] font-bold text-slate-700 leading-snug">
                     {step}
