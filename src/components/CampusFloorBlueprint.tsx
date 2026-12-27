@@ -93,7 +93,7 @@ export const resolveAutoPinFromLocation = (
   if (text.includes('英語')) return { floor: 2, coords: pinAbove(520, 513, 11) };
   if (text.includes('教育情報')) return { floor: 2, coords: pinAbove(669, 268, 10.5) };
   if (text.includes('情報')) return { floor: 2, coords: pinAbove(669, 340, 11) };
-  if (text.includes('多目的ホール')) return { floor: 2, coords: pinAbove(677, 536, 9.5) };
+  if (text.includes('多目的ホール')) return { floor: 2, coords: pinAbove(704, 532, 9.5) };
   if (text.includes('研修室')) return { floor: 2, coords: pinAbove(866, 556, 11.5) };
 
   // --- 1F ---
@@ -231,7 +231,7 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
               <FacilityIcons stairX={772} stairY={204} wcX={675} wcY={204} label="東階段" />
               {/* 南側階段2つ（1F〜3F 共通座標） */}
               {[352, 688].map((sx) => (
-                <g key={sx} transform={`translate(${sx}, 476)`} pointerEvents="none">
+                <g key={sx} transform={`translate(${sx === 352 ? 248 : 785}, ${sx === 352 ? 540 : 475})`} pointerEvents="none">
                   <rect x="-18" y="-13" width="36" height="26" rx="5" fill="#E0F2FE" stroke="#0284C7" strokeWidth="1.5" />
                   <line x1="-11" y1="-6" x2="11" y2="-6" stroke="#0369A1" strokeWidth="1.2" />
                   <line x1="-11" y1="-2" x2="11" y2="-2" stroke="#0369A1" strokeWidth="1.2" />
@@ -517,8 +517,6 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
             <rect x="295" y="152" width="32" height="308" fill="#FEF9C3" />
             <rect x="713" y="152" width="32" height="354" fill="#FEF9C3" />
             <rect x="295" y="436" width="450" height="24" fill="#FEF9C3" />
-            {/* 多目的ホール 左上接続廊下（本館南廊下 → ホール開口） */}
-            <rect x="631" y="460" width="30" height="48" fill="#FEF9C3" />
             {/* 南東側 L字廊下（多目的ホール右出口〜研修準備室上〜研修室・便所前） */}
             <rect x="713" y="486" width="102" height="20" fill="#FEF9C3" />
             <rect x="713" y="506" width="22" height="42" fill="#FEF9C3" />
@@ -531,7 +529,6 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
             <rect x="295" y="152" width="32" height="308" />
             <rect x="713" y="152" width="32" height="354" />
             <rect x="295" y="436" width="450" height="24" />
-            <rect x="631" y="460" width="30" height="48" />
             <rect x="713" y="486" width="102" height="20" />
             <rect x="713" y="506" width="22" height="42" />
             <rect x="795" y="486" width="20" height="112" />
@@ -544,7 +541,7 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
               <FacilityIcons stairX={772} stairY={204} wcX={675} wcY={204} label="東階段" />
               {/* 南側階段2つ（1F〜3F 共通座標） */}
               {[352, 688].map((sx) => (
-                <g key={sx} transform={`translate(${sx}, 476)`} pointerEvents="none">
+                <g key={sx} transform={`translate(${sx === 352 ? 248 : 785}, ${sx === 352 ? 466 : 492})`} pointerEvents="none">
                   <rect x="-18" y="-13" width="36" height="26" rx="5" fill="#E0F2FE" stroke="#0284C7" strokeWidth="1.5" />
                   <line x1="-11" y1="-6" x2="11" y2="-6" stroke="#0369A1" strokeWidth="1.2" />
                   <line x1="-11" y1="-2" x2="11" y2="-2" stroke="#0369A1" strokeWidth="1.2" />
@@ -651,6 +648,9 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
             <text x="371" y="398" fill="#1E3A8A" fontSize="11" fontWeight="900" textAnchor="middle">地学教室</text>
           </g>
 
+          {/* 南廊下の段差 */}
+          <path d="M 342 437 v 22 M 347 437 v 22 M 352 437 v 22 M 357 437 v 22 M 362 437 v 22" stroke="#64748B" strokeWidth="1.5" fill="none" />
+          <path d="M 678 437 v 22 M 683 437 v 22 M 688 437 v 22 M 693 437 v 22 M 698 437 v 22" stroke="#64748B" strokeWidth="1.5" fill="none" />
           {/* 理科講義室・英語教室 */}
           <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-scilec', '理科講義室 (2F)', 520, 392)}>
             <polygon points="490,350 550,350 584,378 596,402 564,434 476,434 444,402 456,378" fill="#F0FDF4" stroke={getStroke('2f-scilec', '#16A34A')} strokeWidth={getStrokeWidth('2f-scilec')} />
@@ -706,12 +706,12 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
           </g>
 
           {/* 南東エリア：多目的ホール（実線のみ・左上廊下と直結） */}
-          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-multihall', '多目的ホール (2F)', 677, 540)}>
-            {/* 案内図どおり：右上半分が室内、左下の破線は外側の円形部分 */}
-            <circle cx="677" cy="540" r="46" fill="none" stroke="#94A3B8" strokeWidth="1.5" strokeDasharray="6 5" />
-            <path d="M 631 505 L 644.5 507.5 A 46 46 0 0 1 709.5 572.5 Q 660 555 631 505 Z" fill="#FFFBEB" stroke={getStroke('2f-multihall', '#D97706')} strokeWidth={getStrokeWidth('2f-multihall')} />
-            <text x="690" y="523" fill="#92400E" fontSize="10" fontWeight="900" textAnchor="middle">多目的</text>
-            <text x="690" y="537" fill="#92400E" fontSize="10" fontWeight="900" textAnchor="middle">ホール</text>
+          <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-multihall', '多目的ホール (2F)', 704, 532)}>
+            {/* 東側廊下の先：右上は円弧、左下は内側に曲がる壁。破線は外側の円形部分 */}
+            <circle cx="694" cy="540" r="44" fill="none" stroke="#94A3B8" strokeWidth="1.5" strokeDasharray="6 5" />
+            <path d="M 668 505 C 690 480 735 482 735 515 L 735 558 Q 733 572 726 580 Q 696 572 683 552 L 677 550 Q 668 532 668 505 Z" fill="#FFFBEB" stroke={getStroke('2f-multihall', '#D97706')} strokeWidth={getStrokeWidth('2f-multihall')} />
+            <text x="707" y="524" fill="#92400E" fontSize="10" fontWeight="900" textAnchor="middle">多目的</text>
+            <text x="707" y="538" fill="#92400E" fontSize="10" fontWeight="900" textAnchor="middle">ホール</text>
           </g>
 
           {/* 南東エリア：研修準備室・男子便所・女子便所（比率 42 : 25 : 25） */}
@@ -837,7 +837,7 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
               <FacilityIcons stairX={772} stairY={204} wcX={675} wcY={204} label="東階段" />
               {/* 南側階段2つ（1F〜3F 共通座標） */}
               {[352, 688].map((sx) => (
-                <g key={sx} transform={`translate(${sx}, 476)`} pointerEvents="none">
+                <g key={sx} transform={`translate(${sx === 352 ? 248 : 785}, ${sx === 352 ? 490 : 496})`} pointerEvents="none">
                   <rect x="-18" y="-13" width="36" height="26" rx="5" fill="#E0F2FE" stroke="#0284C7" strokeWidth="1.5" />
                   <line x1="-11" y1="-6" x2="11" y2="-6" stroke="#0369A1" strokeWidth="1.2" />
                   <line x1="-11" y1="-2" x2="11" y2="-2" stroke="#0369A1" strokeWidth="1.2" />
@@ -919,6 +919,9 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
           </g>
 
           {/* 第1視聴覚室・音楽教室 */}
+          {/* 南廊下の段差 */}
+          <path d="M 342 406 v 30 M 347 406 v 30 M 352 406 v 30 M 357 406 v 30 M 362 406 v 30" stroke="#64748B" strokeWidth="1.5" fill="none" />
+          <path d="M 678 406 v 30 M 683 406 v 30 M 688 406 v 30 M 693 406 v 30 M 698 406 v 30" stroke="#64748B" strokeWidth="1.5" fill="none" />
           {/* 中庭側のテラス */}
           <rect x="335" y="224" width="50" height="168" fill="#F1F5F9" stroke="#94A3B8" strokeWidth="1.5" />
           <text x="360" y="312" fill="#334155" fontSize="10" fontWeight="800" textAnchor="middle">テラス</text>
