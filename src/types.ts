@@ -1,12 +1,3 @@
-import {
-  Booth,
-  Building,
-  UserSession,
-  FestivalSettings,
-  isCongestionHidden,
-  isFacilityBooth
-} from '../types';
-
 export type CongestionLevel = 'vacant' | 'moderate' | 'crowded' | 'very_crowded' | 'sold_out';
 
 // Specific booth categories requested by user
@@ -91,7 +82,7 @@ export interface FacilityMarker {
   buildingId: string;
   floor: number;
   locationName: string;
-  mapCoordinates: { x: number; y: number };
+  mapCoordinates?: { x: number; y: number };
 }
 
 export const isFacilityBooth = (booth: Pick<Booth, 'category'>): boolean => {
@@ -103,6 +94,8 @@ export type StageStatus = 'preparing' | 'in_progress' | 'ended';
 
 // Stage categories requested by user
 export type StageCategory =
+  | '漫才'
+  | 'ボイパ'
   | 'バンド'
   | '吹奏楽'
   | '合唱'
