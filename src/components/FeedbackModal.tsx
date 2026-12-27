@@ -75,7 +75,13 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
             </div>
           </div>
 
-          <div className="pt-1 flex flex-col gap-2">
+                    <div className="pt-1 flex flex-col gap-2">
+            {isIosHomeApp && (
+              <p className="text-xs font-bold text-slate-700 text-center">
+                Googleにログインしているブラウザを選んでください
+              </p>
+            )}
+
             <a
               href={openUrl}
               target={isIosHomeApp ? undefined : '_blank'}
@@ -83,17 +89,24 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
               onClick={onClose}
               className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-theme hover:bg-theme-dark text-white text-sm font-bold shadow-sm transition-all active:scale-[0.99]"
             >
-              <span>Googleフォームを開く</span>
+              <span>{isIosHomeApp ? 'Safariで開く' : 'Googleフォームを開く'}</span>
               <ExternalLink className="w-4 h-4" />
             </a>
+
             {isIosHomeApp && (
-              <a
-                href={targetUrl.replace(/^https:\/\//, 'googlechromes://')}
-                onClick={onClose}
-                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-slate-200 text-slate-700 text-sm font-bold"
-              >
-                Chromeで開く
-              </a>
+              <>
+                <a
+                  href={targetUrl.replace(/^https:\/\//, 'googlechromes://')}
+                  onClick={onClose}
+                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-theme hover:bg-theme-dark text-white text-sm font-bold shadow-sm transition-all active:scale-[0.99]"
+                >
+                  <span>Chromeで開く</span>
+                  <ExternalLink className="w-4 h-4" />
+                </a>
+                <p className="text-[11px] text-slate-500 text-center">
+                  迷ったら「Safariで開く」を押してください。Chromeで開くにはアプリが必要です。
+                </p>
+              </>
             )}
 
             <button
