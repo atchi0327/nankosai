@@ -22,6 +22,7 @@ import {
   TriviaCard,
   isCongestionHidden
 } from './types';
+import type { FaqItem } from './types';
 import {
   supabase,
   isSupabaseConfigured,
