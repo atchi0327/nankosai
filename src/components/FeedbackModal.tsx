@@ -86,6 +86,15 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
               <span>Googleフォームを開く</span>
               <ExternalLink className="w-4 h-4" />
             </a>
+            {isIosHomeApp && (
+              <a
+                href={targetUrl.replace(/^https:\/\//, 'googlechromes://')}
+                onClick={onClose}
+                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-slate-200 text-slate-700 text-sm font-bold"
+              >
+                Chromeで開く
+              </a>
+            )}
 
             <button
               type="button"
