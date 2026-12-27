@@ -8,6 +8,9 @@ export interface StaffRoleRecord {
   display_name: string;
   role: StaffRoleType;
   assigned_booth_id: string | null;
+  assigned_booth_name?: string | null;
+  assigned_stage_event_id?: string | null;
+  assigned_stage_event_title?: string | null;
   created_at?: string;
 }
 
@@ -51,6 +54,9 @@ export async function createStaffUser(params: {
   displayName: string;
   role: StaffRoleType;
   assignedBoothId?: string | null;
+  assignedBoothName?: string | null;
+  assignedStageEventId?: string | null;
+  assignedStageEventTitle?: string | null;
 }): Promise<StaffRoleRecord> {
   const { data, error } = await supabase.functions.invoke('manage-staff-users', {
     body: {
@@ -70,7 +76,7 @@ export async function createStaffUser(params: {
 
 export async function updateStaffRole(
   userId: string,
-  updates: { role: StaffRoleType; assigned_booth_id: string | null; display_name: string }
+  updates: { role: StaffRoleType; assigned_booth_id: string | null; display_name: string; assigned_booth_name?: string | null; assigned_stage_event_id?: string | null; assigned_stage_event_title?: string | null }
 ): Promise<StaffRoleRecord> {
   const { data, error } = await supabase
     .from('staff_roles')
