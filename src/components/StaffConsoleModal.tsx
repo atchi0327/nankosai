@@ -485,13 +485,14 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
     }
 
     if (currentUser.role === 'admin') {
-      const nextTab: StaffConsoleTab =
+      const nextTab = (
         initialTab ||
         (initialSelectedBoothId
           ? 'booth'
           : initialSelectedStageEventId
           ? 'schedule'
-          : 'booth');
+          : 'booth')
+      ) as StaffConsoleTab;
 
       setActiveTab(nextTab);
 
