@@ -919,12 +919,33 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
           </g>
 
           {/* 第1視聴覚室・音楽教室 */}
+          {/* 中庭側のテラス */}
+          <rect x="335" y="224" width="50" height="168" fill="#F1F5F9" stroke="#94A3B8" strokeWidth="1.5" />
+          <text x="360" y="312" fill="#334155" fontSize="10" fontWeight="800" textAnchor="middle">テラス</text>
+          <rect x="655" y="224" width="50" height="168" fill="#F1F5F9" stroke="#94A3B8" strokeWidth="1.5" />
+          <text x="680" y="312" fill="#334155" fontSize="10" fontWeight="800" textAnchor="middle">テラス</text>
           <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '3f-av1', '第1視聴覚室 (3F)', 520, 362)}>
-            <ellipse cx="520" cy="362" rx="76" ry="42" fill="#EFF6FF" stroke={getStroke('3f-av1', '#2563EB')} strokeWidth={getStrokeWidth('3f-av1')} />
+            <polygon points="490,320 550,320 584,348 596,372 564,404 476,404 444,372 456,348" fill="#EFF6FF" stroke={getStroke('3f-av1', '#2563EB')} strokeWidth={getStrokeWidth('3f-av1')} />
+            <circle cx="490" cy="320" r="4" fill="#0F172A" />
+            <circle cx="550" cy="320" r="4" fill="#0F172A" />
+            <circle cx="584" cy="348" r="4" fill="#0F172A" />
+            <circle cx="596" cy="372" r="4" fill="#0F172A" />
+            <circle cx="564" cy="404" r="4" fill="#0F172A" />
+            <circle cx="476" cy="404" r="4" fill="#0F172A" />
+            <circle cx="444" cy="372" r="4" fill="#0F172A" />
+            <circle cx="456" cy="348" r="4" fill="#0F172A" />
             <text x="520" y="367" fill="#1E3A8A" fontSize="12" fontWeight="900" textAnchor="middle">第1視聴覚室</text>
           </g>
           <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '3f-music', '音楽教室 (3F)', 520, 502)}>
-            <ellipse cx="520" cy="502" rx="76" ry="42" fill="#FDF2F8" stroke={getStroke('3f-music', '#DB2777')} strokeWidth={getStrokeWidth('3f-music')} />
+            <polygon points="490,460 550,460 584,488 596,512 564,544 476,544 444,512 456,488" fill="#FDF2F8" stroke={getStroke('3f-music', '#DB2777')} strokeWidth={getStrokeWidth('3f-music')} />
+            <circle cx="490" cy="460" r="4" fill="#0F172A" />
+            <circle cx="550" cy="460" r="4" fill="#0F172A" />
+            <circle cx="584" cy="488" r="4" fill="#0F172A" />
+            <circle cx="596" cy="512" r="4" fill="#0F172A" />
+            <circle cx="564" cy="544" r="4" fill="#0F172A" />
+            <circle cx="476" cy="544" r="4" fill="#0F172A" />
+            <circle cx="444" cy="512" r="4" fill="#0F172A" />
+            <circle cx="456" cy="488" r="4" fill="#0F172A" />
             <text x="520" y="507" fill="#831843" fontSize="12" fontWeight="900" textAnchor="middle">音楽教室</text>
           </g>
 
