@@ -19,6 +19,12 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
 
   const targetUrl = (formUrl || GOOGLE_FORM_URL).replace(/[?&]embedded=true/, '');
 
+    // iPhone/iPadのホーム画面アプリかどうか
+  const isIosHomeApp = (navigator as any).standalone === true;
+  const openUrl = isIosHomeApp
+    ? targetUrl.replace(/^https:\/\//, 'x-safari-https://')
+    : targetUrl;
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-fade-in"
@@ -71,8 +77,8 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
 
           <div className="pt-1 flex flex-col gap-2">
             <a
-              href={targetUrl}
-              target="_blank"
+              href={openUrl}
+              target={isIosHomeApp ? undefined : '_blank'}
               rel="noopener noreferrer"
               onClick={onClose}
               className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-theme hover:bg-theme-dark text-white text-sm font-bold shadow-sm transition-all active:scale-[0.99]"
