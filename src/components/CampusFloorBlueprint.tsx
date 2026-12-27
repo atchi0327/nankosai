@@ -653,11 +653,27 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
 
           {/* 理科講義室・英語教室 */}
           <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-scilec', '理科講義室 (2F)', 520, 392)}>
-            <ellipse cx="520" cy="392" rx="76" ry="42" fill="#F0FDF4" stroke={getStroke('2f-scilec', '#16A34A')} strokeWidth={getStrokeWidth('2f-scilec')} />
+            <polygon points="490,350 550,350 584,378 596,402 564,434 476,434 444,402 456,378" fill="#F0FDF4" stroke={getStroke('2f-scilec', '#16A34A')} strokeWidth={getStrokeWidth('2f-scilec')} />
+            <circle cx="490" cy="350" r="4" fill="#0F172A" />
+            <circle cx="550" cy="350" r="4" fill="#0F172A" />
+            <circle cx="584" cy="378" r="4" fill="#0F172A" />
+            <circle cx="596" cy="402" r="4" fill="#0F172A" />
+            <circle cx="564" cy="434" r="4" fill="#0F172A" />
+            <circle cx="476" cy="434" r="4" fill="#0F172A" />
+            <circle cx="444" cy="402" r="4" fill="#0F172A" />
+            <circle cx="456" cy="378" r="4" fill="#0F172A" />
             <text x="520" y="397" fill="#14532D" fontSize="11" fontWeight="900" textAnchor="middle">理科講義室</text>
           </g>
           <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-eng', '英語教室 (2F)', 520, 508)}>
-            <ellipse cx="520" cy="508" rx="76" ry="42" fill="#F0FDF4" stroke={getStroke('2f-eng', '#16A34A')} strokeWidth={getStrokeWidth('2f-eng')} />
+            <polygon points="490,466 550,466 584,494 596,518 564,550 476,550 444,518 456,494" fill="#F0FDF4" stroke={getStroke('2f-eng', '#16A34A')} strokeWidth={getStrokeWidth('2f-eng')} />
+            <circle cx="490" cy="466" r="4" fill="#0F172A" />
+            <circle cx="550" cy="466" r="4" fill="#0F172A" />
+            <circle cx="584" cy="494" r="4" fill="#0F172A" />
+            <circle cx="596" cy="518" r="4" fill="#0F172A" />
+            <circle cx="564" cy="550" r="4" fill="#0F172A" />
+            <circle cx="476" cy="550" r="4" fill="#0F172A" />
+            <circle cx="444" cy="518" r="4" fill="#0F172A" />
+            <circle cx="456" cy="494" r="4" fill="#0F172A" />
             <text x="520" y="513" fill="#14532D" fontSize="11" fontWeight="900" textAnchor="middle">英語教室</text>
           </g>
 
@@ -691,19 +707,11 @@ export const CampusFloorBlueprint: React.FC<CampusFloorBlueprintProps> = ({
 
           {/* 南東エリア：多目的ホール（実線のみ・左上廊下と直結） */}
           <g className="cursor-pointer" onClick={(e) => handleRoomClick(e, '2f-multihall', '多目的ホール (2F)', 677, 540)}>
-            <path
-              d="M 631 504 V 540 A 46 38 0 1 0 661.3 504.3 V 504 Z"
-              fill="#FFFBEB"
-              stroke="none"
-            />
-            <path
-              d="M 631 504 V 540 A 46 38 0 1 0 661.3 504.3"
-              fill="none"
-              stroke={getStroke('2f-multihall', '#D97706')}
-              strokeWidth={getStrokeWidth('2f-multihall')}
-            />
-            <text x="677" y="536" fill="#92400E" fontSize="9.5" fontWeight="900" textAnchor="middle">多目的</text>
-            <text x="677" y="549" fill="#92400E" fontSize="9.5" fontWeight="900" textAnchor="middle">ホール</text>
+            {/* 案内図どおり：右上半分が室内、左下の破線は外側の円形部分 */}
+            <circle cx="677" cy="540" r="46" fill="none" stroke="#94A3B8" strokeWidth="1.5" strokeDasharray="6 5" />
+            <path d="M 631 505 L 644.5 507.5 A 46 46 0 0 1 709.5 572.5 Q 660 555 631 505 Z" fill="#FFFBEB" stroke={getStroke('2f-multihall', '#D97706')} strokeWidth={getStrokeWidth('2f-multihall')} />
+            <text x="690" y="523" fill="#92400E" fontSize="10" fontWeight="900" textAnchor="middle">多目的</text>
+            <text x="690" y="537" fill="#92400E" fontSize="10" fontWeight="900" textAnchor="middle">ホール</text>
           </g>
 
           {/* 南東エリア：研修準備室・男子便所・女子便所（比率 42 : 25 : 25） */}
