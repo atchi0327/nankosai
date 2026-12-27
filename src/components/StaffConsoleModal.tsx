@@ -5496,6 +5496,22 @@ export const StaffConsoleModal: React.FC<StaffConsoleModalProps> = ({
                                   placeholder="見出し"
                                   className="flex-1 px-2.5 py-1.5 bg-white rounded-lg text-xs font-bold"
                                 />
+                                  {[-1, 1].map((step) => (
+                                  <button
+                                    key={step}
+                                    type="button"
+                                    disabled={idx + step < 0 || idx + step >= editableGuide[sectionKey].length}
+                                    onClick={() => {
+                                      const next = [...editableGuide[sectionKey]];
+                                      [next[idx], next[idx + step]] = [next[idx + step], next[idx]];
+                                      setEditableGuide((prev) => ({ ...prev, [sectionKey]: next }));
+                                    }}
+                                    aria-label={step < 0 ? '上へ移動' : '下へ移動'}
+                                    className="px-2.5 py-1 bg-white border border-slate-200 rounded text-xs font-bold disabled:opacity-30 cursor-pointer"
+                                  >
+                                    {step < 0 ? '↑' : '↓'}
+                                  </button>
+                                ))}
                                 <button
                                   type="button"
                                   onClick={() => {
