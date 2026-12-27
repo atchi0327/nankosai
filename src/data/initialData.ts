@@ -451,7 +451,7 @@ export const INITIAL_ANNOUNCEMENTS: Announcement[] = [
     id: 'ann-1',
     title: '',
     content: '',
-    urgency: '',
+    urgency: '' as any,
     timestamp: '',
     read: false
   },
@@ -459,7 +459,7 @@ export const INITIAL_ANNOUNCEMENTS: Announcement[] = [
     id: 'ann-2',
     title: '',
     content: '',
-    urgency: '',
+    urgency: '' as any,
     timestamp: '',
     read: false
   }
@@ -694,7 +694,7 @@ export const INITIAL_FESTIVAL_SETTINGS: FestivalSettings = {
   openHoursDay1: '',
   openHoursDay2: '',
   activeCountdownId: '',
-  hallOperationMode: '',
+  hallOperationMode: '' as any,
   hallCustomName: '',
   countdowns: [
     {
